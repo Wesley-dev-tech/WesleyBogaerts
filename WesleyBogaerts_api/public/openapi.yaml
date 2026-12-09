@@ -1,42 +1,46 @@
 openapi: 3.0.3
 
 info:
-  title: Toegangsbadges datacenter API
+  title: Datacenter access badges API
   version: 1.0.0
   description: |
-    REST API voor de toegangsbadges van een datacenter. Beheerders (superadmin en NOC) beheren
-    clients en badgeowners, een client beheert de badgeowners van zijn eigen company, security
-    kijkt mee en de toegangsscanners aan de deuren vragen of een badge een serverruimte mag openen.
+    REST API for the access badges of a datacenter. Administrators (superadmin and NOC) manage
+    clients and badge owners, a client manages the badge owners of its own company, security
+    has read access and the access scanners at the doors ask whether a badge may open a server room.
 
-    Rollen: superadmin, noc, security, client en badgeowner.
+    Roles: superadmin, noc, security, client and badgeowner.
 
-    Inloggen kan op 2 manieren: met POST /login (het JWT zit in het JSON-antwoord, gebruik het als
-    bearer token) of met POST /login-cookie (het JWT zit in een httpOnly cookie met de naam token).
-    Een JWT is 1 uur geldig. Staat er zowel een header als een cookie in de request, dan telt de header.
+    You can log in in 2 ways: with POST /login (the JWT is in the JSON response, use it as a
+    bearer token) or with POST /login-cookie (the JWT is in an httpOnly cookie named token).
+    A JWT is valid for 1 hour. If a request contains both a header and a cookie, the header is used.
 
-    Algemene antwoorden die bij elke route kunnen voorkomen: 400 met { "error": "De body is geen geldige JSON" }
-    als de body geen geldige JSON is, 404 met { "error": "Deze route bestaat niet" } voor een onbekende route
-    en 500 met { "error": "Er liep iets mis op de server" } bij een fout op de server.
+    Error messages are returned in Dutch, exactly as listed below. The badge status values are
+    Dutch as well: Actief (active), Nog niet geldig (not yet valid), Verlopen (expired) and
+    Geblokkeerd (blocked).
+
+    General responses that can occur on every route: 400 with { "error": "De body is geen geldige JSON" }
+    if the body is not valid JSON, 404 with { "error": "Deze route bestaat niet" } for an unknown route
+    and 500 with { "error": "Er liep iets mis op de server" } for a server error.
 
 servers:
   - url: http://localhost:3000
 
-# Standaard is elk endpoint beveiligd: met een bearer token OF met de cookie
+# By default every endpoint is secured: with a bearer token OR with the cookie
 security:
   - bearerAuth: []
   - cookieAuth: []
 
 tags:
-  - name: Gebruikers
-    description: Inloggen, uitloggen en het eigen profiel
+  - name: Users
+    description: Logging in, logging out and the own profile
   - name: Clients
-    description: Clients beheren (enkel superadmin en noc)
+    description: Managing clients (superadmin and noc only)
   - name: Badgeowners
-    description: Badgeowners, hun badge en hun toegang tot serverruimtes
-  - name: Opzoeken
-    description: Companies en serverruimtes opzoeken (enkel lezen)
+    description: Badge owners, their badge and their access to server rooms
+  - name: Lookups
+    description: Looking up companies and server rooms (read only)
   - name: Scanners
-    description: De toegangsscanners aan de deuren van de serverruimtes
+    description: The access scanners at the doors of the server rooms
 
 components:
   securitySchemes:
@@ -44,23 +48,23 @@ components:
       type: http
       scheme: bearer
       bearerFormat: JWT
-      description: Roep eerst POST /login op met een testaccount. Kopieer de waarde van token uit het antwoord (zonder aanhalingstekens) en plak ze hier, zonder Bearer ervoor.
+      description: Call POST /login with a test account first. Copy the value of token from the response (without quotes) and paste it here, without Bearer in front.
     cookieAuth:
       type: apiKey
       in: cookie
       name: token
-      description: Hier vul je niets in. Roep POST /login-cookie op, dan zet de browser de httpOnly cookie zelf en stuurt hij ze daarna mee.
+      description: Leave this empty. Call POST /login-cookie, then the browser sets the httpOnly cookie itself and sends it along with later requests.
     scannerAuth:
       type: http
       scheme: bearer
-      description: Het vaste token SCANNER_TOKEN uit .env van de API (server naar server), voor de scanners. Als superadmin kan je ook gewoon met bearerAuth inloggen.
+      description: The fixed token SCANNER_TOKEN from the .env file of the API (server to server), for the scanners. As superadmin you can also simply log in with bearerAuth.
 
   parameters:
     Id:
       name: id
       in: path
       required: true
-      description: Het id van de gebruiker (client of badgeowner)
+      description: The id of the user (client or badge owner)
       schema:
         type: integer
         example: 6
@@ -68,27 +72,27 @@ components:
       name: roomId
       in: path
       required: true
-      description: Het id van de serverruimte
+      description: The id of the server room
       schema:
         type: integer
         example: 3
 
   responses:
     Unauthorized:
-      description: Niet ingelogd, of het token is ongeldig of verlopen
+      description: Not logged in, or the token is invalid or expired
       content:
         application/json:
           schema:
             $ref: '#/components/schemas/Error'
           examples:
-            nietIngelogd:
-              summary: Geen token in de header en geen cookie
+            notLoggedIn:
+              summary: No token in the header and no cookie
               value: { error: 'Je bent niet ingelogd' }
-            ongeldigToken:
-              summary: Fout of verlopen token
+            invalidToken:
+              summary: Wrong or expired token
               value: { error: 'Ongeldig of verlopen token' }
     Forbidden:
-      description: De rol van de gebruiker mag deze actie niet uitvoeren
+      description: The role of the user is not allowed to perform this action
       content:
         application/json:
           schema:
@@ -96,81 +100,81 @@ components:
           example:
             error: Je hebt geen toegang tot deze actie
     NotFound:
-      description: Niet gevonden. De exacte melding per route staat in de beschrijving van de route.
+      description: Not found. The exact message per route is listed in the description of the route.
       content:
         application/json:
           schema:
             $ref: '#/components/schemas/Error'
           examples:
-            gebruiker:
+            user:
               value: { error: 'Gebruiker niet gevonden' }
             client:
               value: { error: 'Client niet gevonden' }
             badgeowner:
               value: { error: 'Badgeowner niet gevonden' }
-            geenToegang:
+            noAccess:
               value: { error: 'Deze badge heeft geen toegang tot deze serverruimte' }
             badge:
               value: { error: 'Badge niet gevonden' }
-            serverruimte:
+            serverRoom:
               value: { error: 'Serverruimte niet gevonden' }
     BadRequest:
-      description: Ongeldige invoer. De exacte meldingen per route staan in de beschrijving van de route.
+      description: Invalid input. The exact messages per route are listed in the description of the route.
       content:
         application/json:
           schema:
             $ref: '#/components/schemas/Error'
           examples:
-            geenEmail:
+            noEmail:
               value: { error: 'Vul een e-mailadres in' }
-            foutEmail:
+            invalidEmail:
               value: { error: 'Dit is geen geldig e-mailadres' }
-            wachtwoordTeKort:
+            passwordTooShort:
               value: { error: 'Het wachtwoord moet minstens 8 tekens lang zijn' }
-            wachtwoordTeLang:
+            passwordTooLong:
               value: { error: 'Het wachtwoord mag maximaal 72 tekens lang zijn' }
-            voornaam:
+            firstName:
               value: { error: 'Vul een voornaam in (maximaal 100 tekens)' }
-            achternaam:
+            lastName:
               value: { error: 'Vul een achternaam in (maximaal 100 tekens)' }
-            telefoonGeenTekst:
+            phoneNotText:
               value: { error: 'Het telefoonnummer moet tekst zijn' }
-            telefoon:
+            phone:
               value: { error: 'Het telefoonnummer mag maximaal 30 tekens lang zijn' }
-            geenJson:
+            invalidJson:
               value: { error: 'De body is geen geldige JSON' }
             company:
               value: { error: 'Kies een company' }
-            companyBestaatNiet:
+            companyNotFound:
               value: { error: 'Deze company bestaat niet' }
-            badgenummer:
+            badgeNumber:
               value: { error: 'Het badgenummer moet een positief geheel getal zijn' }
-            soortBadge:
+            badgeType:
               value: { error: 'Kies een langdurige of een tijdelijke badge' }
-            startdatum:
+            startDate:
               value: { error: 'Vul een geldige startdatum in' }
-            tijdelijkZonderEinddatum:
+            temporaryWithoutEndDate:
               value: { error: 'Een tijdelijke badge heeft een einddatum' }
-            einddatumVoorStartdatum:
+            endBeforeStart:
               value: { error: 'De einddatum mag niet voor de startdatum liggen' }
-            langdurigMetEinddatum:
+            permanentWithEndDate:
               value: { error: 'Een langdurige badge heeft geen einddatum' }
             serverRoomIds:
               value: { error: "serverRoomIds moet een lijst met id's zijn" }
-            andereCompany:
+            otherCompany:
               value: { error: 'Kies enkel serverruimtes van de eigen company' }
             blocked:
               value: { error: 'blocked moet true of false zijn' }
-            serverruimte:
+            serverRoom:
               value: { error: 'Kies een serverruimte' }
-            huidigWachtwoord:
+            currentPassword:
               value: { error: 'Je huidige wachtwoord is fout' }
             companyIdFilter:
               value: { error: 'companyId moet een positief geheel getal zijn' }
             scanner:
               value: { error: 'badge en room zijn verplicht en moeten positieve gehele getallen zijn' }
     Conflict:
-      description: Botst met bestaande gegevens. De exacte melding per route staat in de beschrijving van de route.
+      description: Conflicts with existing data. The exact message per route is listed in the description of the route.
       content:
         application/json:
           schema:
@@ -178,12 +182,12 @@ components:
           examples:
             email:
               value: { error: 'Dit e-mailadres is al in gebruik' }
-            badgenummer:
+            badgeNumber:
               value: { error: 'Dit badgenummer is al in gebruik' }
-            serverruimte:
+            serverRoom:
               value: { error: 'Deze badge heeft al toegang tot deze serverruimte' }
     LoginFailed:
-      description: E-mail of wachtwoord is fout (ook als een van beide ontbreekt)
+      description: Email or password is wrong (also if one of them is missing)
       content:
         application/json:
           schema:
@@ -191,7 +195,7 @@ components:
           example:
             error: E-mail of wachtwoord is fout
     ServerError:
-      description: Fout op de server
+      description: Server error
       content:
         application/json:
           schema:
@@ -215,7 +219,7 @@ components:
       properties:
         token:
           type: string
-          description: JWT, 1 uur geldig
+          description: JWT, valid for 1 hour
           example: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
     Message:
       type: object
@@ -231,7 +235,7 @@ components:
           example: Je bent niet ingelogd
     User:
       type: object
-      description: De ingelogde gebruiker, zonder wachtwoord
+      description: The logged-in user, without password
       properties:
         id:
           type: integer
@@ -256,7 +260,7 @@ components:
         companyId:
           type: integer
           nullable: true
-          description: Leeg (null) voor superadmin, noc en security
+          description: Empty (null) for superadmin, noc and security
           example: 1
         companyName:
           type: string
@@ -278,7 +282,7 @@ components:
           type: string
           nullable: true
           maxLength: 30
-          description: Mag leeg blijven. Een lege tekst wordt bewaard als null.
+          description: May be left empty. An empty string is stored as null.
           example: '0470 11 22 33'
     PasswordChange:
       type: object
@@ -349,7 +353,7 @@ components:
           example: 3
     ClientUpdate:
       type: object
-      description: Een client aanpassen, zonder wachtwoord
+      description: Update a client, without password
       required: [email, firstName, lastName, companyId]
       properties:
         email:
@@ -398,7 +402,7 @@ components:
         type:
           type: string
           enum: [permanent, temporary]
-          description: permanent is een langdurige badge, temporary een tijdelijke
+          description: permanent is a long-term badge, temporary is a temporary badge
         validFrom:
           type: string
           format: date
@@ -406,15 +410,15 @@ components:
           type: string
           format: date
           nullable: true
-          description: Enkel bij een tijdelijke badge, anders null
+          description: Only for a temporary badge, otherwise null
         blocked:
           type: integer
           enum: [0, 1]
-          description: 1 als de badge geblokkeerd is
+          description: 1 if the badge is blocked
         status:
           type: string
           enum: ['Actief', 'Nog niet geldig', 'Verlopen', 'Geblokkeerd']
-          description: Wordt elke keer berekend uit blocked, validFrom, validUntil en de datum van vandaag
+          description: Calculated every time from blocked, validFrom, validUntil and today's date. The values are Dutch, namely Actief (active), Nog niet geldig (not yet valid), Verlopen (expired), Geblokkeerd (blocked).
       example:
         id: 6
         email: jan.smets@veldkamp.test
@@ -437,7 +441,7 @@ components:
           properties:
             rooms:
               type: array
-              description: De serverruimtes die de badge opent
+              description: The server rooms that the badge opens
               items:
                 $ref: '#/components/schemas/Room'
       example:
@@ -488,7 +492,7 @@ components:
         companyId:
           type: integer
           minimum: 1
-          description: Verplicht voor superadmin en noc. Voor een client wordt dit genegeerd, de company komt uit het token.
+          description: Required for superadmin and noc. Ignored for a client, the company comes from the token.
           example: 1
         badgeNumber:
           type: integer
@@ -507,17 +511,17 @@ components:
           type: string
           format: date
           nullable: true
-          description: Verplicht bij temporary en niet voor validFrom. Moet leeg (null, weggelaten of een lege tekst) zijn bij permanent.
+          description: Required for temporary and not before validFrom. Must be empty (null, omitted or an empty string) for permanent.
           example: '2027-06-30'
         serverRoomIds:
           type: array
-          description: Serverruimtes van de eigen company die de badge opent. Mag weggelaten worden (dan een lege lijst).
+          description: Server rooms of the own company that the badge opens. May be omitted (then an empty list).
           items:
             type: integer
           example: [1, 2]
     BadgeownerUpdate:
       type: object
-      description: Badgeowner en badge aanpassen. Het wachtwoord, de company en de serverruimtes wijzig je hier niet.
+      description: Update a badge owner and badge. The password, the company and the server rooms are not changed here.
       required: [email, firstName, lastName, badgeNumber, type, validFrom, blocked]
       properties:
         email:
@@ -554,15 +558,15 @@ components:
           type: string
           format: date
           nullable: true
-          description: Verplicht bij temporary, leeg bij permanent
+          description: Required for temporary, empty for permanent
           example: '2027-06-30'
         blocked:
           type: boolean
-          description: true blokkeert de badge, false deblokkeert ze
+          description: true blocks the badge, false unblocks it
           example: true
     Room:
       type: object
-      description: Een serverruimte op een badge
+      description: A server room on a badge
       properties:
         id:
           type: integer
@@ -578,7 +582,7 @@ components:
           example: DC Hasselt
     ServerRoom:
       type: object
-      description: Een serverruimte met de company die ze huurt
+      description: A server room with the company that rents it
       properties:
         id:
           type: integer
@@ -606,11 +610,11 @@ components:
           example: Veldkamp Hosting
     ScannerResult:
       type: object
-      description: Bevat geen naam, e-mailadres of id van de badgeowner
+      description: Contains no name, email address or id of the badge owner
       properties:
         access:
           type: boolean
-          description: true enkel als de status Actief is en de serverruimte op de badge staat
+          description: true only if the status is Actief (active) and the server room is on the badge
           example: true
         status:
           type: string
@@ -620,10 +624,10 @@ components:
 paths:
   /login:
     post:
-      tags: [Gebruikers]
-      summary: Inloggen, het token zit in het antwoord
+      tags: [Users]
+      summary: Log in, the token is in the response
       operationId: login
-      security: []   # publiek, geen token nodig
+      security: []   # public, no token needed
       requestBody:
         required: true
         content:
@@ -632,7 +636,7 @@ paths:
               $ref: '#/components/schemas/Credentials'
       responses:
         '200':
-          description: Ingelogd
+          description: Logged in
           content:
             application/json:
               schema:
@@ -644,12 +648,12 @@ paths:
 
   /login-cookie:
     post:
-      tags: [Gebruikers]
-      summary: Inloggen, het token zit in een httpOnly cookie
+      tags: [Users]
+      summary: Log in, the token is in an httpOnly cookie
       description: |
-        Zet de cookie token (httpOnly, sameSite strict, 1 uur geldig). Zo logt de Angular-app in.
+        Sets the cookie token (httpOnly, sameSite strict, valid for 1 hour). This is how the Angular app logs in.
       operationId: loginCookie
-      security: []   # publiek, geen token nodig
+      security: []   # public, no token needed
       requestBody:
         required: true
         content:
@@ -658,7 +662,7 @@ paths:
               $ref: '#/components/schemas/Credentials'
       responses:
         '200':
-          description: Ingelogd, de cookie is gezet
+          description: Logged in, the cookie is set
           headers:
             Set-Cookie:
               description: token=...; Max-Age=3600; Path=/; HttpOnly; SameSite=Strict
@@ -677,27 +681,27 @@ paths:
 
   /logout:
     post:
-      tags: [Gebruikers]
-      summary: Uitloggen, de server wist de cookie
+      tags: [Users]
+      summary: Log out, the server clears the cookie
       description: |
-        Wist de cookie token. Een JWT dat als bearer token gebruikt wordt, blijft geldig tot het vervalt.
+        Clears the cookie token. A JWT that is used as a bearer token stays valid until it expires.
       operationId: logout
-      security: []   # publiek, geen token nodig
+      security: []   # public, no token needed
       responses:
         '204':
-          description: Uitgelogd, de cookie is gewist (geen inhoud)
+          description: Logged out, the cookie is cleared (no content)
 
   /me:
     get:
-      tags: [Gebruikers]
-      summary: Wie ben ik? De gegevens van de ingelogde gebruiker
+      tags: [Users]
+      summary: Who am I? The details of the logged-in user
       description: |
-        Elke rol. De gegevens komen uit de database.
-        404 met "Gebruiker niet gevonden" als de gebruiker uit het token niet meer bestaat.
+        Every role. The data comes from the database.
+        404 with "Gebruiker niet gevonden" if the user from the token no longer exists.
       operationId: getMe
       responses:
         '200':
-          description: De ingelogde gebruiker
+          description: The logged-in user
           content:
             application/json:
               schema:
@@ -709,10 +713,10 @@ paths:
         '500':
           $ref: '#/components/responses/ServerError'
     put:
-      tags: [Gebruikers]
-      summary: Eigen persoonlijke gegevens aanpassen
+      tags: [Users]
+      summary: Update the own personal details
       description: |
-        Elke rol. Het id komt altijd uit het token.
+        Every role. The id always comes from the token.
         400: "Vul een voornaam in (maximaal 100 tekens)", "Vul een achternaam in (maximaal 100 tekens)",
         "Het telefoonnummer moet tekst zijn", "Het telefoonnummer mag maximaal 30 tekens lang zijn".
         404: "Gebruiker niet gevonden".
@@ -725,7 +729,7 @@ paths:
               $ref: '#/components/schemas/PersonalData'
       responses:
         '200':
-          description: De aangepaste gebruiker
+          description: The updated user
           content:
             application/json:
               schema:
@@ -741,13 +745,13 @@ paths:
 
   /me/password:
     put:
-      tags: [Gebruikers]
-      summary: Eigen wachtwoord wijzigen
+      tags: [Users]
+      summary: Change the own password
       description: |
-        Elke rol. Eerst wordt het nieuwe wachtwoord gecontroleerd, daarna het huidige.
+        Every role. The new password is checked first, then the current one.
         400: "Het wachtwoord moet minstens 8 tekens lang zijn", "Het wachtwoord mag maximaal 72 tekens lang zijn",
         "Je huidige wachtwoord is fout".
-        404: "Gebruiker niet gevonden" (de gebruiker uit het token bestaat niet meer).
+        404: "Gebruiker niet gevonden" (the user from the token no longer exists).
       operationId: changePassword
       requestBody:
         required: true
@@ -757,7 +761,7 @@ paths:
               $ref: '#/components/schemas/PasswordChange'
       responses:
         '204':
-          description: Wachtwoord gewijzigd (geen inhoud)
+          description: Password changed (no content)
         '400':
           $ref: '#/components/responses/BadRequest'
         '401':
@@ -770,12 +774,12 @@ paths:
   /clients:
     get:
       tags: [Clients]
-      summary: Alle clients met de naam van hun company
-      description: Enkel superadmin en noc. Gesorteerd op company, achternaam en voornaam.
+      summary: All clients with the name of their company
+      description: Superadmin and noc only. Sorted by company, last name and first name.
       operationId: getClients
       responses:
         '200':
-          description: Lijst van clients
+          description: List of clients
           content:
             application/json:
               schema:
@@ -790,9 +794,9 @@ paths:
           $ref: '#/components/responses/ServerError'
     post:
       tags: [Clients]
-      summary: Nieuwe client aanmaken
+      summary: Create a new client
       description: |
-        Enkel superadmin en noc. De controles gebeuren in deze volgorde en de eerste fout wordt teruggegeven.
+        Superadmin and noc only. The checks are done in this order and the first error is returned.
         400: "Vul een e-mailadres in", "Dit is geen geldig e-mailadres",
         "Het wachtwoord moet minstens 8 tekens lang zijn", "Het wachtwoord mag maximaal 72 tekens lang zijn",
         "Vul een voornaam in (maximaal 100 tekens)", "Vul een achternaam in (maximaal 100 tekens)",
@@ -807,7 +811,7 @@ paths:
               $ref: '#/components/schemas/NewClient'
       responses:
         '201':
-          description: Client aangemaakt
+          description: Client created
           content:
             application/json:
               schema:
@@ -828,13 +832,13 @@ paths:
       - $ref: '#/components/parameters/Id'
     put:
       tags: [Clients]
-      summary: Client aanpassen (zonder wachtwoord)
+      summary: Update a client (without password)
       description: |
-        Enkel superadmin en noc.
+        Superadmin and noc only.
         400: "Vul een e-mailadres in", "Dit is geen geldig e-mailadres",
         "Vul een voornaam in (maximaal 100 tekens)", "Vul een achternaam in (maximaal 100 tekens)",
         "Het telefoonnummer moet tekst zijn", "Het telefoonnummer mag maximaal 30 tekens lang zijn", "Kies een company", "Deze company bestaat niet".
-        404: "Client niet gevonden" (ook als het id van een gebruiker met een andere rol is).
+        404: "Client niet gevonden" (also if the id belongs to a user with another role).
         409: "Dit e-mailadres is al in gebruik".
       operationId: updateClient
       requestBody:
@@ -845,7 +849,7 @@ paths:
               $ref: '#/components/schemas/ClientUpdate'
       responses:
         '200':
-          description: De aangepaste client
+          description: The updated client
           content:
             application/json:
               schema:
@@ -864,14 +868,14 @@ paths:
           $ref: '#/components/responses/ServerError'
     delete:
       tags: [Clients]
-      summary: Client verwijderen
+      summary: Delete a client
       description: |
-        Enkel superadmin en noc.
-        404: "Client niet gevonden" (ook als het id van een gebruiker met een andere rol is).
+        Superadmin and noc only.
+        404: "Client niet gevonden" (also if the id belongs to a user with another role).
       operationId: deleteClient
       responses:
         '204':
-          description: Client verwijderd (geen inhoud)
+          description: Client deleted (no content)
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
@@ -884,14 +888,14 @@ paths:
   /badgeowners:
     get:
       tags: [Badgeowners]
-      summary: Alle badgeowners met hun badge en status
+      summary: All badge owners with their badge and status
       description: |
-        superadmin, noc, security en client. Een client ziet enkel de badgeowners van zijn eigen company.
-        Gesorteerd op achternaam en voornaam.
+        superadmin, noc, security and client. A client only sees the badge owners of its own company.
+        Sorted by last name and first name.
       operationId: getBadgeowners
       responses:
         '200':
-          description: Lijst van badgeowners
+          description: List of badge owners
           content:
             application/json:
               schema:
@@ -906,12 +910,12 @@ paths:
           $ref: '#/components/responses/ServerError'
     post:
       tags: [Badgeowners]
-      summary: Nieuwe badgeowner met een langdurige of tijdelijke badge
+      summary: Create a new badge owner with a permanent or temporary badge
       description: |
-        superadmin, noc en client. Een client maakt altijd een badgeowner aan voor zijn eigen company
-        (companyId uit de body wordt dan genegeerd). Maakt een client een badgeowner aan, dan krijgt de NOC
-        een e-mail. Gebruiker, badge en toegang worden in 1 transactie bewaard.
-        De controles gebeuren in deze volgorde en de eerste fout wordt teruggegeven.
+        superadmin, noc and client. A client always creates a badge owner for its own company
+        (companyId from the body is then ignored). If a client creates a badge owner, the NOC
+        receives an email. User, badge and access are saved in 1 transaction.
+        The checks are done in this order and the first error is returned.
         400: "Vul een e-mailadres in", "Dit is geen geldig e-mailadres",
         "Het wachtwoord moet minstens 8 tekens lang zijn", "Het wachtwoord mag maximaal 72 tekens lang zijn",
         "Vul een voornaam in (maximaal 100 tekens)", "Vul een achternaam in (maximaal 100 tekens)",
@@ -922,7 +926,7 @@ paths:
         "serverRoomIds moet een lijst met id's zijn", "Deze company bestaat niet",
         "Kies enkel serverruimtes van de eigen company".
         409: "Dit e-mailadres is al in gebruik", "Dit badgenummer is al in gebruik",
-        "Deze badge heeft al toegang tot deze serverruimte" (hetzelfde id 2 keer in serverRoomIds).
+        "Deze badge heeft al toegang tot deze serverruimte" (the same id twice in serverRoomIds).
       operationId: createBadgeowner
       requestBody:
         required: true
@@ -932,7 +936,7 @@ paths:
               $ref: '#/components/schemas/NewBadgeowner'
       responses:
         '201':
-          description: Badgeowner aangemaakt, met badge, status en serverruimtes
+          description: Badge owner created, with badge, status and server rooms
           content:
             application/json:
               schema:
@@ -953,15 +957,15 @@ paths:
       - $ref: '#/components/parameters/Id'
     get:
       tags: [Badgeowners]
-      summary: 1 badgeowner met zijn badge, status en serverruimtes
+      summary: 1 badge owner with their badge, status and server rooms
       description: |
-        superadmin, noc, security en client.
-        404: "Badgeowner niet gevonden". Een client die een badgeowner van een andere company opvraagt,
-        krijgt ook 404, zo verraadt de API niet dat die badgeowner bestaat.
+        superadmin, noc, security and client.
+        404: "Badgeowner niet gevonden". A client that requests a badge owner of another company
+        also gets 404, so the API does not reveal that this badge owner exists.
       operationId: getBadgeowner
       responses:
         '200':
-          description: De badgeowner
+          description: The badge owner
           content:
             application/json:
               schema:
@@ -976,9 +980,9 @@ paths:
           $ref: '#/components/responses/ServerError'
     put:
       tags: [Badgeowners]
-      summary: Badgeowner en badge aanpassen, ook blokkeren
+      summary: Update a badge owner and badge, including blocking
       description: |
-        Enkel superadmin en noc. De controles gebeuren in deze volgorde en de eerste fout wordt teruggegeven.
+        Superadmin and noc only. The checks are done in this order and the first error is returned.
         400: "Vul een e-mailadres in", "Dit is geen geldig e-mailadres",
         "Vul een voornaam in (maximaal 100 tekens)", "Vul een achternaam in (maximaal 100 tekens)",
         "Het telefoonnummer moet tekst zijn", "Het telefoonnummer mag maximaal 30 tekens lang zijn",
@@ -997,7 +1001,7 @@ paths:
               $ref: '#/components/schemas/BadgeownerUpdate'
       responses:
         '200':
-          description: De aangepaste badgeowner
+          description: The updated badge owner
           content:
             application/json:
               schema:
@@ -1016,14 +1020,14 @@ paths:
           $ref: '#/components/responses/ServerError'
     delete:
       tags: [Badgeowners]
-      summary: Badgeowner verwijderen, zijn badge en toegang verdwijnen mee
+      summary: Delete a badge owner, their badge and access are deleted too
       description: |
-        Enkel superadmin en noc.
-        404: "Badgeowner niet gevonden" (ook als het id van een gebruiker met een andere rol is).
+        Superadmin and noc only.
+        404: "Badgeowner niet gevonden" (also if the id belongs to a user with another role).
       operationId: deleteBadgeowner
       responses:
         '204':
-          description: Badgeowner verwijderd (geen inhoud)
+          description: Badge owner deleted (no content)
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
@@ -1038,11 +1042,11 @@ paths:
       - $ref: '#/components/parameters/Id'
     post:
       tags: [Badgeowners]
-      summary: Toegang geven tot een serverruimte van de eigen company
+      summary: Grant access to a server room of the own company
       description: |
-        Enkel superadmin en noc.
-        400: "Kies een serverruimte" (serverRoomId is geen geheel getal),
-        "Kies enkel serverruimtes van de eigen company" (ook voor een serverruimte die niet bestaat).
+        Superadmin and noc only.
+        400: "Kies een serverruimte" (serverRoomId is not an integer),
+        "Kies enkel serverruimtes van de eigen company" (also for a server room that does not exist).
         404: "Badgeowner niet gevonden".
         409: "Deze badge heeft al toegang tot deze serverruimte".
       operationId: addBadgeownerRoom
@@ -1059,7 +1063,7 @@ paths:
                   example: 3
       responses:
         '201':
-          description: Toegang gegeven. Het antwoord is de volledige lijst serverruimtes van de badge.
+          description: Access granted. The response is the full list of server rooms of the badge.
           content:
             application/json:
               schema:
@@ -1085,14 +1089,14 @@ paths:
       - $ref: '#/components/parameters/RoomId'
     delete:
       tags: [Badgeowners]
-      summary: Toegang tot een serverruimte intrekken
+      summary: Revoke access to a server room
       description: |
-        Enkel superadmin en noc.
+        Superadmin and noc only.
         404: "Badgeowner niet gevonden", "Deze badge heeft geen toegang tot deze serverruimte".
       operationId: removeBadgeownerRoom
       responses:
         '204':
-          description: Toegang ingetrokken (geen inhoud)
+          description: Access revoked (no content)
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
@@ -1104,13 +1108,13 @@ paths:
 
   /companies:
     get:
-      tags: [Opzoeken]
-      summary: Alle companies
-      description: Enkel superadmin en noc. Gesorteerd op naam.
+      tags: [Lookups]
+      summary: All companies
+      description: Superadmin and noc only. Sorted by name.
       operationId: getCompanies
       responses:
         '200':
-          description: Lijst van companies
+          description: List of companies
           content:
             application/json:
               schema:
@@ -1126,25 +1130,25 @@ paths:
 
   /server-rooms:
     get:
-      tags: [Opzoeken]
-      summary: Serverruimtes met zaal en datacenter
+      tags: [Lookups]
+      summary: Server rooms with hall and datacenter
       description: |
-        superadmin, noc en client. Een client krijgt altijd enkel de serverruimtes van zijn eigen company
-        (companyId in de query wordt dan genegeerd). superadmin en noc kunnen filteren met ?companyId=.
+        superadmin, noc and client. A client always only gets the server rooms of its own company
+        (companyId in the query is then ignored). superadmin and noc can filter with ?companyId=.
         400: "companyId moet een positief geheel getal zijn".
       operationId: getServerRooms
       parameters:
         - name: companyId
           in: query
           required: false
-          description: Enkel de serverruimtes van deze company (genegeerd voor een client)
+          description: Only the server rooms of this company (ignored for a client)
           schema:
             type: integer
             minimum: 1
             example: 2
       responses:
         '200':
-          description: Lijst van serverruimtes
+          description: List of server rooms
           content:
             application/json:
               schema:
@@ -1163,11 +1167,11 @@ paths:
   /scanner/check:
     get:
       tags: [Scanners]
-      summary: Mag badge X serverruimte Y openen?
+      summary: May badge X open server room Y?
       description: |
-        Voor de toegangsscanners, met het vaste token SCANNER_TOKEN. De superadmin (toegang tot alles)
-        mag deze route ook oproepen met zijn eigen login (bearer token of cookie). Andere rollen krijgen 401.
-        Toegang enkel als de status Actief is en de serverruimte op de badge staat.
+        For the access scanners, with the fixed token SCANNER_TOKEN. The superadmin (access to everything)
+        may also call this route with their own login (bearer token or cookie). Other roles get 401.
+        Access is granted only if the status is Actief (active) and the server room is on the badge.
         400: "badge en room zijn verplicht en moeten positieve gehele getallen zijn".
         401: "Ongeldig of ontbrekend token".
         404: "Badge niet gevonden", "Serverruimte niet gevonden".
@@ -1180,7 +1184,7 @@ paths:
         - name: badge
           in: query
           required: true
-          description: Het badgenummer
+          description: The badge number
           schema:
             type: integer
             minimum: 1
@@ -1188,14 +1192,14 @@ paths:
         - name: room
           in: query
           required: true
-          description: Het id van de serverruimte
+          description: The id of the server room
           schema:
             type: integer
             minimum: 1
             example: 1
       responses:
         '200':
-          description: Het antwoord voor de scanner
+          description: The response for the scanner
           content:
             application/json:
               schema:
@@ -1203,7 +1207,7 @@ paths:
         '400':
           $ref: '#/components/responses/BadRequest'
         '401':
-          description: Geen scannertoken en geen login van de superadmin
+          description: No scanner token and no login of the superadmin
           content:
             application/json:
               schema:
