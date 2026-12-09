@@ -10,7 +10,7 @@ import { ClientPager } from './client-pager';
 import { Client } from '../models/client';
 
 // Het kader met de clients: de kop, de filters, de tabel (zoveel rijen als er op het scherm passen) en de paginering.
-// Elke rij heeft dezelfde knoppen: aanpassen (in het formulier boven de tabel) en verwijderen (na een bevestiging in de rij zelf).
+// Elke rij heeft dezelfde knoppen: aanpassen (in het venster boven de lijst) en verwijderen (na een bevestiging in de rij zelf).
 // Smaller dan 1200px maakt styles.css van elke rij een lijst "label: waarde" (via data-label).
 @Component({
   selector: 'app-client-table',
@@ -45,7 +45,7 @@ import { Client } from '../models/client';
                             [disabled]="removing()" [title]="removing() ? 'Bezig met verwijderen' : ''">
                       <fa-icon [icon]="faTrash" /> Ja, verwijderen
                     </button>
-                    <button type="button" class="btn btn-outline" (click)="confirmingId.set(null)"
+                    <button type="button" class="btn btn-outline" (click)="cancelConfirm()"
                             [disabled]="removing()" [title]="removing() ? 'Bezig met verwijderen' : ''">
                       <fa-icon [icon]="faXmark" /> Annuleren
                     </button>
@@ -55,7 +55,7 @@ import { Client } from '../models/client';
                             [title]="draft.editing()?.id === client.id ? 'Deze client staat al in het formulier' : ''">
                       <fa-icon [icon]="faPen" /> Aanpassen
                     </button>
-                    <button type="button" class="btn btn-outline" (click)="confirm(client)">
+                    <button type="button" class="btn btn-outline" (click)="askConfirm(client)">
                       <fa-icon [icon]="faTrash" /> Verwijderen
                     </button>
                   }
@@ -80,6 +80,10 @@ import { Client } from '../models/client';
        zo verspringen de andere kolommen niet */
     .data-table .row-actions { width: 21rem; }
     .row-error .form-error { margin: 0; }
+    /* Gsm: de knop Filters in het midden met de filters eronder (flexbox), zelfde ruimte als tussen de delen van het kader */
+    @media (max-width: 767.98px) {
+      app-client-filter-row { display: flex; flex-direction: column; gap: var(--space-3); }
+    }
     @media (max-width: 1199.98px) {
       .data-table .row-actions { width: auto; }
       /* De melding is even hoog als de 3 regels gegevens die ze vervangt */
@@ -103,9 +107,14 @@ export class ClientTable {
   faXmark = faXmark;
 
   // Eerst om bevestiging vragen: zo verwijder je een client niet met 1 verkeerde klik
-  confirm(client: Client) {
+  askConfirm(client: Client) {
     this.failedId.set(null);
     this.confirmingId.set(client.id);
+  }
+
+  // Annuleren in de rij: de gewone knoppen komen terug, er wordt niets verwijderd
+  cancelConfirm() {
+    this.confirmingId.set(null);
   }
 
   // De client verwijderen na de bevestiging; mislukt het, dan komt de melding in de rij van die client

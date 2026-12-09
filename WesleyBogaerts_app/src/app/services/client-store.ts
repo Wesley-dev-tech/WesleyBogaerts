@@ -1,5 +1,6 @@
-import { Service, signal } from '@angular/core';
+import { Service, inject, signal } from '@angular/core';
 import { api, sendJson } from './api';
+import { Auth } from './auth';
 import { Client } from '../models/client';
 import { NewClient } from '../models/new-client';
 import { ClientUpdate } from '../models/client-update';
@@ -7,15 +8,26 @@ import { ClientUpdate } from '../models/client-update';
 // De clients uit de API (enkel NOC en superadmin). Zoals BadgeownerStore: eerst de server, dan de signal.
 @Service()
 export class ClientStore {
+  private auth = inject(Auth);
+
   clients = signal<Client[]>([]);
 
-  // De melding als het laden van de lijst mislukt: de pagina zet ze, de kop van het kader toont ze
+  // De melding als het laden van de lijst mislukt: de kop van het kader toont ze
   loadError = signal('');
 
-  // De lijst ophalen voor de polling. Ze komt nog niet in de signal:
-  // de pagina beslist of het antwoord nog nodig is (nog ingelogd).
-  async fetchAll(): Promise<Client[]> {
-    return await api('/clients');
+  // De lijst ophalen en in de signal zetten, ook bij de polling. Het antwoord komt enkel in de signal
+  // als de gebruiker nog ingelogd is; de vorige melding verdwijnt dan.
+  async load() {
+    const clients: Client[] = await api('/clients');
+    if (this.auth.isLoggedIn()) {
+      this.clients.set(clients);
+      this.loadError.set('');
+    }
+  }
+
+  // Het laden mislukte: de melding voor de kop van het kader
+  fail(text: string) {
+    this.loadError.set(text);
   }
 
   // Eerst aanmaken op de server, dan de nieuwe client achteraan in de lijst zetten

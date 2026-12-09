@@ -12,29 +12,32 @@ import { ClientDraft } from '../services/client-draft';
     <label class="form-label" for="client-password">Wachtwoord</label>
     <div class="password-field">
       <input id="client-password" class="form-control" [type]="showPassword() ? 'text' : 'password'"
-             autocomplete="new-password" [formField]="clientForm.password" />
+             autocomplete="new-password" [formField]="draft.clientForm.password" />
       <button type="button" class="eye" [attr.aria-pressed]="showPassword()"
               [title]="showPassword() ? 'Verberg wachtwoord' : 'Toon wachtwoord'"
               [attr.aria-label]="showPassword() ? 'Verberg wachtwoord' : 'Toon wachtwoord'"
-              (click)="showPassword.set(!showPassword())">
+              (click)="togglePassword()">
         <fa-icon [icon]="showPassword() ? faEyeSlash : faEye" />
       </button>
     </div>
-    @if (clientForm.password().touched() && clientForm.password().invalid()) {
-      @for (error of clientForm.password().errors().slice(0, 1); track error.kind) {
+    @if (draft.clientForm.password().touched() && draft.clientForm.password().invalid()) {
+      @for (error of draft.clientForm.password().errors(); track error.kind) {
         <p class="field-error"><fa-icon [icon]="faCircleExclamation" /> {{ error.message }}</p>
       }
     }
   `
 })
 export class ClientPasswordField {
-  private draft = inject(ClientDraft);
-
-  clientForm = this.draft.clientForm;
+  draft = inject(ClientDraft);
 
   faCircleExclamation = faCircleExclamation;
   faEye = faEye;
   faEyeSlash = faEyeSlash;
 
   showPassword = signal(false);   // true: het wachtwoord staat als gewone tekst in het veld
+
+  // Het oogje: het wachtwoord tonen als het verborgen is, en omgekeerd
+  togglePassword() {
+    this.showPassword.update(value => !value);
+  }
 }

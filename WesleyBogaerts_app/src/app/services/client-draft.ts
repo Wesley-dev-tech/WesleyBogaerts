@@ -31,6 +31,7 @@ export class ClientDraft {
   errorMessage = signal('');
   sending = signal(false);
 
+  // Een leeg formulier: alle velden als lege tekst
   private emptyModel(): ClientModel {
     return { firstName: '', lastName: '', email: '', phone: '', companyId: '', password: '' };
   }
@@ -47,6 +48,22 @@ export class ClientDraft {
   openNew() {
     this.startNew();
     this.open.set(true);
+  }
+
+  // Het opslaan begint: de knoppen gaan uit en de vorige melding verdwijnt
+  startSaving() {
+    this.sending.set(true);
+    this.errorMessage.set('');
+  }
+
+  // Het opslaan is klaar, gelukt of niet: de knoppen werken weer
+  stopSaving() {
+    this.sending.set(false);
+  }
+
+  // De server weigert: de melding komt in de voet van het venster, bv. "Dit e-mailadres is al in gebruik"
+  fail(text: string) {
+    this.errorMessage.set(text);
   }
 
   // De gegevens van een bestaande client in het formulier zetten

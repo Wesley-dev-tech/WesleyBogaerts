@@ -11,15 +11,15 @@ import { Lookups } from '../services/lookups';
   imports: [FormField, FaIconComponent],
   template: `
     <label class="form-label" for="client-company">Company</label>
-    <select id="client-company" class="form-select" [formField]="clientForm.companyId">
+    <select id="client-company" class="form-select" [formField]="draft.clientForm.companyId">
       <option value="">Kies een company</option>
       @for (company of lookups.companies(); track company.id) {
         <option [value]="company.id">{{ company.name }}</option>
       }
     </select>
-    <!-- Hoogstens 1 fout: ze staat in de vaste ruimte onder het veld -->
-    @if (clientForm.companyId().touched() && clientForm.companyId().invalid()) {
-      @for (error of clientForm.companyId().errors().slice(0, 1); track error.kind) {
+    <!-- De fout staat in de vaste ruimte onder het veld -->
+    @if (draft.clientForm.companyId().touched() && draft.clientForm.companyId().invalid()) {
+      @for (error of draft.clientForm.companyId().errors(); track error.kind) {
         <p class="field-error"><fa-icon [icon]="faCircleExclamation" /> {{ error.message }}</p>
       }
     }
@@ -30,10 +30,8 @@ import { Lookups } from '../services/lookups';
   `]
 })
 export class ClientCompanyField {
-  private draft = inject(ClientDraft);
+  draft = inject(ClientDraft);
   lookups = inject(Lookups);
-
-  clientForm = this.draft.clientForm;
 
   faCircleExclamation = faCircleExclamation;
 }

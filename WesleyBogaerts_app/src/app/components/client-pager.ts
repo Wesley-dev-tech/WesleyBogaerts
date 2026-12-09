@@ -21,15 +21,15 @@ import { ClientFilter } from '../services/client-filter';
         </select>
       </div>
       <ul class="pager-nav">
-        <li><button type="button" class="btn btn-outline btn-page" (click)="filter.page.set(filter.currentPage() - 1)"
+        <li><button type="button" class="btn btn-outline btn-page" (click)="filter.goTo(filter.currentPage() - 1)"
                     [disabled]="filter.currentPage() === 1" title="Vorige pagina" aria-label="Vorige pagina">
               <fa-icon [icon]="faChevronLeft" /></button></li>
         @for (page of filter.pages(); track page) {
           <li><button type="button" class="btn btn-outline btn-page" [class.current]="page === filter.currentPage()"
                       [attr.aria-current]="page === filter.currentPage() ? 'page' : null"
-                      [title]="'Naar pagina ' + page" (click)="filter.page.set(page)">{{ page }}</button></li>
+                      [title]="'Naar pagina ' + page" (click)="filter.goTo(page)">{{ page }}</button></li>
         }
-        <li><button type="button" class="btn btn-outline btn-page" (click)="filter.page.set(filter.currentPage() + 1)"
+        <li><button type="button" class="btn btn-outline btn-page" (click)="filter.goTo(filter.currentPage() + 1)"
                     [disabled]="filter.currentPage() === filter.pageCount()" title="Volgende pagina" aria-label="Volgende pagina">
               <fa-icon [icon]="faChevronRight" /></button></li>
       </ul>

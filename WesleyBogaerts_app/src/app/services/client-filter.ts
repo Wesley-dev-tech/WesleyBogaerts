@@ -12,7 +12,7 @@ export class ClientFilter {
   search = signal('');
   companyId = signal('');   // leeg: alle companies
   page = signal(1);
-  // Zoveel rijen passen er op het scherm; de pagina rekent dit uit
+  // Zoveel rijen passen er op het scherm; de pagina meet dit en geeft het door met setFitSize
   fitSize = signal(10);
   // Het aantal rijen per pagina dat de gebruiker kiest bij de paginering; 0 betekent automatisch
   chosenSize = signal(0);
@@ -53,10 +53,21 @@ export class ClientFilter {
   from = computed(() => this.filtered().length === 0 ? 0 : (this.currentPage() - 1) * this.pageSize() + 1);
   to = computed(() => Math.min(this.currentPage() * this.pageSize(), this.filtered().length));
 
+  // De clients van de pagina die je ziet
   visible = computed((): Client[] => {
     const start = (this.currentPage() - 1) * this.pageSize();
     return this.filtered().slice(start, start + this.pageSize());
   });
+
+  // Naar een andere pagina van de lijst: de knoppen van de paginering
+  goTo(page: number) {
+    this.page.set(page);
+  }
+
+  // Zoveel rijen passen er op het scherm: de pagina meet dit bij het openen en als het venster van grootte verandert
+  setFitSize(rows: number) {
+    this.fitSize.set(rows);
+  }
 
   // Een nieuwe zoektekst; de lijst is dan anders, dus terug naar pagina 1
   setSearch(text: string) {
