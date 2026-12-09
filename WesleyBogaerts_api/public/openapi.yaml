@@ -194,7 +194,7 @@ components:
             companyNotFound:
               value: { error: 'Deze company bestaat niet' }
             badgeNumber:
-              value: { error: 'Het badgenummer moet een positief geheel getal zijn' }
+              value: { error: 'Het badgenummer bestaat uit 1 tot 20 letters en cijfers' }
             badgeType:
               value: { error: 'Kies een langdurige of een tijdelijke badge' }
             startDate:
@@ -218,7 +218,7 @@ components:
             companyIdFilter:
               value: { error: 'companyId moet een positief geheel getal zijn' }
             scanner:
-              value: { error: 'badge en room zijn verplicht en moeten positieve gehele getallen zijn' }
+              value: { error: 'badge en room zijn verplicht: badge is een badgenummer (letters en cijfers), room een positief geheel getal' }
             name:
               value: { error: 'Vul een naam in (maximaal 100 tekens)' }
             city:
@@ -242,12 +242,6 @@ components:
               value: { error: 'Dit datacenter heeft al een zaal met deze naam' }
             serverRoomName:
               value: { error: 'Deze zaal heeft al een serverruimte met deze naam' }
-            datacenterHasHalls:
-              value: { error: 'Dit datacenter heeft nog zalen. Verwijder eerst de zalen.' }
-            hallHasServerRooms:
-              value: { error: 'Deze zaal heeft nog serverruimtes. Verwijder eerst de serverruimtes.' }
-            serverRoomHasAccess:
-              value: { error: 'Er hebben nog badges toegang tot deze serverruimte. Trek eerst die toegang in.' }
             companyName:
               value: { error: 'Er bestaat al een company met deze naam' }
             companyHasUsersAndServerRooms:
@@ -346,8 +340,8 @@ components:
       description: Only for a badgeowner, the own badge with its status and the server rooms it opens. Other roles get no badge field.
       properties:
         badgeNumber:
-          type: integer
-          example: 100001
+          type: string
+          example: '100001'
         type:
           type: string
           enum: [permanent, temporary]
@@ -501,7 +495,8 @@ components:
         badgeId:
           type: integer
         badgeNumber:
-          type: integer
+          type: string
+          description: Text, 1 to 20 letters and digits
         type:
           type: string
           enum: [permanent, temporary]
@@ -531,7 +526,7 @@ components:
         companyId: 1
         companyName: Veldkamp Hosting
         badgeId: 1
-        badgeNumber: 100001
+        badgeNumber: '100001'
         type: permanent
         validFrom: '2025-03-01'
         validUntil: null
@@ -556,7 +551,7 @@ components:
         companyId: 1
         companyName: Veldkamp Hosting
         badgeId: 1
-        badgeNumber: 100001
+        badgeNumber: '100001'
         type: permanent
         validFrom: '2025-03-01'
         validUntil: null
@@ -598,10 +593,11 @@ components:
           description: Required for superadmin and noc. Ignored for a client, the company comes from the token.
           example: 1
         badgeNumber:
-          type: integer
-          minimum: 1
-          maximum: 4294967295
-          example: 200001
+          type: string
+          maxLength: 20
+          pattern: '^[A-Za-z0-9]+$'
+          description: 1 to 20 letters and digits. Stored as entered. Not case sensitive when checking for duplicates (A1 and a1 are the same number). A number sent by an older client is converted to text.
+          example: A100B7
         type:
           type: string
           enum: [permanent, temporary]
@@ -645,10 +641,11 @@ components:
           maxLength: 30
           example: '0470 99 88 77'
         badgeNumber:
-          type: integer
-          minimum: 1
-          maximum: 4294967295
-          example: 200001
+          type: string
+          maxLength: 20
+          pattern: '^[A-Za-z0-9]+$'
+          description: 1 to 20 letters and digits. Stored as entered. Not case sensitive when checking for duplicates (A1 and a1 are the same number). A number sent by an older client is converted to text.
+          example: A100B7
         type:
           type: string
           enum: [permanent, temporary]
@@ -1131,7 +1128,7 @@ paths:
         "Het wachtwoord moet minstens 8 tekens lang zijn", "Het wachtwoord mag maximaal 72 tekens lang zijn",
         "Vul een voornaam in (maximaal 100 tekens)", "Vul een achternaam in (maximaal 100 tekens)",
         "Het telefoonnummer moet tekst zijn", "Het telefoonnummer mag maximaal 30 tekens lang zijn", "Kies een company",
-        "Het badgenummer moet een positief geheel getal zijn", "Kies een langdurige of een tijdelijke badge",
+        "Het badgenummer bestaat uit 1 tot 20 letters en cijfers", "Kies een langdurige of een tijdelijke badge",
         "Vul een geldige startdatum in", "Een tijdelijke badge heeft een einddatum",
         "De einddatum mag niet voor de startdatum liggen", "Een langdurige badge heeft geen einddatum",
         "serverRoomIds moet een lijst met id's zijn", "Deze company bestaat niet",
@@ -1197,7 +1194,7 @@ paths:
         400: "Vul een e-mailadres in", "Dit is geen geldig e-mailadres",
         "Vul een voornaam in (maximaal 100 tekens)", "Vul een achternaam in (maximaal 100 tekens)",
         "Het telefoonnummer moet tekst zijn", "Het telefoonnummer mag maximaal 30 tekens lang zijn",
-        "Het badgenummer moet een positief geheel getal zijn", "Kies een langdurige of een tijdelijke badge",
+        "Het badgenummer bestaat uit 1 tot 20 letters en cijfers", "Kies een langdurige of een tijdelijke badge",
         "Vul een geldige startdatum in", "Een tijdelijke badge heeft een einddatum",
         "De einddatum mag niet voor de startdatum liggen", "Een langdurige badge heeft geen einddatum",
         "blocked moet true of false zijn".
@@ -1516,11 +1513,11 @@ paths:
       - $ref: '#/components/parameters/DatacenterId'
     delete:
       tags: [Infrastructure]
-      summary: Delete a datacenter that has no halls
+      summary: Delete a datacenter with everything below it
       description: |
-        Superadmin only. Delete the halls of the datacenter first.
+        Superadmin only. Also deletes the halls of the datacenter, the server rooms in those halls and the
+        access that badges have to those server rooms (ON DELETE CASCADE). Badges and badge owners are kept.
         404: "Datacenter niet gevonden" (also if the id is not a positive integer).
-        409: "Dit datacenter heeft nog zalen. Verwijder eerst de zalen.".
       operationId: deleteDatacenter
       responses:
         '204':
@@ -1531,8 +1528,6 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
-        '409':
-          $ref: '#/components/responses/Conflict'
         '500':
           $ref: '#/components/responses/ServerError'
 
@@ -1584,11 +1579,11 @@ paths:
       - $ref: '#/components/parameters/HallId'
     delete:
       tags: [Infrastructure]
-      summary: Delete a hall that has no server rooms
+      summary: Delete a hall with everything below it
       description: |
-        Superadmin only. Delete the server rooms of the hall first.
+        Superadmin only. Also deletes the server rooms of the hall and the access that badges have to
+        those server rooms (ON DELETE CASCADE). Badges and badge owners are kept.
         404: "Zaal niet gevonden" (also if the id is not a positive integer).
-        409: "Deze zaal heeft nog serverruimtes. Verwijder eerst de serverruimtes.".
       operationId: deleteHall
       responses:
         '204':
@@ -1599,8 +1594,6 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
-        '409':
-          $ref: '#/components/responses/Conflict'
         '500':
           $ref: '#/components/responses/ServerError'
 
@@ -1654,12 +1647,11 @@ paths:
       - $ref: '#/components/parameters/ServerRoomId'
     delete:
       tags: [Infrastructure]
-      summary: Delete a server room that no badge has access to
+      summary: Delete a server room and the access to it
       description: |
-        Superadmin only. If badges still have access to the server room, revoke that access first
-        with DELETE /badgeowners/{id}/rooms/{roomId}. This way nobody loses access without noticing.
+        Superadmin only. Also deletes the access that badges have to this server room (ON DELETE CASCADE).
+        Badges and badge owners are kept.
         404: "Serverruimte niet gevonden" (also if the id is not a positive integer).
-        409: "Er hebben nog badges toegang tot deze serverruimte. Trek eerst die toegang in.".
       operationId: deleteServerRoom
       responses:
         '204':
@@ -1670,8 +1662,6 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
-        '409':
-          $ref: '#/components/responses/Conflict'
         '500':
           $ref: '#/components/responses/ServerError'
 
@@ -1683,7 +1673,7 @@ paths:
         For the access scanners, with the fixed token SCANNER_TOKEN. The superadmin (access to everything)
         may also call this route with their own login (bearer token or cookie). Other roles get 401.
         Access is granted only if the status is Actief (active) and the server room is on the badge.
-        400: "badge en room zijn verplicht en moeten positieve gehele getallen zijn".
+        400: "badge en room zijn verplicht: badge is een badgenummer (letters en cijfers), room een positief geheel getal".
         401: "Ongeldig of ontbrekend token".
         404: "Badge niet gevonden", "Serverruimte niet gevonden".
       operationId: checkScanner
@@ -1695,11 +1685,11 @@ paths:
         - name: badge
           in: query
           required: true
-          description: The badge number
+          description: The badge number (1 to 20 letters and digits)
           schema:
-            type: integer
-            minimum: 1
-            example: 100001
+            type: string
+            maxLength: 20
+            example: '100001'
         - name: room
           in: query
           required: true

@@ -30,27 +30,31 @@ CREATE TABLE datacenters (
   city VARCHAR(100) NOT NULL
 );
 
--- Zalen in een datacenter
+-- Zalen in een datacenter.
+-- Verdwijnt het datacenter, dan verdwijnen zijn zalen mee (ON DELETE CASCADE).
 CREATE TABLE halls (
   id INT AUTO_INCREMENT PRIMARY KEY,
   datacenter_id INT NOT NULL,
   name VARCHAR(100) NOT NULL,
   UNIQUE (datacenter_id, name),
-  FOREIGN KEY (datacenter_id) REFERENCES datacenters(id)
+  FOREIGN KEY (datacenter_id) REFERENCES datacenters(id) ON DELETE CASCADE
 );
 
--- Serverruimtes: elke ruimte ligt in een zaal en hoort bij 1 company
+-- Serverruimtes: elke ruimte ligt in een zaal en hoort bij 1 company.
+-- Verdwijnt de zaal, dan verdwijnen haar serverruimtes mee (ON DELETE CASCADE).
+-- De foreign key naar companies heeft geen CASCADE: een company met serverruimtes kan je niet verwijderen.
 CREATE TABLE server_rooms (
   id INT AUTO_INCREMENT PRIMARY KEY,
   hall_id INT NOT NULL,
   company_id INT NOT NULL,
   name VARCHAR(100) NOT NULL,
   UNIQUE (hall_id, name),
-  FOREIGN KEY (hall_id) REFERENCES halls(id),
+  FOREIGN KEY (hall_id) REFERENCES halls(id) ON DELETE CASCADE,
   FOREIGN KEY (company_id) REFERENCES companies(id)
 );
 
 -- Alle accounts. Een client en een badgeowner horen bij een company, de andere rollen niet.
+-- De foreign key naar companies heeft geen CASCADE: een company met gebruikers kan je niet verwijderen.
 CREATE TABLE users (
   id INT AUTO_INCREMENT PRIMARY KEY,
   email VARCHAR(255) NOT NULL UNIQUE,
@@ -64,11 +68,14 @@ CREATE TABLE users (
   FOREIGN KEY (company_id) REFERENCES companies(id)
 );
 
--- De badge van een badgeowner (1 badge per persoon, elk badgenummer 1 keer)
+-- De badge van een badgeowner (1 badge per persoon, elk badgenummer 1 keer).
+-- Verdwijnt de gebruiker, dan verdwijnt zijn badge mee (ON DELETE CASCADE).
+-- Het badgenummer is tekst: 1 tot 20 letters en cijfers. De UNIQUE-index is niet hoofdlettergevoelig,
+-- dus A1 en a1 zijn hetzelfde nummer.
 CREATE TABLE badges (
   id INT AUTO_INCREMENT PRIMARY KEY,
   user_id INT NOT NULL UNIQUE,
-  badge_number INT UNSIGNED NOT NULL UNIQUE,
+  badge_number VARCHAR(20) NOT NULL UNIQUE,
   type ENUM('permanent', 'temporary') NOT NULL,
   valid_from DATE NOT NULL,
   valid_until DATE NULL,
@@ -78,15 +85,14 @@ CREATE TABLE badges (
 );
 
 -- Welke serverruimtes een badge opent. De primaire sleutel laat elke ruimte maar 1 keer toe per badge.
--- Verdwijnt een badge, dan verdwijnt zijn toegang mee (CASCADE).
--- Een serverruimte waar nog badges toegang toe hebben, kan je niet verwijderen (geen CASCADE):
--- zo verliest niemand ongemerkt zijn toegang. Trek eerst de toegang in.
+-- Verdwijnt een badge of een serverruimte, dan verdwijnt de toegang mee (ON DELETE CASCADE op beide sleutels).
+-- De badge en de badgeowner zelf blijven bestaan als een serverruimte verdwijnt.
 CREATE TABLE badge_access (
   badge_id INT NOT NULL,
   server_room_id INT NOT NULL,
   PRIMARY KEY (badge_id, server_room_id),
   FOREIGN KEY (badge_id) REFERENCES badges(id) ON DELETE CASCADE,
-  FOREIGN KEY (server_room_id) REFERENCES server_rooms(id)
+  FOREIGN KEY (server_room_id) REFERENCES server_rooms(id) ON DELETE CASCADE
 );
 
 -- Testdata met vaste id's
@@ -238,32 +244,32 @@ INSERT INTO users (id, email, password_hash, role, first_name, last_name, phone,
 
 -- Badges die elke status tonen: actief, verlopen, nog niet geldig en geblokkeerd
 INSERT INTO badges (id, user_id, badge_number, type, valid_from, valid_until, blocked) VALUES
-  (1, 6, 100001, 'permanent', '2025-03-01', NULL, 0),
-  (2, 7, 100002, 'temporary', '2026-12-01', '2027-03-31', 0),
-  (3, 8, 100003, 'temporary', '2026-10-01', '2026-11-30', 0),
-  (4, 9, 100004, 'permanent', '2024-06-01', NULL, 1),
-  (5, 10, 100005, 'temporary', '2027-01-04', '2027-02-28', 0),
-  (6, 11, 100006, 'permanent', '2025-09-15', NULL, 0),
-  (7, 18, 100007, 'permanent', '2024-02-01', NULL, 0),
-  (8, 19, 100008, 'temporary', '2026-11-15', '2027-01-31', 0),
-  (9, 20, 100009, 'permanent', '2023-05-10', NULL, 0),
-  (10, 21, 100010, 'temporary', '2026-06-01', '2026-09-30', 0),
-  (11, 22, 100011, 'permanent', '2025-01-20', NULL, 1),
-  (12, 23, 100012, 'temporary', '2027-02-01', '2027-04-30', 0),
-  (13, 24, 100013, 'permanent', '2025-04-01', NULL, 0),
-  (14, 25, 100014, 'temporary', '2026-12-01', '2027-02-28', 0),
-  (15, 26, 100015, 'temporary', '2026-08-01', '2026-10-31', 0),
-  (16, 27, 100016, 'permanent', '2024-09-01', NULL, 0),
-  (17, 28, 100017, 'permanent', '2025-11-01', NULL, 1),
-  (18, 29, 100018, 'temporary', '2027-01-15', '2027-06-30', 0),
-  (19, 30, 100019, 'temporary', '2026-12-01', '2026-12-31', 0),
-  (20, 31, 100020, 'permanent', '2022-03-01', NULL, 0),
-  (21, 32, 100021, 'temporary', '2026-09-01', '2027-08-31', 0),
-  (22, 33, 100022, 'temporary', '2025-01-01', '2025-12-31', 0),
-  (23, 34, 100023, 'permanent', '2025-06-15', NULL, 0),
-  (24, 35, 100024, 'permanent', '2026-02-01', NULL, 0),
-  (25, 36, 100025, 'temporary', '2027-03-01', '2027-05-31', 0),
-  (26, 37, 100026, 'permanent', '2024-11-01', NULL, 1);
+  (1, 6, '100001', 'permanent', '2025-03-01', NULL, 0),
+  (2, 7, '100002', 'temporary', '2026-12-01', '2027-03-31', 0),
+  (3, 8, '100003', 'temporary', '2026-10-01', '2026-11-30', 0),
+  (4, 9, '100004', 'permanent', '2024-06-01', NULL, 1),
+  (5, 10, '100005', 'temporary', '2027-01-04', '2027-02-28', 0),
+  (6, 11, '100006', 'permanent', '2025-09-15', NULL, 0),
+  (7, 18, '100007', 'permanent', '2024-02-01', NULL, 0),
+  (8, 19, '100008', 'temporary', '2026-11-15', '2027-01-31', 0),
+  (9, 20, '100009', 'permanent', '2023-05-10', NULL, 0),
+  (10, 21, '100010', 'temporary', '2026-06-01', '2026-09-30', 0),
+  (11, 22, '100011', 'permanent', '2025-01-20', NULL, 1),
+  (12, 23, '100012', 'temporary', '2027-02-01', '2027-04-30', 0),
+  (13, 24, '100013', 'permanent', '2025-04-01', NULL, 0),
+  (14, 25, '100014', 'temporary', '2026-12-01', '2027-02-28', 0),
+  (15, 26, '100015', 'temporary', '2026-08-01', '2026-10-31', 0),
+  (16, 27, '100016', 'permanent', '2024-09-01', NULL, 0),
+  (17, 28, '100017', 'permanent', '2025-11-01', NULL, 1),
+  (18, 29, '100018', 'temporary', '2027-01-15', '2027-06-30', 0),
+  (19, 30, '100019', 'temporary', '2026-12-01', '2026-12-31', 0),
+  (20, 31, '100020', 'permanent', '2022-03-01', NULL, 0),
+  (21, 32, '100021', 'temporary', '2026-09-01', '2027-08-31', 0),
+  (22, 33, '100022', 'temporary', '2025-01-01', '2025-12-31', 0),
+  (23, 34, '100023', 'permanent', '2025-06-15', NULL, 0),
+  (24, 35, '100024', 'permanent', '2026-02-01', NULL, 0),
+  (25, 36, '100025', 'temporary', '2027-03-01', '2027-05-31', 0),
+  (26, 37, '100026', 'permanent', '2024-11-01', NULL, 1);
 
 -- Niet elke badgeowner heeft toegang tot alle ruimtes van zijn werkgever
 INSERT INTO badge_access (badge_id, server_room_id) VALUES

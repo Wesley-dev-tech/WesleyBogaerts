@@ -1,3 +1,5 @@
+// Routes voor de infrastructuur: datacenters, de zalen in een datacenter en de serverruimtes in een zaal.
+// De lijst van serverruimtes voor noc en client (GET /server-rooms) staat in routes/lookups.js.
 import express from 'express';
 import db from '../db.js';
 import { auth, allowRoles } from '../middleware/auth.js';
@@ -6,11 +8,13 @@ import { checkDatacenter, checkName, checkCompanyId, isId } from '../rules.js';
 const router = express.Router();
 
 // Datacenters, zalen en serverruimtes beheren mag enkel de superadmin: auth en allowRoles('superadmin') op elke route.
-// Een datacenter met zalen, een zaal met serverruimtes of een serverruimte waar nog badges toegang toe hebben,
-// kan je niet verwijderen: de route kijkt dat eerst na met een SELECT en stuurt dan 409.
-// De foreign keys in de database houden het ook tegen, als extra vangnet.
+// Verwijderen neemt alles eronder mee: een datacenter met zijn zalen, een zaal met haar serverruimtes
+// en een serverruimte met de toegang die badges ertoe hebben. Dat doet de database zelf
+// (ON DELETE CASCADE in database.sql), de route doet enkel 1 DELETE.
+// De badges en de badgeowners zelf blijven altijd bestaan.
 
-// Haalt 1 serverruimte op met de naam van haar company, of null
+// Haalt 1 serverruimte op met de naam van haar company, of null.
+// Gebruikt na het aanmaken, om de nieuwe ruimte terug te sturen.
 async function findServerRoom(id) {
   const [rows] = await db.query(
     `SELECT r.id, r.hall_id AS hallId, r.name, r.company_id AS companyId, c.name AS companyName
@@ -25,7 +29,9 @@ async function findServerRoom(id) {
   return rows[0];
 }
 
-// Alle datacenters, met hun zalen en per zaal de serverruimtes met de company die ze huurt
+// Alle datacenters, met hun zalen en per zaal de serverruimtes met de company die ze huurt.
+// 3 eenvoudige query's in plaats van 1 grote JOIN: de boom bouwen we daarna in JavaScript.
+// Zo staat een datacenter zonder zalen of een zaal zonder ruimtes er ook in, met een lege lijst.
 router.get('/datacenters', auth, allowRoles('superadmin'), async (req, res) => {
   const [datacenters] = await db.query('SELECT id, name, city FROM datacenters ORDER BY name');
   const [halls] = await db.query('SELECT id, datacenter_id AS datacenterId, name FROM halls ORDER BY name');
@@ -46,7 +52,8 @@ router.get('/datacenters', auth, allowRoles('superadmin'), async (req, res) => {
   res.json(result);
 });
 
-// Nieuw datacenter (nog zonder zalen)
+// Nieuw datacenter (nog zonder zalen).
+// 400 zonder geldige naam of stad, 409 als de naam al bestaat, 201 met het datacenter en een lege lijst halls.
 router.post('/datacenters', auth, allowRoles('superadmin'), async (req, res) => {
   const { name, city } = req.body ?? {};
 
@@ -70,7 +77,8 @@ router.post('/datacenters', auth, allowRoles('superadmin'), async (req, res) => 
   res.status(201).json({ ...rows[0], halls: [] });
 });
 
-// Datacenter verwijderen, enkel als het geen zalen meer heeft
+// Datacenter verwijderen, met alles eronder: de database verwijdert de zalen, de serverruimtes
+// en de toegangen mee (CASCADE). Eerst een SELECT voor de 404, dan de DELETE. 204 = gelukt, zonder inhoud.
 router.delete('/datacenters/:id', auth, allowRoles('superadmin'), async (req, res) => {
   if (!isId(req.params.id)) {
     return res.status(404).json({ error: 'Datacenter niet gevonden' });
@@ -81,17 +89,12 @@ router.delete('/datacenters/:id', auth, allowRoles('superadmin'), async (req, re
     return res.status(404).json({ error: 'Datacenter niet gevonden' });
   }
 
-  // Heeft het datacenter nog zalen, dan mag het niet weg
-  const [halls] = await db.query('SELECT id FROM halls WHERE datacenter_id = ?', [datacenters[0].id]);
-  if (halls.length > 0) {
-    return res.status(409).json({ error: 'Dit datacenter heeft nog zalen. Verwijder eerst de zalen.' });
-  }
-
   await db.query('DELETE FROM datacenters WHERE id = ?', [datacenters[0].id]);
   res.status(204).end();
 });
 
-// Nieuwe zaal in een datacenter (nog zonder serverruimtes)
+// Nieuwe zaal in een datacenter (nog zonder serverruimtes).
+// Het datacenter staat in de URL: bestaat het niet, dan 404 (eerst een SELECT).
 router.post('/datacenters/:id/halls', auth, allowRoles('superadmin'), async (req, res) => {
   // Een id dat geen geldig getal is, bestaat niet
   if (!isId(req.params.id)) {
@@ -131,7 +134,8 @@ router.post('/datacenters/:id/halls', auth, allowRoles('superadmin'), async (req
   res.status(201).json({ ...rows[0], rooms: [] });
 });
 
-// Zaal verwijderen, enkel als ze geen serverruimtes meer heeft
+// Zaal verwijderen, met alles eronder: de database verwijdert haar serverruimtes en de toegangen mee (CASCADE).
+// Eerst een SELECT voor de 404, dan de DELETE. 204 = gelukt, zonder inhoud.
 router.delete('/halls/:id', auth, allowRoles('superadmin'), async (req, res) => {
   if (!isId(req.params.id)) {
     return res.status(404).json({ error: 'Zaal niet gevonden' });
@@ -142,17 +146,13 @@ router.delete('/halls/:id', auth, allowRoles('superadmin'), async (req, res) => 
     return res.status(404).json({ error: 'Zaal niet gevonden' });
   }
 
-  // Heeft de zaal nog serverruimtes, dan mag ze niet weg
-  const [rooms] = await db.query('SELECT id FROM server_rooms WHERE hall_id = ?', [halls[0].id]);
-  if (rooms.length > 0) {
-    return res.status(409).json({ error: 'Deze zaal heeft nog serverruimtes. Verwijder eerst de serverruimtes.' });
-  }
-
   await db.query('DELETE FROM halls WHERE id = ?', [halls[0].id]);
   res.status(204).end();
 });
 
-// Nieuwe serverruimte in een zaal, voor 1 company
+// Nieuwe serverruimte in een zaal, voor 1 company.
+// De zaal staat in de URL: bestaat ze niet, dan 404.
+// De company staat in de body: bestaat ze niet, dan 400 (foute invoer).
 router.post('/halls/:id/server-rooms', auth, allowRoles('superadmin'), async (req, res) => {
   // Een id dat geen geldig getal is, bestaat niet
   if (!isId(req.params.id)) {
@@ -193,8 +193,8 @@ router.post('/halls/:id/server-rooms', auth, allowRoles('superadmin'), async (re
   res.status(201).json(room);
 });
 
-// Serverruimte verwijderen, enkel als geen enkele badge er nog toegang toe heeft.
-// Zo verliest niemand ongemerkt zijn toegang: trek eerst de toegang in via DELETE /badgeowners/:id/rooms/:roomId.
+// Serverruimte verwijderen. De toegang die badges tot deze ruimte hebben, verdwijnt mee (CASCADE).
+// De badges en de badgeowners zelf blijven bestaan. Eerst een SELECT voor de 404, dan de DELETE (204).
 router.delete('/server-rooms/:id', auth, allowRoles('superadmin'), async (req, res) => {
   if (!isId(req.params.id)) {
     return res.status(404).json({ error: 'Serverruimte niet gevonden' });
@@ -203,12 +203,6 @@ router.delete('/server-rooms/:id', auth, allowRoles('superadmin'), async (req, r
   const [rooms] = await db.query('SELECT id FROM server_rooms WHERE id = ?', [req.params.id]);
   if (rooms.length === 0) {
     return res.status(404).json({ error: 'Serverruimte niet gevonden' });
-  }
-
-  // Heeft nog een badge toegang tot de serverruimte, dan mag ze niet weg
-  const [access] = await db.query('SELECT badge_id FROM badge_access WHERE server_room_id = ?', [rooms[0].id]);
-  if (access.length > 0) {
-    return res.status(409).json({ error: 'Er hebben nog badges toegang tot deze serverruimte. Trek eerst die toegang in.' });
   }
 
   await db.query('DELETE FROM server_rooms WHERE id = ?', [rooms[0].id]);

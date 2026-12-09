@@ -1,3 +1,9 @@
+// Routes voor de badgeowners: de persoon, zijn badge en de serverruimtes die de badge opent.
+// Wie mag wat:
+// - bekijken: superadmin, noc, security en client (een client enkel de badgeowners van zijn eigen company)
+// - aanmaken: superadmin, noc en client (security mag enkel kijken)
+// - aanpassen, blokkeren, verwijderen, toegang geven en intrekken: enkel superadmin en noc (adminOnly)
+// Een badgeowner zelf mag hier niets: hij ziet zijn eigen badge via GET /me.
 import express from 'express';
 import bcrypt from 'bcrypt';
 import { Resend } from 'resend';
@@ -7,10 +13,13 @@ import { checkEmail, checkPassword, checkPersonalData, checkCompanyId, checkBadg
 
 const router = express.Router();
 
+// Resend verstuurt de e-mail naar de NOC (zie POST /badgeowners).
 // De key staat enkel in .env (RESEND_API_KEY) en dus nooit in de Angular-app
 const resend = new Resend(process.env.RESEND_API_KEY);
 
-// De kolommen van een badgeowner met zijn badge en company
+// De kolommen van een badgeowner met zijn badge en company.
+// Ze staan hier 1 keer en worden gebruikt in de lijst en in findBadgeowner.
+// AS geeft elke kolom de naam die de Angular-app verwacht (first_name wordt firstName).
 const badgeownerColumns = `
   u.id, u.email, u.first_name AS firstName, u.last_name AS lastName, u.phone,
   u.company_id AS companyId, c.name AS companyName,
@@ -27,13 +36,15 @@ function reachFilter(user) {
   return { sql: '', params: [] };
 }
 
-// Zet de berekende status bij een badgeowner
+// Zet de berekende status bij een badgeowner (badgeStatus uit rules.js).
+// De status staat niet in de database, daarom voegen we ze toe aan elke rij.
 function withStatus(badgeowner) {
   return { ...badgeowner, status: badgeStatus(badgeowner) };
 }
 
 // Een duidelijke melding bij ER_DUP_ENTRY, afhankelijk van welke unieke sleutel botst.
 // MySQL eindigt de melding met de naam van de sleutel, bv. "for key 'badges.badge_number'".
+// Is het geen van die 2, dan botst de primaire sleutel van badge_access (2 keer dezelfde serverruimte).
 function duplicateMessage(error) {
   if (error.sqlMessage.endsWith("badge_number'")) {
     return 'Dit badgenummer is al in gebruik';
@@ -44,7 +55,9 @@ function duplicateMessage(error) {
   return 'Deze badge heeft al toegang tot deze serverruimte';
 }
 
-// Haalt 1 badgeowner op (binnen het bereik van de gebruiker), of null
+// Haalt 1 badgeowner op (binnen het bereik van de gebruiker), of null.
+// u.role = 'badgeowner': het id van een client of een beheerder vindt hier niets.
+// Door reachFilter vindt een client ook geen badgeowner van een andere company.
 async function findBadgeowner(id, user) {
   const filter = reachFilter(user);
   const [rows] = await db.query(
@@ -78,6 +91,9 @@ async function findRooms(badgeId) {
 
 // Is elke serverruimte in de lijst een ruimte van deze company?
 // Niet elke badgeowner heeft toegang tot alle ruimtes van zijn werkgever, maar nooit tot die van een ander.
+// IN (?) met een lijst: mysql2 maakt er zelf IN (1, 2, 3) van.
+// We tellen de gevonden rijen: zijn het er evenveel als er verschillende id's in de lijst staan,
+// dan zijn ze allemaal van deze company. Een ruimte die niet bestaat, valt zo ook af.
 async function roomsBelongToCompany(roomIds, companyId) {
   if (roomIds.length === 0) {
     return true;
@@ -89,7 +105,9 @@ async function roomsBelongToCompany(roomIds, companyId) {
   return rows.length === new Set(roomIds).size;
 }
 
-// Alle badgeowners met hun badge en status
+// Alle badgeowners met hun badge en status.
+// Mag: superadmin, noc, security en client. Een client krijgt door reachFilter enkel zijn eigen company.
+// Een badgeowner is wel ingelogd maar heeft hier geen toegang: 403.
 router.get('/badgeowners', auth, allowRoles('superadmin', 'noc', 'security', 'client'), async (req, res) => {
   const filter = reachFilter(req.user);
   const [rows] = await db.query(
@@ -104,8 +122,9 @@ router.get('/badgeowners', auth, allowRoles('superadmin', 'noc', 'security', 'cl
   res.json(rows.map(withStatus));
 });
 
-// 1 badgeowner met zijn badge, status en serverruimtes.
-// Een client die een badgeowner van een andere company opvraagt, krijgt 404: zo verraden we niet dat hij bestaat.
+// 1 badgeowner met zijn badge, status en serverruimtes. Zelfde rollen als de lijst.
+// Een client die een badgeowner van een andere company opvraagt, krijgt 404 en geen 403:
+// zo verraden we niet dat hij bestaat.
 router.get('/badgeowners/:id', auth, allowRoles('superadmin', 'noc', 'security', 'client'), async (req, res) => {
   // Een id dat geen geldig getal is, bestaat niet (MySQL zou '6abc' anders als 6 lezen)
   if (!isId(req.params.id)) {
@@ -120,16 +139,25 @@ router.get('/badgeowners/:id', auth, allowRoles('superadmin', 'noc', 'security',
   res.json({ ...badgeowner, rooms: rooms });
 });
 
-// Nieuwe badgeowner met een langdurige of tijdelijke badge
+// Nieuwe badgeowner met een langdurige of tijdelijke badge.
+// Mag: superadmin, noc en client. Security mag enkel kijken (403).
+// Volgorde: eerst alle invoer nakijken (400), dan pas bewaren.
+// 409 als het e-mailadres of het badgenummer al bestaat. 201 met de nieuwe badgeowner.
 router.post('/badgeowners', auth, allowRoles('superadmin', 'noc', 'client'), async (req, res) => {
   const {
     email, password, firstName, lastName, phone, companyId: bodyCompanyId,
-    badgeNumber, type, validFrom, validUntil, serverRoomIds = [],
+    badgeNumber: bodyBadgeNumber, type, validFrom, validUntil, serverRoomIds = [],
   } = req.body ?? {};
+
+  // Het badgenummer is tekst (letters en cijfers). Stuurt een oudere versie van de app nog een getal,
+  // dan maken we er hier tekst van, nog voor de controle. Zo werken beide.
+  const badgeNumber = typeof bodyBadgeNumber === 'number' ? String(bodyBadgeNumber) : bodyBadgeNumber;
 
   // Een client maakt altijd badgeowners aan voor zijn eigen company (uit het token, niet uit de body)
   const companyId = req.user.role === 'client' ? req.user.companyId : bodyCompanyId;
 
+  // De regels uit rules.js, 1 voor 1: ?? gaat naar de volgende zolang het antwoord null is.
+  // De eerste melding die we krijgen, sturen we terug.
   const error = checkEmail(email) ?? checkPassword(password) ??
     checkPersonalData(firstName, lastName, phone) ?? checkCompanyId(companyId) ??
     checkBadge(badgeNumber, type, validFrom, validUntil);
@@ -139,6 +167,8 @@ router.post('/badgeowners', auth, allowRoles('superadmin', 'noc', 'client'), asy
   if (!Array.isArray(serverRoomIds) || !serverRoomIds.every(id => Number.isInteger(id))) {
     return res.status(400).json({ error: 'serverRoomIds moet een lijst met id\'s zijn' });
   }
+  // Eerst een SELECT: bestaat de company niet, dan geven we zelf een duidelijke melding.
+  // 400 en geen 404, want de company staat in de body: het is foute invoer.
   const [companies] = await db.query('SELECT id FROM companies WHERE id = ?', [companyId]);
   if (companies.length === 0) {
     return res.status(400).json({ error: 'Deze company bestaat niet' });
@@ -147,9 +177,14 @@ router.post('/badgeowners', auth, allowRoles('superadmin', 'noc', 'client'), asy
     return res.status(400).json({ error: 'Kies enkel serverruimtes van de eigen company' });
   }
 
+  // Bewaar nooit het wachtwoord zelf, enkel de hash (bcrypt, 10 rondes)
   const passwordHash = await bcrypt.hash(password, 10);
 
-  // Gebruiker, badge en toegang in 1 transactie: botst er iets, dan wordt niets bewaard
+  // Gebruiker, badge en toegang in 1 transactie: botst er iets, dan wordt niets bewaard.
+  // Een transactie loopt over 1 vaste verbinding, daarom getConnection() in plaats van db.query().
+  // De try/catch is er enkel voor ER_DUP_ENTRY (409). Elke andere fout gooien we opnieuw (throw):
+  // die komt in de foutafhandeling van server.js terecht (500).
+  // rollback() draait alles terug, release() geeft de verbinding terug aan de pool.
   const connection = await db.getConnection();
   let userId;
   try {
@@ -181,6 +216,7 @@ router.post('/badgeowners', auth, allowRoles('superadmin', 'noc', 'client'), asy
   }
   connection.release();
 
+  // Opnieuw ophalen, zodat het antwoord dezelfde vorm heeft als bij GET /badgeowners/:id
   const badgeowner = await findBadgeowner(userId, req.user);
   const rooms = await findRooms(badgeowner.badgeId);
 
@@ -209,14 +245,20 @@ router.post('/badgeowners', auth, allowRoles('superadmin', 'noc', 'client'), asy
   res.status(201).json({ ...badgeowner, rooms: rooms });
 });
 
-// Badgeowner en badge aanpassen, ook blokkeren (enkel NOC en superadmin)
+// Badgeowner en badge aanpassen, ook blokkeren (enkel NOC en superadmin).
+// Het wachtwoord, de company en de serverruimtes wijzig je hier niet.
+// Volgorde: id nakijken (404), invoer nakijken (400), met een SELECT kijken of hij bestaat (404),
+// dan bewaren (409 bij een e-mailadres of badgenummer dat al bestaat).
 router.put('/badgeowners/:id', auth, adminOnly, async (req, res) => {
   // Een id dat geen geldig getal is, bestaat niet
   if (!isId(req.params.id)) {
     return res.status(404).json({ error: 'Badgeowner niet gevonden' });
   }
 
-  const { email, firstName, lastName, phone, badgeNumber, type, validFrom, validUntil, blocked } = req.body ?? {};
+  const { email, firstName, lastName, phone, badgeNumber: bodyBadgeNumber, type, validFrom, validUntil, blocked } = req.body ?? {};
+
+  // Een badgenummer dat nog als getal binnenkomt, wordt tekst (zelfde regel als bij het aanmaken)
+  const badgeNumber = typeof bodyBadgeNumber === 'number' ? String(bodyBadgeNumber) : bodyBadgeNumber;
 
   const error = checkEmail(email) ?? checkPersonalData(firstName, lastName, phone) ??
     checkBadge(badgeNumber, type, validFrom, validUntil);
@@ -232,7 +274,8 @@ router.put('/badgeowners/:id', auth, adminOnly, async (req, res) => {
     return res.status(404).json({ error: 'Badgeowner niet gevonden' });
   }
 
-  // Gebruiker en badge in 1 transactie
+  // Gebruiker en badge in 1 transactie: lukt de tweede UPDATE niet, dan wordt de eerste teruggedraaid.
+  // blocked komt als true of false binnen en wordt als 1 of 0 bewaard.
   const connection = await db.getConnection();
   try {
     await connection.beginTransaction();
@@ -260,7 +303,9 @@ router.put('/badgeowners/:id', auth, adminOnly, async (req, res) => {
   res.json({ ...badgeowner, rooms: rooms });
 });
 
-// Badgeowner verwijderen: zijn badge en toegang verdwijnen mee (ON DELETE CASCADE)
+// Badgeowner verwijderen: zijn badge en toegang verdwijnen mee (ON DELETE CASCADE).
+// Enkel superadmin en noc. AND role = 'badgeowner': via deze route verwijder je nooit een client of beheerder.
+// affectedRows zegt hoeveel rijen er verwijderd zijn: 0 betekent dat er geen badgeowner met dit id is (404).
 router.delete('/badgeowners/:id', auth, adminOnly, async (req, res) => {
   if (!isId(req.params.id)) {
     return res.status(404).json({ error: 'Badgeowner niet gevonden' });
@@ -273,7 +318,9 @@ router.delete('/badgeowners/:id', auth, adminOnly, async (req, res) => {
   res.status(204).end();
 });
 
-// Toegang geven tot een serverruimte van de eigen company
+// Toegang geven tot een serverruimte van de eigen company (enkel superadmin en noc).
+// 400 als de ruimte niet van de company van de badgeowner is of niet bestaat,
+// 409 als de ruimte al op de badge staat. 201 met de volledige lijst van ruimtes op de badge.
 router.post('/badgeowners/:id/rooms', auth, adminOnly, async (req, res) => {
   // Een id dat geen geldig getal is, bestaat niet
   if (!isId(req.params.id)) {
@@ -310,7 +357,8 @@ router.post('/badgeowners/:id/rooms', auth, adminOnly, async (req, res) => {
   res.status(201).json(rooms);
 });
 
-// Toegang tot een serverruimte intrekken
+// Toegang tot een serverruimte intrekken (enkel superadmin en noc).
+// 404 als de badgeowner niet bestaat of als de ruimte niet op zijn badge staat. 204 = gelukt, zonder inhoud.
 router.delete('/badgeowners/:id/rooms/:roomId', auth, adminOnly, async (req, res) => {
   if (!isId(req.params.id)) {
     return res.status(404).json({ error: 'Badgeowner niet gevonden' });
