@@ -3,7 +3,7 @@ import { Component } from '@angular/core';
 // Toegang in beeld in blueprintstijl: dunne lichtblauwe lijnen op marineblauw. Achteraan vult een raster met een
 // zachte gloed de hele band. Vooraan staan rechts van het kader met de begroeting 2 even grote tekeningen die als
 // geheel schalen, zodat nooit iets wordt afgesneden: de kaart van Belgie met een netwerk als neuronen
-// (cellen, axonen en dendrieten) en de plattegrond van een datacenter, waar 2 badges door de gangen rijden en
+// (fijn en gelijkmatig verdeeld) en de plattegrond van een datacenter, waar 2 badges door de gangen rijden en
 // elke ruimte zacht oplicht als de badge passeert (lichtblauw: toegang, koraal: geen toegang).
 
 const RIDE = 20;                                   // een badge doet 20 s over een gang
@@ -27,9 +27,8 @@ function cross(a: Point, b: Point, c: Point, d: Point): boolean {
   return side(a, b, c) !== side(a, b, d) && side(c, d, a) !== side(c, d, b);
 }
 // Een licht gebogen lijn van a naar b: het controlepunt ligt een deel (bend) van de lengte opzij van het midden
-const control = (a: Point, b: Point, bend: number): Point => [(a[0] + b[0]) / 2 - (b[1] - a[1]) * bend, (a[1] + b[1]) / 2 + (b[0] - a[0]) * bend];
 function curve(a: Point, b: Point, bend: number): string {
-  const [mx, my] = control(a, b, bend);
+  const mx = (a[0] + b[0]) / 2 - (b[1] - a[1]) * bend, my = (a[1] + b[1]) / 2 + (b[0] - a[0]) * bend;
   return `M${a[0].toFixed(1)} ${a[1].toFixed(1)}Q${mx.toFixed(1)} ${my.toFixed(1)} ${b[0].toFixed(1)} ${b[1].toFixed(1)}`;
 }
 
@@ -45,43 +44,35 @@ function inside([x, y]: Point, poly: Point[]): boolean {
   return hit;
 }
 
-// Het netwerk als neuronen. 10 cellichamen liggen gelijkmatig over het land, minstens 22 binnen de grens: telkens het
-// punt dat het verst van de vorige ligt. Naburige cellen krijgen een gebogen axon, de kortste eerst en enkel als het
-// geen ander axon kruist en de bocht ruim binnen de grens blijft. Elke cel krijgt 3 tot 5 korte gebogen dendrieten weg van haar axonen, met een bolletje.
+// Het netwerk als een fijn neuronennet over het hele land, altijd hetzelfde (vaste toeval):
+// - knooppunten met Poisson-disc sampling: willekeurige punten, minstens 8 binnen de grens, en enkel als er geen ander
+//   punt dichter dan GAP ligt. Zo is de dichtheid overal gelijk, zonder volle of lege plekken;
+// - 10 datacenters: telkens het knooppunt (minstens 24 binnen de grens) dat het verst van de vorige datacenters ligt;
+// - lijnen: elk knooppunt naar zijn 3 dichtste buren, de kortste eerst en enkel als de lijn geen andere kruist.
+const GAP = 17;
 function network() {
-  const shape = BELGIUM.map(geo), spots: Point[] = [], cells: Point[] = [], axons: number[][] = [];
+  const shape = BELGIUM.map(geo), nodes: Point[] = [], edges: number[][] = [];
   const fits = (p: Point, m: number) => [0, 1, 2, 3, 4, 5, 6, 7].every(k => inside([p[0] + m * Math.cos(k * 0.785), p[1] + m * Math.sin(k * 0.785)], shape));
-  for (let x = 0; x < 410; x += 6) for (let y = 0; y < 330; y += 6) if (fits([x, y], 22)) spots.push([x, y]);
-  cells.push(spots[Math.floor(spots.length / 2)]);
-  while (cells.length < 10) cells.push(spots.reduce((a, b) => (dist(b, cells) > dist(a, cells) ? b : a)));
-  const pairs = cells.flatMap((a, i) => cells.map((b, j): [number, number] => [i, j]).filter(([, j]) => j > i));
-  const len = ([i, j]: [number, number]) => Math.hypot(cells[i][0] - cells[j][0], cells[i][1] - cells[j][1]);
-  const onCurve = ([a, b]: Point[], m: Point, t: number): Point => [0, 1].map(k => (1 - t) ** 2 * a[k] + 2 * (1 - t) * t * m[k] + t * t * b[k]) as Point;
-  for (const [i, j] of pairs.sort((a, b) => len(a) - len(b))) {
-    const free = axons.every(f => f.includes(i) || f.includes(j) || !cross(cells[i], cells[j], cells[f[0]], cells[f[1]]));
-    const bend = [-0.1, 0.1].find(b => [0.2, 0.35, 0.5, 0.65, 0.8].every(t => fits(onCurve([cells[i], cells[j]], control(cells[i], cells[j], b), t), 8)));
-    if (len([i, j]) < 125 && free && bend !== undefined) axons.push([i, j, bend]);
+  for (let n = 0; n < 20000; n++) {
+    const p: Point = [chance(n) * 410, chance(n + 0.37) * 330];
+    if ((nodes.length === 0 || dist(p, nodes) > GAP) && fits(p, 8)) nodes.push(p);
   }
-  let dendrites = '', tips = '';
-  const ends: Point[] = [];
-  cells.forEach((c, i) => {
-    const away = axons.filter(e => e.includes(i)).map(e => cells[e[0] === i ? e[1] : e[0]]).map(([x, y]) => Math.atan2(y - c[1], x - c[0]));
-    let made = 0;
-    for (let k = 0; k < 24 && made < 5; k++) {
-      const a = i * 0.9 + k * 0.262, r = 17 + chance(i * 12 + k) * 9, tip: Point = [c[0] + r * Math.cos(a), c[1] + r * Math.sin(a)];
-      const clear = away.every(b => Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b))) > 0.55);
-      if (clear && fits(tip, 6) && dist(tip, cells.filter(q => q !== c)) > 30 && (ends.length === 0 || dist(tip, ends) > 12)) {
-        dendrites += curve(c, tip, k % 2 ? 0.2 : -0.2);
-        tips += `M${tip[0].toFixed(1)} ${tip[1].toFixed(1)}h0`;
-        ends.push(tip);
-        made++;
-      }
-    }
-  });
+  const deep = nodes.filter(p => fits(p, 24)), sites: Point[] = [deep[0]];
+  while (sites.length < 10) sites.push(deep.reduce((a, b) => (dist(b, sites) > dist(a, sites) ? b : a)));
+  const len = ([i, j]: number[]) => Math.hypot(nodes[i][0] - nodes[j][0], nodes[i][1] - nodes[j][1]);
+  const near = nodes.flatMap((p, i) => nodes.map((q, j) => [i, j]).filter(([, j]) => j !== i).sort((a, b) => len(a) - len(b)).slice(0, 3));
+  for (const [i, j] of near.sort((a, b) => len(a) - len(b))) {
+    if (edges.some(f => f.includes(i) && f.includes(j))) continue;
+    if (edges.every(f => f.includes(i) || f.includes(j) || !cross(nodes[i], nodes[j], nodes[f[0]], nodes[f[1]]))) edges.push([i, j]);
+  }
+  const lines = edges.map(([i, j], k) => curve(nodes[i], nodes[j], (chance(k + 0.5) - 0.5) * 0.24));
+  const dot = (p: Point) => `M${p[0].toFixed(1)} ${p[1].toFixed(1)}h0`;
   return {
-    outline: 'M' + shape.map(p => p.map(n => n.toFixed(1)).join(' ')).join('L') + 'Z', dendrites, tips,
-    cells: cells.map(([x, y], i) => ({ x, y, delay: `${(-chance(i + 0.8) * 7).toFixed(2)}s` })),
-    axons: axons.map(([i, j, bend], k) => ({ d: curve(cells[i], cells[j], bend), delay: `${(-chance(k + 0.3) * 6).toFixed(2)}s` })),
+    outline: 'M' + shape.map(p => p.map(n => n.toFixed(1)).join(' ')).join('L') + 'Z', links: lines.join(''),
+    dim: nodes.filter((p, i) => !sites.includes(p) && i % 2 === 0).map(dot).join(''),
+    bright: nodes.filter((p, i) => !sites.includes(p) && i % 2 === 1).map(dot).join(''),
+    sites: sites.map(([x, y], i) => ({ x, y, delay: `${(-chance(i + 0.8) * 9).toFixed(2)}s` })),
+    sparks: lines.filter((l, k) => k % 37 === 5).map((d, k) => ({ d, delay: `${(-chance(k + 0.3) * 10).toFixed(2)}s` })),
   };
 }
 
@@ -130,13 +121,14 @@ function plan() {
         <!-- De kaart van Belgie met het netwerk -->
         <div class="ad-cell"><svg viewBox="0 0 410 330">
           <path class="country" [attr.d]="net.outline" />
-          @for (a of net.axons; track $index) {
-            <path class="axon" [attr.d]="a.d" /><path class="spark" pathLength="100" [attr.d]="a.d" [style.animation-delay]="a.delay" />
+          <path class="link" [attr.d]="net.links" />
+          @for (k of net.sparks; track $index) {
+            <path class="spark" pathLength="100" [attr.d]="k.d" [style.animation-delay]="k.delay" />
           }
-          <path class="dendrite" [attr.d]="net.dendrites" /><path class="tip" [attr.d]="net.tips" />
-          @for (c of net.cells; track $index) {
-            <circle class="halo" fill="url(#ad-glow)" r="15" [attr.cx]="c.x" [attr.cy]="c.y" [style.animation-delay]="c.delay" />
-            <circle class="cell" r="5" [attr.cx]="c.x" [attr.cy]="c.y" />
+          <path class="dot dim" [attr.d]="net.dim" /><path class="dot" [attr.d]="net.bright" />
+          @for (c of net.sites; track $index) {
+            <circle class="halo" fill="url(#ad-glow)" r="11" [attr.cx]="c.x" [attr.cy]="c.y" [style.animation-delay]="c.delay" />
+            <circle class="site" r="3.5" [attr.cx]="c.x" [attr.cy]="c.y" />
           }
         </svg></div>
         <!-- De plattegrond: zalen, serverruimtes die oplichten, rekken, deuren, lezers en 2 badges -->
@@ -170,19 +162,21 @@ function plan() {
     /* Op gsm en tablet ligt het kader over de volle breedte: dan enkel het raster */
     @media (max-width: 1023.98px) { .ad-row { display: none; } }
     .base { fill: var(--color-header); } .stop-line { stop-color: var(--color-line); }
-    .grid, .axon, .dendrite, .lane, .wall { fill: none; stroke: var(--color-line); stroke-width: 1; stroke-linecap: round; }
-    .grid { stroke-width: 0.5; stroke-opacity: 0.1; } .axon { stroke-width: 1.8; stroke-opacity: 0.5; } .dendrite { stroke-opacity: 0.45; }
+    .grid, .link, .lane, .wall { fill: none; stroke: var(--color-line); stroke-width: 1; stroke-linecap: round; }
+    .grid { stroke-width: 0.5; stroke-opacity: 0.1; } .link { stroke-width: 0.7; stroke-opacity: 0.38; }
     .lane { stroke-opacity: 0.25; stroke-dasharray: 4 6; } .wall { stroke-opacity: 0.5; }
     .country, .hall { fill: var(--color-line); fill-opacity: 0.06; stroke: var(--color-line); stroke-width: 1.5; stroke-opacity: 0.6; stroke-linejoin: round; }
     .rack { fill: var(--color-line); fill-opacity: 0.12; stroke: var(--color-line); stroke-width: 0.6; stroke-opacity: 0.4; }
     .door { stroke: var(--color-surface); stroke-width: 2.5; stroke-opacity: 0.6; }
     .reader { stroke: var(--color-line); stroke-width: 3.5; stroke-linecap: round; }
-    .cell, .ad-card { fill: var(--color-surface); }
-    .tip { stroke: var(--color-line); stroke-width: 4.5; stroke-linecap: round; stroke-opacity: 0.7; }
-    /* Een zacht lichtpuntje reist langs het axon van cel naar cel, de cellen gloeien traag op en af */
-    .spark { fill: none; stroke: var(--color-surface); stroke-width: 4; stroke-linecap: round; stroke-opacity: 0.55;
-      stroke-dasharray: 0 100; animation: spark 6s ease-in-out infinite; }
-    .halo { opacity: 0.4; animation: halo 7s ease-in-out infinite; }
+    .ad-card { fill: var(--color-surface); }
+    /* Knooppunten lichtblauw en zacht (straal 2 via de dikte van een punt), datacenters iets groter met een gloed */
+    .dot { stroke: var(--color-line); stroke-width: 4; stroke-linecap: round; stroke-opacity: 0.8; } .dim { stroke-width: 3.2; stroke-opacity: 0.5; }
+    .site { fill: var(--color-line); }
+    /* Een paar zachte lichtpuntjes reizen traag langs een lijn, de datacenters gloeien traag op en af */
+    .spark { fill: none; stroke: var(--color-line); stroke-width: 3.5; stroke-linecap: round; stroke-opacity: 0.9;
+      stroke-dasharray: 0 100; animation: spark 10s ease-in-out infinite; }
+    .halo { opacity: 0.4; animation: halo 9s ease-in-out infinite; }
     .room { fill: var(--color-line); opacity: 0; animation: grant 20s ease-out infinite; }
     .deny { fill: var(--color-accent); animation-name: deny; }
     .ad-badge { animation: 20s linear infinite; } .b0 { animation-name: ride0; } .b1 { animation-name: ride1; }
