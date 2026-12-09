@@ -65,6 +65,9 @@
   /* Binnenmarge van een kader */
   --panel-padding: 1.5rem;
 
+  /* Hoogte van de regel onder de knop voor een melding over het hele formulier */
+  --message-line: 1.75rem;
+
   /* Het icoon rechtsboven in een kader en de grootte van de titel */
   --panel-icon: 2.5rem;
   --text-panel-title: 1.5rem;

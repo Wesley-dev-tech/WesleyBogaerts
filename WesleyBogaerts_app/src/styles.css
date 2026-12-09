@@ -183,14 +183,24 @@ a { color: var(--color-ink); text-underline-offset: 2px; }
   font-size: 0.75rem;
 }
 
+/* Onder de knop is altijd een vaste regel voor de melding over het hele formulier, zodat de melding
+   nooit tegen de rand van het kader staat en het kader niet groter wordt als ze verschijnt */
+.panel.stack {
+  padding-bottom: calc(var(--panel-padding) + var(--message-line));
+}
+
 .stack > .form-error,
 .stack > .form-success {
   position: absolute;
   left: var(--panel-padding);
   right: var(--panel-padding);
-  bottom: 0;
-  height: var(--panel-padding);
+  bottom: var(--panel-padding);
+  height: var(--message-line);
+  display: flex;
+  align-items: flex-end;
+  gap: var(--space-2);
   margin: 0;
+  line-height: 1;
   white-space: nowrap;
 }
 
@@ -235,6 +245,10 @@ a { color: var(--color-ink); text-underline-offset: 2px; }
     box-shadow: 0.375rem 0.375rem 0.5rem rgb(19 41 75 / 0.25);
   }
 
+  .panel.stack {
+    padding-bottom: calc(var(--space-4) + var(--message-line));
+  }
+
   :root {
     --text-panel-title: 1.25rem;
     --panel-icon: 2rem;
@@ -244,6 +258,7 @@ a { color: var(--color-ink); text-underline-offset: 2px; }
   .stack > .form-success {
     left: var(--space-4);
     right: var(--space-4);
+    bottom: var(--space-4);
     justify-content: center;
   }
 }
