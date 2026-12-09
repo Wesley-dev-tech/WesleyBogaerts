@@ -1,0 +1,14 @@
+// De rollen uit de opdracht, zoals de API ze in de kolom role bewaart
+export type Role = 'superadmin' | 'noc' | 'security' | 'client' | 'badgeowner';
+
+// De ingelogde gebruiker, zoals GET /me hem terugstuurt
+export interface User {
+  id: number;
+  email: string;
+  role: Role;
+  firstName: string;
+  lastName: string;
+  phone: string | null;        // null: geen telefoonnummer ingevuld
+  companyId: number | null;    // null: NOC, security en superadmin horen bij geen company
+  companyName: string | null;
+}

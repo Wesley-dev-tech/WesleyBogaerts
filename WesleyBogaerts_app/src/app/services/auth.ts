@@ -1,0 +1,75 @@
+import { Service, computed, signal } from '@angular/core';
+import { api, sendJson } from './api';
+import { Role, User } from '../models/user';
+
+// Hoe elke rol in de app heet
+const ROLE_NAMES: Record<Role, string> = {
+  superadmin: 'Superadmin',
+  noc: 'NOC',
+  security: 'Security',
+  client: 'Client',
+  badgeowner: 'Badgeowner'
+};
+
+@Service()
+export class Auth {
+  // null: niemand ingelogd
+  user = signal<User | null>(null);
+
+  isLoggedIn = computed(() => this.user() !== null);
+
+  // Voornaam en achternaam voor in de kop
+  fullName = computed(() => {
+    const user = this.user();
+    if (user === null) {
+      return '';
+    }
+    return user.firstName + ' ' + user.lastName;
+  });
+
+  // De naam van de rol, bv. "NOC"
+  roleName = computed(() => {
+    const user = this.user();
+    if (user === null) {
+      return '';
+    }
+    return ROLE_NAMES[user.role];
+  });
+
+  // Heeft de ingelogde gebruiker een van deze rollen?
+  hasRole(...roles: Role[]) {
+    const user = this.user();
+    return user !== null && roles.includes(user.role);
+  }
+
+  async login(email: string, password: string) {
+    // De server zet het token in een httpOnly cookie. Daar hoeven wij niets voor te doen.
+    await sendJson('POST', '/login-cookie', { email: email, password: password });
+    await this.loadMe();
+  }
+
+  async logout() {
+    await api('/logout', { method: 'POST' });
+    this.user.set(null);
+  }
+
+  // Vraag de server wie er ingelogd is. Geen of een verlopen cookie? Dan is user null.
+  async loadMe() {
+    try {
+      const user = await api('/me');
+      this.user.set(user);
+    } catch {
+      this.user.set(null);
+    }
+  }
+
+  // Eigen gegevens aanpassen: de server stuurt de bijgewerkte gebruiker terug
+  async updateMe(firstName: string, lastName: string, phone: string) {
+    const user = await sendJson('PUT', '/me', { firstName: firstName, lastName: lastName, phone: phone });
+    this.user.set(user);
+  }
+
+  async changePassword(currentPassword: string, newPassword: string) {
+    await sendJson('PUT', '/me/password', { currentPassword: currentPassword, newPassword: newPassword });
+  }
+}
