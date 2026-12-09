@@ -1,54 +1,52 @@
 # AccessDesk
 
-Access badge management for a datacenter. The repository holds two parts:
+Examenopdracht van Wesley Bogaerts (SyntraPXL, Full stack + AI automation developer): badgebeheer voor een datacenter.
 
-- `WesleyBogaerts_api`: the Express 5 REST API with a MySQL database. It feeds the entry point scanners and the Angular app.
-- `WesleyBogaerts_app`: the Angular 22 app for the roles superadmin, NOC, security, client and badgeowner.
+- `WesleyBogaerts_api`: de REST API met Express 5 en een MySQL-database.
+- `WesleyBogaerts_app`: de Angular 22-app voor de rollen superadmin, NOC, security, client en badgeowner.
+- `antwoorden.md`: de antwoorden op de open vragen.
 
-The answers to the open questions are in `antwoorden.md`. The plan, the data design and all decisions are in `docs/plan.md`, the house style in `docs/huisstijl.md`.
+## 1. Opstarten
 
-## Features
+Nodig: Node.js 22 of nieuwer en MySQL 8 op `127.0.0.1:3306`.
 
-| Role | What the role can do in the app |
-| --- | --- |
-| Superadmin | Everything below, plus adding and removing datacenters, halls and server rooms |
-| NOC | Manage clients and badgeowners: create, change, block, delete, give and revoke access to server rooms |
-| Security | Look up the data and the status of every badgeowner (read only) |
-| Client | Create badgeowners for the own company (permanent or temporary badge) and see them |
-| Badgeowner | See the own badge and server rooms, change personal data and password |
+### Stap 1: de database
 
-- The status of a badge (Actief, Nog niet geldig, Verlopen, Geblokkeerd) is calculated from the dates and the blocked flag, never stored.
-- The lists refresh themselves every 5 seconds and when the tab becomes visible again (polling with `fetch`, only the signals change, no page reload).
-- When a client creates a badgeowner, the API sends a mail to the NOC with Resend. A failed mail is only logged; the badgeowner is still created.
-- The scanners at the entrance call `GET /scanner/check` with their own token and only get `{ access, status }` back: no name, e-mail address or id.
+`WesleyBogaerts_api/database.sql` maakt de database `database_datacenter`, alle tabellen en de testdata.
 
-## Start locally
+- TablePlus: open de verbinding, plak de volledige inhoud van `database.sql` in een SQL-venster en kies Run All.
+- Of in de terminal: `mysql -h 127.0.0.1 -u root -p < WesleyBogaerts_api/database.sql`
 
-Requirements: Node.js 22 or newer, MySQL 8 on `127.0.0.1:3306` with user `root`.
-
-### 1. Database
-
-`WesleyBogaerts_api/database.sql` is the only source: it creates the database `database_datacenter` (utf8mb4), all tables and the test data.
-
-- TablePlus: open the connection, press Ctrl+E, paste the full content of `database.sql` and choose Run Current (or Run All).
-- Command line: `mysql -h 127.0.0.1 -u root -p < WesleyBogaerts_api/database.sql`
-
-### 2. REST API (port 3000)
+### Stap 2: de API (poort 3000)
 
 ```
 cd WesleyBogaerts_api
 npm install
 ```
 
-Copy `.env.example` to `.env` and fill in the values (every key is explained in `.env.example`): `PORT=3000`, `TZ=Europe/Brussels`, the database settings, `JWT_SECRET`, `SCANNER_TOKEN`, `RESEND_API_KEY`, `MAIL_FROM` and `MAIL_TO`. Without an own domain Resend only mails to the address of the Resend account, so `MAIL_TO` must be that address and `MAIL_FROM` `onboarding@resend.dev`.
+Kopieer `.env.example` naar `.env` en vul de waarden in. Bij elke sleutel staat in `.env.example` wat ze doet:
+
+| Sleutel | Waarde |
+| --- | --- |
+| `PORT` | `3000` |
+| `TZ` | `Europe/Brussels` |
+| `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, `DB_NAME` | je MySQL-verbinding, met `DB_NAME=database_datacenter` |
+| `JWT_SECRET`, `SCANNER_TOKEN` | elk een eigen geheime tekst, maak ze met `node -e "console.log(crypto.randomBytes(32).toString('hex'))"` |
+| `RESEND_API_KEY` | de API key van je Resend-account |
+| `MAIL_FROM` | `onboarding@resend.dev` |
+| `MAIL_TO` | het e-mailadres van je Resend-account |
+
+Zonder Resend-gegevens werkt alles, behalve de 2 mails (de melding aan de NOC als een client een badgeowner aanmaakt, en het contactformulier).
 
 ```
 npm run dev
 ```
 
-The API runs on http://localhost:3000.
+De API draait op http://localhost:3000. De documentatie (Swagger UI) staat op http://localhost:3000/docs.html en in `WesleyBogaerts_api/requests.http` staat voor elke route een voorbeeld, ook van de fouten.
 
-### 3. Angular app (port 4200)
+### Stap 3: de Angular-app (poort 4200)
+
+Open een tweede terminal:
 
 ```
 cd WesleyBogaerts_app
@@ -56,114 +54,81 @@ npm install
 npx ng serve
 ```
 
-Open http://localhost:4200. The app calls the API through `/api`; `src/proxy.conf.json` forwards those calls to http://localhost:3000, so no CORS setup is needed.
+Open http://localhost:4200. De app roept de API aan via `/api`; `src/proxy.conf.json` stuurt dat door naar http://localhost:3000.
 
-## Test accounts
+## 2. Inloggen
 
-All test accounts use the password `Datacenter2026`. They exist only in the test data of `database.sql`.
+Alle testaccounts hebben het wachtwoord `Datacenter2026`. Ze bestaan enkel in de testdata van `database.sql`.
 
-| Role | E-mail |
-| --- | --- |
-| Superadmin | superadmin@datacenter.test |
-| Client (Veldkamp Hosting) | client@veldkamp.test |
-| NOC | noc@datacenter.test |
-| Security | security@datacenter.test |
-| Badgeowner (Veldkamp Hosting) | jan.smets@veldkamp.test |
+| Rol | E-mail | Wachtwoord |
+| --- | --- | --- |
+| Superadmin | `superadmin@datacenter.test` | `Datacenter2026` |
+| Client (Veldkamp Hosting) | `client@veldkamp.test` | `Datacenter2026` |
 
-## API documentation
+Wil je ook de andere rollen zien: `noc@datacenter.test`, `security@datacenter.test` en `jan.smets@veldkamp.test` (badgeowner), met hetzelfde wachtwoord.
 
-- Swagger UI: http://localhost:3000/docs.html (while the API runs)
-- OpenAPI 3 specification: http://localhost:3000/openapi.yaml
-- `WesleyBogaerts_api/requests.http`: an example request for every route, including the error cases
+## 3. Endpoints
 
-To try a protected route in Swagger UI: run `POST /login`, copy the `token` from the answer and paste it under Authorize (bearerAuth).
+Elke fout is JSON in de vorm `{ "error": "..." }`. Ingelogd betekent: een geldige JWT in de httpOnly cookie `token` (de app) of in de header `Authorization: Bearer <token>` (REST Client, Swagger).
 
-## Endpoints
-
-Every error is JSON `{ "error": "..." }`. Logged in means a valid JWT in the httpOnly cookie `token` or in the header `Authorization: Bearer <token>`.
-
-| Method | URL | Who | Body | Status codes |
+| Methode | URL | Wie | Body | Statuscodes |
 | --- | --- | --- | --- | --- |
-| POST | `/login` | public | `email`, `password` | 200, 401 |
-| POST | `/login-cookie` | public | `email`, `password` | 200, 401 |
-| POST | `/logout` | public | none | 204 |
-| GET | `/me` | logged in | none | 200, 401 |
-| PUT | `/me` | logged in | `firstName`, `lastName`, `phone` | 200, 400, 401 |
-| PUT | `/me/password` | logged in | `currentPassword`, `newPassword` | 204, 400, 401 |
-| GET | `/clients` | superadmin, noc | none | 200, 401, 403 |
+| POST | `/login` | iedereen | `email`, `password` | 200, 401 |
+| POST | `/login-cookie` | iedereen | `email`, `password` | 200, 401 |
+| POST | `/logout` | iedereen | geen | 204 |
+| GET | `/me` | ingelogd | geen | 200, 401 |
+| PUT | `/me` | ingelogd | `firstName`, `lastName`, `phone` | 200, 400, 401 |
+| PUT | `/me/password` | ingelogd | `currentPassword`, `newPassword` | 204, 400, 401 |
+| GET | `/clients` | superadmin, noc | geen | 200, 401, 403 |
 | POST | `/clients` | superadmin, noc | `email`, `password`, `firstName`, `lastName`, `phone`, `companyId` | 201, 400, 401, 403, 409 |
 | PUT | `/clients/:id` | superadmin, noc | `email`, `firstName`, `lastName`, `phone`, `companyId` | 200, 400, 401, 403, 404, 409 |
-| DELETE | `/clients/:id` | superadmin, noc | none | 204, 401, 403, 404 |
-| GET | `/badgeowners` | superadmin, noc, security, client (own company) | none | 200, 401, 403 |
-| GET | `/badgeowners/:id` | superadmin, noc, security, client (own company) | none | 200, 401, 403, 404 |
-| POST | `/badgeowners` | superadmin, noc, client | `email`, `password`, `firstName`, `lastName`, `phone`, `companyId` (not for a client), `badgeNumber`, `type`, `validFrom`, `validUntil`, `serverRoomIds` | 201, 400, 401, 403, 409 |
+| DELETE | `/clients/:id` | superadmin, noc | geen | 204, 401, 403, 404 |
+| GET | `/badgeowners` | superadmin, noc, security, client (eigen company) | geen | 200, 401, 403 |
+| GET | `/badgeowners/:id` | superadmin, noc, security, client (eigen company) | geen | 200, 401, 403, 404 |
+| POST | `/badgeowners` | superadmin, noc, client | `email`, `password`, `firstName`, `lastName`, `phone`, `companyId` (niet voor een client), `badgeNumber`, `type`, `validFrom`, `validUntil`, `serverRoomIds` | 201, 400, 401, 403, 409 |
 | PUT | `/badgeowners/:id` | superadmin, noc | `email`, `firstName`, `lastName`, `phone`, `badgeNumber`, `type`, `validFrom`, `validUntil`, `blocked` | 200, 400, 401, 403, 404, 409 |
-| DELETE | `/badgeowners/:id` | superadmin, noc | none | 204, 401, 403, 404 |
+| DELETE | `/badgeowners/:id` | superadmin, noc | geen | 204, 401, 403, 404 |
 | POST | `/badgeowners/:id/rooms` | superadmin, noc | `serverRoomId` | 201, 400, 401, 403, 404, 409 |
-| DELETE | `/badgeowners/:id/rooms/:roomId` | superadmin, noc | none | 204, 401, 403, 404 |
-| GET | `/companies` | superadmin, noc | none | 200, 401, 403 |
-| GET | `/server-rooms?companyId=` | superadmin, noc, client (own company) | none | 200, 401, 403 |
-| GET | `/datacenters` | superadmin | none | 200, 401, 403 |
+| DELETE | `/badgeowners/:id/rooms/:roomId` | superadmin, noc | geen | 204, 401, 403, 404 |
+| GET | `/companies` | superadmin, noc | geen | 200, 401, 403 |
+| POST | `/companies` | superadmin | `name` | 201, 400, 401, 403, 409 |
+| DELETE | `/companies/:id` | superadmin | geen | 204, 401, 403, 404, 409 |
+| GET | `/server-rooms?companyId=` | superadmin, noc, client (eigen company) | geen | 200, 401, 403 |
+| GET | `/datacenters` | superadmin | geen | 200, 401, 403 |
 | POST | `/datacenters` | superadmin | `name`, `city` | 201, 400, 401, 403, 409 |
-| DELETE | `/datacenters/:id` | superadmin | none | 204, 401, 403, 404, 409 |
+| DELETE | `/datacenters/:id` | superadmin | geen (de zalen, serverruimtes en toegangen eronder gaan mee weg) | 204, 401, 403, 404 |
 | POST | `/datacenters/:id/halls` | superadmin | `name` | 201, 400, 401, 403, 404, 409 |
-| DELETE | `/halls/:id` | superadmin | none | 204, 401, 403, 404, 409 |
+| DELETE | `/halls/:id` | superadmin | geen (de serverruimtes en toegangen eronder gaan mee weg) | 204, 401, 403, 404 |
 | POST | `/halls/:id/server-rooms` | superadmin | `name`, `companyId` | 201, 400, 401, 403, 404, 409 |
-| DELETE | `/server-rooms/:id` | superadmin | none | 204, 401, 403, 404, 409 |
-| GET | `/scanner/check?badge=&room=` | scanner token or superadmin | none | 200, 400, 401, 404 |
+| DELETE | `/server-rooms/:id` | superadmin | geen (de toegangen tot die ruimte gaan mee weg) | 204, 401, 403, 404 |
+| GET | `/scanner/check?badge=&room=` | scanner-token of superadmin | geen | 200, 400, 401, 404 |
+| POST | `/contact` | iedereen | `fullName`, `email`, `message` | 200, 400, 502 |
 
-A badgeowner of another company answers 404, not 403, so the API never reveals that it exists. Double bookings (the same e-mail address, badge number, server room name or access) are stopped by `UNIQUE` keys in the database; the API catches `ER_DUP_ENTRY` and answers 409.
+Goed om te weten:
 
-## Structure
+- Een badgeowner van een andere company geeft 404 en geen 403: zo verraadt de API niet dat hij bestaat.
+- Dubbels (hetzelfde e-mailadres, badgenummer, dezelfde naam of toegang) houdt de database tegen met `UNIQUE`; de API vangt dat op en antwoordt 409.
+- Een company met gebruikers of serverruimtes kan je niet verwijderen (409).
 
-```
-WesleyBogaerts_api/
-  server.js            Express app, routers, JSON errors
-  db.js                mysql2/promise pool (dateStrings: true)
-  rules.js             all business rules and input checks
-  middleware/auth.js   auth, adminOnly, allowRoles, scannerAuth
-  routes/              auth, clients, badgeowners, lookups, infrastructure, scanner
-  public/              openapi.yaml and docs.html (Swagger UI)
-  database.sql         database, tables and test data
-  requests.http        example requests
-WesleyBogaerts_app/src/
-  tokens.css, styles.css, icons.css   colours, sizes, shared styles, own line icons
-  app/models/          interfaces
-  app/services/        api.ts (api, sendJson), auth, stores, rules
-  app/guards/          authGuard, roleGuard, guestGuard
-  app/pages/           one component per route
-  app/components/      panels, forms and tables
-  app/brand/           logo and the two illustrations (own SVG)
-```
+## 4. AI-logboek
 
-## Choices
+### AI-tools
 
-- Angular talks to the API with `fetch` in `api()` and `sendJson()`, without HttpClient and without RxJS. State lives in signals.
-- The JWT sits in an httpOnly cookie with `sameSite: 'strict'`, never in `localStorage` (see question 4 in `antwoorden.md`). The app shows user data only through `{{ }}` interpolation, never through `innerHTML`.
-- Every rule is checked in the API. The app shows the same rules only for convenience.
-- The illustrations, the logo and the icons are own SVG drawings: nothing was downloaded.
-- Infrastructure (companies, datacenters, halls, server rooms) is in the test data; the superadmin can add and remove datacenters, halls and server rooms.
+- Claude Code (model Claude Fable 5.2) in de terminal. Ik was de architect: ik gaf de opdracht, de regels en de cursus mee, keurde elk plan en elk scherm goed of af, en besliste over elke merge.
+- De hulpagenten (teammates) van Claude Code voor afgebakende taken: de SVG-illustratie van de loginpagina, losse pagina's, de controle van elke branch tegen de cursus, en de documentatie.
 
-## Known limitation
+### Mijn drie belangrijkste prompts
 
-The company of a client is stored in the JWT. When the NOC moves a client to another company, that client keeps seeing the badgeowners of the old company until the token expires (at most 1 hour) or until the client logs in again.
+1. De startprompt: "Je bouwt vandaag met mij mijn examenopdracht voor SyntraPXL: een Express-REST API met MySQL database in TablePlus en een Angular-app. Behandel het als een echte opdracht." Met daarbij de regels: strikt de structuur en syntax van de cursus, Angular met signals en zonder RxJS, eerst een plan en pas bouwen na mijn akkoord, een branch per onderdeel met een pull request naar `develop`.
+2. "Hoe staat het in de cursus uitgelegd wat het stuk over Resend betreft en pas dit exact hetzelfde toe op deze opdracht." De mailcode moest letterlijk `resend.md` volgen.
+3. "Bekijk dit als een betalende opdracht van een datacenter. De app ziet er kinderachtig en slecht uit, dit durf ik niet opleveren aan mijn klant als dit echt zou zijn." Hiermee kreeg de hele app op elke pagina dezelfde zakelijke opbouw.
 
-## AI log
+### Waar ik de code van de AI heb aangepast of verbeterd
 
-### Tools
-
-- Claude Code (model Claude Opus) in the terminal, as the lead that planned the work, wrote code and started helper agents.
-- Helper agents of Claude Code for separate tasks: drawing the SVG illustrations, building pages, and checking every branch against the course material before a pull request.
-
-### Three most important prompts
-
-1. The start prompt: build the exam assignment as a real client job, strictly with the structure and syntax of the six course documents, Express 5 with MySQL and Angular 22 with signals and without RxJS, first a plan and only build after approval, one branch per part with a pull request to `develop`.
-2. "Hoe staat het in de cursus uitgelegd wat het stuk over Resend betreft en pas dit exact hetzelfde toe op deze opdracht": the mail code had to follow `resend.md` literally.
-3. "Kaders zijn ten alle tijden fix en groeien niet mee met de inhoud" together with "er mag geen lege ruimte ontstaan": the rules that drove the whole layout of the app.
-
-### Code I changed or corrected
-
-1. **Resend.** The AI first put the mail code in a separate `mail.js`. In the course (`resend.md`) the Resend client and `resend.emails.send` sit directly in the route, with `replyTo`. I had it rewritten exactly like the course, because the course wins over own house rules.
-2. **Superadmin and the scanner.** The AI only allowed the scanner token on `GET /scanner/check`, so the superadmin got 401. The assignment says the superadmin has access to everything, so `scannerAuth` now also accepts a superadmin login.
-3. **Read only e-mail field.** The AI showed the e-mail address as a `readonly` input, which can still be clicked and focused. It is only information, so it became a plain text field that looks like the other fields.
-4. **Error messages.** The AI let a form panel grow when an error appeared. That breaks the rule that panels have a fixed size, so the errors now sit in the space between the fields and the panels keep the same height (measured with and without errors).
+1. **Resend.** De AI zette de mailcode in een apart bestand `mail.js`. In de cursus (`resend.md`) staan de Resend-client en `resend.emails.send` rechtstreeks in de route, met `replyTo`. Ik liet het herschrijven zoals de cursus, want de cursus gaat voor op eigen gewoontes van de AI.
+2. **Superadmin en de scanner.** De AI liet op `GET /scanner/check` enkel het scanner-token toe, waardoor de superadmin 401 kreeg. De opdracht zegt dat de superadmin overal toegang toe heeft, dus `scannerAuth` aanvaardt nu ook een ingelogde superadmin.
+3. **Een id zoals `6abc`.** De AI liet `GET /badgeowners/6abc` de badgeowner met id 6 teruggeven, omdat MySQL `6abc` leest als 6. Na mijn eindtest controleert elke route met een id eerst met `isId()` en antwoordt ze 404.
+4. **Child routes, `@Injectable` en `pattern()`.** De AI gebruikte child routes, `@Injectable` en de validator `pattern()`. Dat staat niet in de cursus. Het werden platte routes, `@Service()` en enkel `required`, `minLength`, `maxLength` en `email`.
+5. **Foutmeldingen.** De AI liet een kader of venster groeien zodra er een foutmelding verscheen, waardoor de pagina versprong. Een melding heeft nu een vaste plaats onder haar veld en in de voet van een venster, zodat kaders en vensters altijd even groot blijven.
+6. **Van kaarten naar een zakelijke opbouw.** De AI bouwde de lijsten eerst als kaarten onder een grote illustratie. Ik vond dat niet professioneel genoeg voor een datacenter en liet de hele app herbouwen: 1 lichte achtergrond, een kader met tegels en 1 kader met een compacte tabel, filters en paginering, op elke pagina hetzelfde.
+7. **Vanzelf uitgelogd.** De AI gaf de login-cookie 1 uur en logde de gebruiker uit bij elke fout van de server. Ik werd daardoor zelf geregeld uitgelogd. De cookie is nu 30 dagen geldig, wordt vernieuwd bij elk bezoek, en de app logt enkel nog uit als je zelf op Uitloggen klikt of als de server zegt dat je sessie ongeldig is.
