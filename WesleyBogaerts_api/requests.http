@@ -1138,6 +1138,23 @@ Authorization: Bearer {{scannerToken}}
 
 
 #####################################################################
+# Contactformulier (publiek, zonder token): het bericht gaat als e-mail naar MAIL_TO
+#####################################################################
+
+### Contactformulier (verwacht: 200, Bericht verstuurd, en een mail naar MAIL_TO)
+POST {{base}}/contact
+Content-Type: application/json
+
+{ "fullName": "An Peeters", "email": "an@example.com", "message": "Hallo, werkt dit?" }
+
+### Contactformulier met een lege naam (verwacht: 400, Vul een naam in)
+POST {{base}}/contact
+Content-Type: application/json
+
+{ "fullName": "", "email": "an@example.com", "message": "Hallo, werkt dit?" }
+
+
+#####################################################################
 # Onbekende route
 #####################################################################
 

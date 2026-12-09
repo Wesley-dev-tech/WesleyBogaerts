@@ -12,6 +12,7 @@ import lookupRoutes from './routes/lookups.js';
 import companyRoutes from './routes/companies.js';
 import infrastructureRoutes from './routes/infrastructure.js';
 import scannerRoutes from './routes/scanner.js';
+import contactRoutes from './routes/contact.js';
 
 const app = express();
 // Deze 3 lopen voor elke request, nog voor een route aan de beurt komt
@@ -29,6 +30,7 @@ app.use(lookupRoutes);
 app.use(companyRoutes);
 app.use(infrastructureRoutes);
 app.use(scannerRoutes);
+app.use(contactRoutes);
 
 // Onbekende route: ook dan antwoorden we met JSON (404).
 // Dit staat na alle routes: enkel een request die bij geen enkele route past, komt hier terecht.

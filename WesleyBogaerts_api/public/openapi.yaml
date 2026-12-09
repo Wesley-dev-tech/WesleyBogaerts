@@ -49,6 +49,8 @@ tags:
     description: Managing companies, datacenters, halls and server rooms (superadmin only)
   - name: Scanners
     description: The access scanners at the doors of the server rooms
+  - name: Contact
+    description: The contact form, the message is sent as an e-mail
 
 components:
   securitySchemes:
@@ -1719,3 +1721,57 @@ paths:
           $ref: '#/components/responses/NotFound'
         '500':
           $ref: '#/components/responses/ServerError'
+
+  /contact:
+    post:
+      tags: [Contact]
+      summary: Send a message with the contact form
+      description: |
+        Sends the message as an e-mail to the fixed address MAIL_TO (never to an address from the request).
+        The address of the sender is the reply-to address.
+        400: "De body is geen geldige JSON", "Vul een naam in (maximaal 100 tekens)", "Vul een e-mailadres in",
+        "Dit is geen geldig e-mailadres", "Vul een bericht in (maximaal 2000 tekens)".
+        502: "Het bericht kon niet verstuurd worden" (the mail service refused or could not be reached).
+      operationId: sendContact
+      security: []   # public, no token needed
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [fullName, email, message]
+              properties:
+                fullName:
+                  type: string
+                  maxLength: 100
+                  example: An Peeters
+                email:
+                  type: string
+                  maxLength: 255
+                  example: an@example.com
+                message:
+                  type: string
+                  maxLength: 2000
+                  example: Hallo, werkt dit?
+      responses:
+        '200':
+          description: The message is sent
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Bericht verstuurd
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '500':
+          $ref: '#/components/responses/ServerError'
+        '502':
+          description: The e-mail could not be sent
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                error: Het bericht kon niet verstuurd worden

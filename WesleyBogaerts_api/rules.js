@@ -79,6 +79,22 @@ export function checkPersonalData(firstName, lastName, phone) {
   return null;
 }
 
+// Contactformulier: naam (maximaal 100 tekens), e-mailadres en bericht (maximaal 2000 tekens) zijn verplicht.
+// Het e-mailadres volgt dezelfde regel als overal (checkEmail).
+export function checkContact(fullName, email, message) {
+  if (!isFilled(fullName) || fullName.length > 100) {
+    return 'Vul een naam in (maximaal 100 tekens)';
+  }
+  const emailError = checkEmail(email);
+  if (emailError) {
+    return emailError;
+  }
+  if (!isFilled(message) || message.length > 2000) {
+    return 'Vul een bericht in (maximaal 2000 tekens)';
+  }
+  return null;
+}
+
 // Een client, een badgeowner en een serverruimte horen altijd bij een company.
 // Hier kijken we enkel na of companyId een positief geheel getal is.
 // Of de company ook echt bestaat, zoekt de route daarna op in de database.
