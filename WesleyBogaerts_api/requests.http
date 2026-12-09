@@ -214,6 +214,13 @@ Authorization: Bearer {{tokenSecurity}}
 GET {{base}}/clients
 Authorization: Bearer {{tokenNoc}}
 
+### Client aanmaken als client (verwacht: 403)
+POST {{base}}/clients
+Authorization: Bearer {{tokenClient}}
+Content-Type: application/json
+
+{ "email": "nieuwe.client@lindehof.test", "password": "Datacenter2026", "firstName": "Lotte", "lastName": "Hermans", "companyId": 3 }
+
 ### Client aanmaken als security (verwacht: 403)
 POST {{base}}/clients
 Authorization: Bearer {{tokenSecurity}}
@@ -338,6 +345,10 @@ Content-Type: application/json
 DELETE {{base}}/clients/{{newClient.response.body.$.id}}
 Authorization: Bearer {{tokenClient}}
 
+### Client verwijderen als security (verwacht: 403)
+DELETE {{base}}/clients/{{newClient.response.body.$.id}}
+Authorization: Bearer {{tokenSecurity}}
+
 ### Client verwijderen als noc (verwacht: 204)
 DELETE {{base}}/clients/{{newClient.response.body.$.id}}
 Authorization: Bearer {{tokenNoc}}
@@ -370,7 +381,7 @@ Authorization: Bearer {{tokenSecurity}}
 GET {{base}}/server-rooms
 Authorization: Bearer {{tokenSuperadmin}}
 
-### Serverruimtes van Scheldenet als noc (verwacht: 200, ruimtes 4, 5 en 6)
+### Serverruimtes van Scheldenet als noc (verwacht: 200, ruimtes 6, 5 en 4, gesorteerd op datacenter)
 GET {{base}}/server-rooms?companyId=2
 Authorization: Bearer {{tokenNoc}}
 
@@ -410,6 +421,10 @@ Authorization: Bearer {{tokenBadgeowner}}
 GET {{base}}/badgeowners
 Authorization: Bearer {{tokenSuperadmin}}
 
+### Alle badgeowners als noc (verwacht: 200, 6 badgeowners met status)
+GET {{base}}/badgeowners
+Authorization: Bearer {{tokenNoc}}
+
 ### Alle badgeowners als security (verwacht: 200, 6 badgeowners)
 GET {{base}}/badgeowners
 Authorization: Bearer {{tokenSecurity}}
@@ -417,6 +432,18 @@ Authorization: Bearer {{tokenSecurity}}
 ### Alle badgeowners als client van Veldkamp (verwacht: 200, enkel de 3 van Veldkamp)
 GET {{base}}/badgeowners
 Authorization: Bearer {{tokenClient}}
+
+### 1 badgeowner als security (verwacht: 200, Mila Jacobs van Lindehof IT met 2 ruimtes)
+GET {{base}}/badgeowners/11
+Authorization: Bearer {{tokenSecurity}}
+
+### 1 badgeowner als noc (verwacht: 200, Ines Mertens, status Geblokkeerd)
+GET {{base}}/badgeowners/9
+Authorization: Bearer {{tokenNoc}}
+
+### 1 badgeowner als superadmin (verwacht: 200, Lars Dubois, status Nog niet geldig)
+GET {{base}}/badgeowners/10
+Authorization: Bearer {{tokenSuperadmin}}
 
 ### 1 badgeowner als client van Veldkamp (verwacht: 200, Jan Smets met 3 ruimtes)
 GET {{base}}/badgeowners/6
@@ -682,7 +709,7 @@ Content-Type: application/json
 
 { "serverRoomId": 3 }
 
-### Toegang geven tot ruimte 3 (verwacht: 201, lijst met de ruimtes 1, 2 en 3)
+### Toegang geven tot ruimte 3 (verwacht: 201, lijst met de ruimtes 3, 2 en 1, gesorteerd op datacenter)
 POST {{base}}/badgeowners/{{newBadgeowner.response.body.$.id}}/rooms
 Authorization: Bearer {{tokenNoc}}
 Content-Type: application/json
@@ -767,6 +794,10 @@ Authorization: Bearer {{scannerToken}}
 
 ### Scanner met een badge die geen getal is (verwacht: 400)
 GET {{base}}/scanner/check?badge=abc&room=1
+Authorization: Bearer {{scannerToken}}
+
+### Scanner met een ruimte die geen getal is (verwacht: 400)
+GET {{base}}/scanner/check?badge=100001&room=abc
 Authorization: Bearer {{scannerToken}}
 
 ### Badge 100001 aan ruimte 1 (verwacht: 200, access true, Actief)

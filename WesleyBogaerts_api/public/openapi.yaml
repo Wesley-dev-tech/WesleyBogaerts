@@ -44,16 +44,16 @@ components:
       type: http
       scheme: bearer
       bearerFormat: JWT
-      description: Het token uit het antwoord van POST /login
+      description: Roep eerst POST /login op met een testaccount. Kopieer de waarde van token uit het antwoord (zonder aanhalingstekens) en plak ze hier, zonder Bearer ervoor.
     cookieAuth:
       type: apiKey
       in: cookie
       name: token
-      description: De httpOnly cookie die POST /login-cookie zet
+      description: Hier vul je niets in. Roep POST /login-cookie op, dan zet de browser de httpOnly cookie zelf en stuurt hij ze daarna mee.
     scannerAuth:
       type: http
       scheme: bearer
-      description: Het vaste token SCANNER_TOKEN uit .env (server naar server), voor de scanners
+      description: Het vaste token SCANNER_TOKEN uit .env van de API (server naar server), voor de scanners. Als superadmin kan je ook gewoon met bearerAuth inloggen.
 
   parameters:
     Id:
@@ -747,6 +747,7 @@ paths:
         Elke rol. Eerst wordt het nieuwe wachtwoord gecontroleerd, daarna het huidige.
         400: "Het wachtwoord moet minstens 8 tekens lang zijn", "Het wachtwoord mag maximaal 72 tekens lang zijn",
         "Je huidige wachtwoord is fout".
+        404: "Gebruiker niet gevonden" (de gebruiker uit het token bestaat niet meer).
       operationId: changePassword
       requestBody:
         required: true
@@ -761,6 +762,8 @@ paths:
           $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
         '500':
           $ref: '#/components/responses/ServerError'
 
