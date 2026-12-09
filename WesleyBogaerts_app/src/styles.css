@@ -143,3 +143,44 @@ a { color: var(--color-ink); text-underline-offset: 2px; }
   border-radius: var(--radius-lg);
   padding: var(--space-4);
 }
+
+/* Een formulier in een kader: velden onder elkaar, de knop altijd onderaan.
+   Zo eindigen 2 kaders naast elkaar met hun knop op dezelfde lijn. */
+.stack {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.stack h2 {
+  margin-bottom: var(--space-4);
+}
+
+.field {
+  margin-bottom: var(--space-3);
+}
+
+.actions {
+  margin-top: auto;
+  padding-top: var(--space-2);
+}
+
+/* Bevestiging na opslaan, met een icoon */
+.form-success {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--text-sm);
+  margin: 0 0 var(--space-3);
+}
+
+.form-error {
+  margin: 0 0 var(--space-3);
+}
+
+/* Gsm en tablet: knoppen staan in het midden */
+@media (max-width: 767.98px) {
+  .actions {
+    text-align: center;
+  }
+}
