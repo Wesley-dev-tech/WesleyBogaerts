@@ -64,7 +64,7 @@ export function checkPassword(password) {
   return null;
 }
 
-// Persoonlijke gegevens: voornaam en achternaam verplicht, telefoon mag leeg zijn.
+// Persoonlijke gegevens: voornaam, achternaam en telefoon zijn verplicht.
 // De maximale lengtes (100 en 30 tekens) zijn die van de kolommen in de tabel users.
 export function checkPersonalData(firstName, lastName, phone) {
   if (!isFilled(firstName) || firstName.length > 100) {
@@ -73,11 +73,8 @@ export function checkPersonalData(firstName, lastName, phone) {
   if (!isFilled(lastName) || lastName.length > 100) {
     return 'Vul een achternaam in (maximaal 100 tekens)';
   }
-  if (phone !== undefined && phone !== null && typeof phone !== 'string') {
-    return 'Het telefoonnummer moet tekst zijn';
-  }
-  if (typeof phone === 'string' && phone.length > 30) {
-    return 'Het telefoonnummer mag maximaal 30 tekens lang zijn';
+  if (!isFilled(phone) || phone.length > 30) {
+    return 'Vul een telefoonnummer in (maximaal 30 tekens)';
   }
   return null;
 }
