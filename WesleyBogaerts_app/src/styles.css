@@ -1431,3 +1431,35 @@ input[type='date'].form-control::-webkit-calendar-picker-indicator {
 
 
 }
+
+/* Gsm: alle knoppen even groot en in het midden. Een knop in een kaart, een venster, de kop van een kader of
+   bij de filters heeft dezelfde minimale breedte, met het icoon en het woord in het midden van de knop.
+   De rij waarin de knoppen staan, staat zelf in het midden. */
+@media (max-width: 767.98px) {
+  .panel-head .actions,
+  .dialog-foot,
+  .data-table .row-actions,
+  .pager .pager-nav {
+    justify-content: center;
+    justify-self: center;
+  }
+
+  .panel-head .actions .btn,
+  .dialog-foot .btn,
+  .data-table .row-actions .btn,
+  .filter-toggle {
+    justify-content: center;
+    min-width: 6.25rem;
+    text-align: center;
+  }
+}
+
+/* Smalle gsm (onder 380px): iets smaller, zodat 3 knoppen naast elkaar op 1 regel blijven */
+@media (max-width: 379.98px) {
+  .panel-head .actions .btn,
+  .dialog-foot .btn,
+  .data-table .row-actions .btn,
+  .filter-toggle {
+    min-width: 5.5rem;
+  }
+}
