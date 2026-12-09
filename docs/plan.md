@@ -238,7 +238,7 @@ During the design step there is one temporary route `/paletten` to pick the colo
 | Name | AccessDesk, with its own logo (an access badge with a red reader light) and favicon |
 | Tone | Dutch, short, plain language with "je", no jokes, no status texts |
 | Font | Public Sans from Google Fonts, `<link>` in `index.html` |
-| Colors | Palette A from coolors.co (`2b2d42`, `8d99ae`, `edf2f4`, `ef233c`, `d90429`), chosen on `/paletten` in the running app. Used soberly: light page, dark text, thin lines, 1 brand color (logo, main button, active link), red only as a signal. Only these 5 colors, as CSS variables in `tokens.css`. No white background, no extra greys. |
+| Colors | Palette A from coolors.co (`2b2d42`, `8d99ae`, `edf2f4`, `ef233c`, `d90429`), chosen on `/paletten` in the running app. Applied visibly: anthracite header, grey-blue page, light panels and fields, dark text and main button, bright red for the active link and the logo light, dark red as the signal. Only these 5 colors, as CSS variables in `tokens.css`. No white background, no extra greys. |
 | Icons | Font Awesome free solid and regular via `@fortawesome/angular-fontawesome`, always next to a word, in palette colors |
 | Photos | None. The assignment asks for no photos, so no uploads and no `multer`. |
 | Bootstrap | 5.3 as CSS only (grid, spacing, form layout). No Bootstrap JavaScript, no classes that bypass the tokens (`bg-white`, `text-primary`, ...) |
@@ -333,3 +333,5 @@ Commits: Conventional Commits (`feat(api): ...`, `fix(app): ...`, `docs: ...`), 
 | 2026-12-09 | Own house style (`docs/huisstijl.md`), own logo and own favicon | Wesley |
 | 2026-12-09 | Answers to the open questions approved. The app must do what the answers say; for question 4 that means XSS stays prevented (rule in section 4, checked in the course check and the final tests) | Wesley |
 | 2026-12-09 | Question 2 uses badgeowner 8 (Ruben Goossens) as the DELETE example, because id 5 is a client in the seed data; the file is named `antwoorden.md` as the assignment asks | Wesley |
+| 2026-12-09 | Every password field gets a small eye icon inside the field to show or hide the password. It is the only icon without a word next to it; its `title` and `aria-label` say Toon wachtwoord or Verberg wachtwoord | Wesley |
+| 2026-12-09 | The light page looked too white: palette A is now applied visibly (anthracite header, grey-blue page, light panels, red accent under the active link) instead of the sober use | Wesley |

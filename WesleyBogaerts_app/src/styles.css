@@ -3,7 +3,7 @@
    We gebruiken geen klassen als bg-white of text-primary: die nemen de kleuren van Bootstrap. */
 
 :root {
-  --bs-body-bg: var(--color-bg);
+  --bs-body-bg: var(--color-page);
   --bs-body-color: var(--color-ink);
   --bs-body-font-family: var(--font-body);
   --bs-border-color: var(--color-line);
@@ -18,7 +18,7 @@
 body {
   font-family: var(--font-body);
   font-size: var(--text-base);
-  background: var(--color-bg);
+  background: var(--color-page);
   color: var(--color-ink);
 }
 
@@ -55,14 +55,14 @@ a { color: var(--color-ink); text-underline-offset: 2px; }
 /* Hoofdknop: de merkkleur */
 .btn-primary {
   --bs-btn-bg: var(--color-primary);
-  --bs-btn-color: var(--color-bg);
+  --bs-btn-color: var(--color-surface);
   --bs-btn-border-color: var(--color-primary);
   --bs-btn-hover-bg: var(--color-line);
   --bs-btn-hover-color: var(--color-ink);
-  --bs-btn-hover-border-color: var(--color-line);
+  --bs-btn-hover-border-color: var(--color-ink);
   --bs-btn-active-bg: var(--color-line);
   --bs-btn-active-color: var(--color-ink);
-  --bs-btn-active-border-color: var(--color-line);
+  --bs-btn-active-border-color: var(--color-ink);
 }
 
 /* Gewone knop: enkel een rand */
@@ -70,11 +70,11 @@ a { color: var(--color-ink); text-underline-offset: 2px; }
   --bs-btn-bg: transparent;
   --bs-btn-color: var(--color-ink);
   --bs-btn-border-color: var(--color-ink);
-  --bs-btn-hover-bg: var(--color-line);
-  --bs-btn-hover-color: var(--color-ink);
+  --bs-btn-hover-bg: var(--color-ink);
+  --bs-btn-hover-color: var(--color-surface);
   --bs-btn-hover-border-color: var(--color-ink);
-  --bs-btn-active-bg: var(--color-line);
-  --bs-btn-active-color: var(--color-ink);
+  --bs-btn-active-bg: var(--color-ink);
+  --bs-btn-active-color: var(--color-surface);
   --bs-btn-active-border-color: var(--color-ink);
 }
 
@@ -84,10 +84,10 @@ a { color: var(--color-ink); text-underline-offset: 2px; }
   --bs-btn-color: var(--color-danger);
   --bs-btn-border-color: var(--color-danger);
   --bs-btn-hover-bg: var(--color-danger);
-  --bs-btn-hover-color: var(--color-bg);
+  --bs-btn-hover-color: var(--color-surface);
   --bs-btn-hover-border-color: var(--color-danger);
   --bs-btn-active-bg: var(--color-danger);
-  --bs-btn-active-color: var(--color-bg);
+  --bs-btn-active-color: var(--color-surface);
   --bs-btn-active-border-color: var(--color-danger);
 }
 
@@ -106,7 +106,7 @@ a { color: var(--color-ink); text-underline-offset: 2px; }
 .form-control,
 .form-select {
   height: var(--button-height);
-  background-color: var(--color-bg);
+  background-color: var(--color-surface);
   color: var(--color-ink);
   border: 1px solid var(--color-ink);
   border-radius: var(--radius-md);
@@ -115,7 +115,7 @@ a { color: var(--color-ink); text-underline-offset: 2px; }
 
 .form-control:focus,
 .form-select:focus {
-  background-color: var(--color-bg);
+  background-color: var(--color-surface);
   color: var(--color-ink);
   border-color: var(--color-ink);
 }
@@ -137,9 +137,89 @@ a { color: var(--color-ink); text-underline-offset: 2px; }
   margin-top: var(--space-1);
 }
 
-/* Een kader: dunne lijn, afgeronde hoeken, geen schaduw */
+/* Een kader: licht vlak op de grijsblauwe pagina, afgeronde hoeken, geen schaduw */
 .panel {
-  border: 1px solid var(--color-line);
+  background: var(--color-surface);
   border-radius: var(--radius-lg);
   padding: var(--space-4);
+}
+
+/* Een formulier in een kader: velden onder elkaar, de knop altijd onderaan.
+   Zo eindigen 2 kaders naast elkaar met hun knop op dezelfde lijn. */
+.stack {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.stack h2 {
+  margin-bottom: var(--space-4);
+}
+
+.field {
+  margin-bottom: var(--space-3);
+}
+
+.actions {
+  margin-top: auto;
+  padding-top: var(--space-2);
+}
+
+/* Bevestiging na opslaan, met een icoon */
+.form-success {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--text-sm);
+  margin: 0 0 var(--space-3);
+}
+
+.form-error {
+  margin: 0 0 var(--space-3);
+}
+
+/* Gsm en tablet: knoppen staan in het midden */
+@media (max-width: 767.98px) {
+  .actions {
+    text-align: center;
+  }
+}
+
+/* Velden die de browser zelf invult, krijgen geen eigen lichtblauwe kleur maar blijven in het palet */
+.form-control:-webkit-autofill,
+.form-control:-webkit-autofill:hover,
+.form-control:-webkit-autofill:focus {
+  -webkit-text-fill-color: var(--color-ink);
+  box-shadow: 0 0 0 100px var(--color-surface) inset;
+  transition: background-color 9999s;
+}
+
+.form-control:-webkit-autofill:focus {
+  box-shadow: 0 0 0 100px var(--color-surface) inset, var(--focus-ring);
+}
+
+/* Wachtwoordveld met een klein oogje rechts in het veld om het wachtwoord te tonen of te verbergen */
+.password-field {
+  position: relative;
+}
+
+.password-field .form-control {
+  padding-right: 40px;
+}
+
+.password-field .eye {
+  position: absolute;
+  top: 50%;
+  right: 4px;
+  transform: translateY(-50%);
+  width: 32px;
+  height: 28px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--color-ink);
+  cursor: pointer;
 }

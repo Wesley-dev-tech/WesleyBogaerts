@@ -1,6 +1,6 @@
 # AccessDesk house style
 
-AccessDesk is the internal tool of the datacenter to manage access badges: who has a badge, how long it is valid and which server rooms it opens. It is used by the NOC, security, the clients of the datacenter and the badge owners themselves. The style is calm and businesslike: a light page, dark text, thin lines and color only where it means something.
+AccessDesk is the internal tool of the datacenter to manage access badges: who has a badge, how long it is valid and which server rooms it opens. It is used by the NOC, security, the clients of the datacenter and the badge owners themselves. The style is calm and businesslike: an anthracite header, a grey-blue page with light panels, dark text and red as the accent.
 
 ## Name
 
@@ -12,7 +12,7 @@ The mark is an access badge: the slot for the lanyard, two lines of data and a r
 
 | Use | File | Colors |
 | --- | --- | --- |
-| In the app | `<app-logo />` in `WesleyBogaerts_app/src/app/brand/logo.ts` (32px mark with the name next to it) | the mark takes the text color (`currentColor`), the light is `--color-signal` |
+| In the app | `<app-logo />` in `WesleyBogaerts_app/src/app/brand/logo.ts` (32px mark with the name next to it) | the mark takes the text color (`currentColor`), the light is `--color-accent` |
 | Favicon | `WesleyBogaerts_app/public/favicon.svg` | light badge (`#edf2f4`) on an anthracite square (`#2b2d42`) with a red light (`#ef233c`) |
 
 Do not stretch the logo, do not change its colors and do not put it on a colored block.
@@ -23,11 +23,11 @@ Palette A from coolors.co: [2b2d42-8d99ae-edf2f4-ef233c-d90429](https://coolors.
 
 | Hex | Token | Role |
 | --- | --- | --- |
-| `#edf2f4` | `--color-bg` | page background, text on a dark button |
-| `#2b2d42` | `--color-ink`, `--color-primary` | text, icons, borders of input fields, the logo, the main button, the active link |
-| `#8d99ae` | `--color-line` | dividers, panel borders, button hover, disabled buttons |
+| `#2b2d42` | `--color-header`, `--color-ink`, `--color-primary` | the header, text, icons, borders of input fields, the main button |
+| `#8d99ae` | `--color-page`, `--color-line` | page background, dividers inside a panel, button hover, disabled buttons |
+| `#edf2f4` | `--color-surface` | panels, tables, input fields, text and the logo on the header, text on the main button |
+| `#ef233c` | `--color-accent` | the line under the active link and the light in the logo, never text |
 | `#d90429` | `--color-danger` | the Geblokkeerd icon, error messages, buttons that block or delete |
-| `#ef233c` | `--color-signal` | the light in the logo and thick marker lines, never text |
 
 Contrast (WCAG 2.2, calculated):
 
@@ -35,9 +35,10 @@ Contrast (WCAG 2.2, calculated):
 | --- | --- | --- |
 | `#2b2d42` on `#edf2f4` | 12.0:1 | all text |
 | `#edf2f4` on `#2b2d42` | 12.0:1 | text on the main button |
-| `#2b2d42` on `#8d99ae` | 4.7:1 | text on a hovered or disabled button |
-| `#d90429` on `#edf2f4` | 4.7:1 | error text and the danger button |
+| `#2b2d42` on `#8d99ae` | 4.7:1 | page titles and text directly on the page, hovered or disabled buttons |
+| `#d90429` on `#edf2f4` | 4.7:1 | error text and the danger button, always inside a light panel, never directly on the grey-blue page |
 | `#8d99ae` on `#edf2f4` | 2.5:1 | decorative lines only; input fields get a dark border instead |
+| `#ef233c` on `#2b2d42` | 3.2:1 | the thick line under the active link, never text |
 | `#ef233c` on `#edf2f4` | 3.7:1 | thick graphic lines only, never text |
 
 Bootstrap follows the palette because `styles.css` points its `--bs-*` variables to our tokens. Classes that use Bootstrap's own colors (`bg-white`, `text-primary`, `bg-light`, ...) are not used.
@@ -55,7 +56,7 @@ Public Sans from Google Fonts (400, 500, 600, 700), loaded with a `<link>` in `i
 
 ## Layout
 
-The header has the page color with a thin line (`--color-line`) below it: the logo on the left, the links next to it, the user and the logout button on the right. The active link is underlined in `--color-primary`. Content sits in one centered column of at most 1200px (`--content-width`). Spacing always comes from the scale `--space-1` to `--space-6`. Every page has its own layout; no page copies another.
+The header is anthracite (`--color-header`) with light text: the logo on the left, the links next to it, the user and a light outline logout button on the right. The active link is underlined in red (`--color-accent`). The page is grey-blue (`--color-page`); forms, lists and tables sit in light panels (`--color-surface`). Content sits in one centered column of at most 1200px (`--content-width`). Spacing always comes from the scale `--space-1` to `--space-6`. Every page has its own layout; no page copies another.
 
 ## Components
 
@@ -63,7 +64,7 @@ The header has the page color with a thin line (`--color-line`) below it: the lo
 | --- | --- |
 | Buttons | Always 14px text and 36px high, never stretched, always an icon next to a word. `btn btn-primary` for the main action, `btn btn-outline` for normal actions, `btn btn-danger-outline` to block or delete. A button that cannot be used is disabled and its `title` says why. |
 | Input fields | `form-control` or `form-select`, 36px high, dark 1px border, label above the field (`form-label`), no help text. An error appears after leaving the field, with an icon, in `field-error`. |
-| Panels | `panel`: thin line, `--radius-lg`, no shadow. |
+| Panels | `panel`: light surface on the grey-blue page, `--radius-lg`, no border, no shadow. |
 | Lists and tables | Small bold column titles, a line between rows, the same buttons in the same order on every row. 10 per page with pagination; pagination buttons are as big as the icon buttons. Below 1200px a wide table becomes a list with labels. |
 | Status of a badge | A word with an icon, never color alone: Actief (`faCircleCheck`), Nog niet geldig (`faClock`), Verlopen (`faCalendarXmark`), Geblokkeerd (`faBan` in `--color-danger`). |
 | Corners | Every surface with its own background or border has a `border-radius`. |

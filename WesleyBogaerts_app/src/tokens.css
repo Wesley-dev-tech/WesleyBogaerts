@@ -4,24 +4,26 @@
   Kleuren: palet A van coolors.co, enkel deze 5 kleuren, geen wit en geen extra grijzen:
   https://coolors.co/palette/2b2d42-8d99ae-edf2f4-ef233c-d90429
 
-  Sober gebruik: lichte achtergrond, donkere tekst, dunne lijnen, 1 merkkleur
-  (logo, hoofdknop en de actieve link) en rood enkel als signaal (Geblokkeerd, fouten, verwijderen).
+  Rollen: de kop is antraciet (2B2D42), de pagina grijsblauw (8D99AE), kaders, tabellen en velden
+  licht (EDF2F4). Antraciet is ook de tekst en de hoofdknop. Fel rood (EF233C) is het accent: de actieve
+  link en het lampje in het logo. Donkerrood (D90429) is het signaal: Geblokkeerd, fouten, verwijderen.
 
   Contrast (WCAG 2.2, nagerekend):
-    tekst (2B2D42) op de achtergrond (EDF2F4) 12.0:1, achtergrond op een knop (2B2D42) 12.0:1,
-    tekst op grijsblauw (8D99AE) 4.7:1, rood (D90429) op de achtergrond 4.7:1.
-    Grijsblauw als lijn op de achtergrond haalt maar 2.5:1: enkel voor scheidingslijnen en kaders,
-    invoervelden krijgen een donkere rand. Fel rood (EF233C) haalt 3.7:1: nooit voor tekst,
-    enkel als dikke streep.
+    tekst (2B2D42) op licht (EDF2F4) 12.0:1, licht op antraciet (kop en hoofdknop) 12.0:1,
+    tekst op de grijsblauwe pagina (8D99AE) 4.7:1, donkerrood (D90429) op licht 4.7:1.
+    Fel rood (EF233C) haalt 3.2:1 op antraciet en 3.7:1 op licht: nooit voor tekst, enkel als dikke streep.
+    Rode tekst staat daarom altijd in een licht kader, nooit rechtstreeks op de grijsblauwe pagina.
 */
 :root {
   /* Kleuren uit het palet */
-  --color-bg: #edf2f4;            /* achtergrond van de app */
+  --color-page: #8d99ae;          /* achtergrond van de pagina */
+  --color-header: #2b2d42;        /* de kop bovenaan */
+  --color-surface: #edf2f4;       /* kaders, tabellen, invoervelden en tekst op antraciet */
   --color-ink: #2b2d42;           /* tekst, iconen en randen van invoervelden */
-  --color-primary: #2b2d42;       /* merk: logo, hoofdknop en de actieve link */
-  --color-line: #8d99ae;          /* scheidingslijnen, kaders, hover en knoppen die uit staan */
+  --color-primary: #2b2d42;       /* hoofdknop */
+  --color-line: #8d99ae;          /* scheidingslijnen in een kader, hover en knoppen die uit staan */
   --color-danger: #d90429;        /* Geblokkeerd, foutmeldingen, blokkeren en verwijderen */
-  --color-signal: #ef233c;        /* dikke streep en het lampje in het logo, nooit tekst */
+  --color-accent: #ef233c;        /* de actieve link en het lampje in het logo, nooit tekst */
 
   /* Lettertype: Public Sans van Google Fonts. Valt Google Fonts weg, dan het systeemlettertype. */
   --font-body: 'Public Sans', 'Segoe UI', system-ui, sans-serif;
@@ -49,8 +51,8 @@
   --radius-md: 6px;
   --radius-lg: 8px;
 
-  /* Focusring: goed zichtbaar op de achtergrond en op een donkere knop */
-  --focus-ring: 0 0 0 2px var(--color-bg), 0 0 0 4px var(--color-ink);
+  /* Focusring: goed zichtbaar op licht, op grijsblauw en op een donkere knop */
+  --focus-ring: 0 0 0 2px var(--color-surface), 0 0 0 4px var(--color-ink);
 
   --content-width: 1200px;
   --transition: 120ms ease;
