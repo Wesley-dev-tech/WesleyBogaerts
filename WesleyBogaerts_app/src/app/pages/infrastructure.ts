@@ -2,20 +2,21 @@ import { Component, OnDestroy, OnInit, inject } from '@angular/core';
 import { Router } from '@angular/router';
 import { Auth } from '../services/auth';
 import { InfrastructureStore } from '../services/infrastructure-store';
+import { InfrastructureView } from '../services/infrastructure-view';
+import { InfrastructureDraft } from '../services/infrastructure-draft';
+import { Lookups } from '../services/lookups';
+import { rowsThatFit } from '../services/page-rows';
 import { InfrastructureStats } from '../components/infrastructure-stats';
-import { CompanyPanel } from '../components/company-panel';
-import { DatacenterPanel } from '../components/datacenter-panel';
-import { HallPanel } from '../components/hall-panel';
-import { ServerRoomPanel } from '../components/server-room-panel';
+import { InfrastructureTable } from '../components/infrastructure-table';
+import { InfrastructureDialog } from '../components/infrastructure-dialog';
 
-// Infrastructuur (enkel superadmin): de titel, de tegels met de aantallen, en daaronder de weg
-// van groot naar klein in 3 even brede kaders: 1. Datacenters, 2. Zalen van het gekozen datacenter,
-// 3. Serverruimtes van de gekozen zaal. Die 3 kaders vullen de rest van het scherm, hun lijsten schuiven binnen het kader.
-// Helemaal onderaan staat het kader Companies over de volle breedte.
-// Een melding van de API staat in de kop van het kader waar ze bij hoort. De lijst wordt elke 5 seconden opnieuw opgehaald.
+// Infrastructuur (enkel superadmin), zoals de lijsten Badgeowners en Clients: bovenaan de titel, daaronder 4 tegels
+// waarmee je kiest wat je ziet (datacenters, zalen, serverruimtes of companies) en 1 kader met de lijst tot onderaan
+// het scherm, met onderaan de paginering. Toevoegen gaat in een venster boven de lijst; de lijst verandert daarbij niet.
+// De lijst wordt elke 5 seconden opnieuw opgehaald.
 @Component({
   selector: 'app-infrastructure',
-  imports: [InfrastructureStats, CompanyPanel, DatacenterPanel, HallPanel, ServerRoomPanel],
+  imports: [InfrastructureStats, InfrastructureTable, InfrastructureDialog],
   template: `
     <div class="page fill">
       <header class="page-head">
@@ -23,31 +24,27 @@ import { ServerRoomPanel } from '../components/server-room-panel';
       </header>
 
       <app-infrastructure-stats />
-
-      <div class="frames fill-row">
-        <app-datacenter-panel />
-        <app-hall-panel />
-        <app-server-room-panel />
-      </div>
-
-      <app-company-panel />
+      <app-infrastructure-table />
     </div>
+
+    <!-- Het venster staat buiten de pagina: zo neemt het geen plaats in tussen de delen van de pagina -->
+    @if (draft.kind() !== null) {
+      <app-infrastructure-dialog />
+    }
   `,
   styles: [`
-    app-infrastructure-stats, app-company-panel { display: block; flex: none; }
-    /* De 3 kaders naast elkaar, even breed en even hoog: samen vullen ze de rest van het scherm */
-    .frames { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: minmax(18rem, 1fr); gap: var(--space-4); }
-    .frames > * { display: block; min-width: 0; min-height: 0; }
-    /* Tablet en gsm: de kaders onder elkaar in de volgorde 1, 2, 3, elk zo hoog als zijn inhoud */
-    @media (max-width: 1199.98px) {
-      .frames { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; }
-    }
+    app-infrastructure-stats { display: block; flex: none; }
+    /* Het kader met de tabel neemt de rest van het scherm: het loopt tot onderaan */
+    app-infrastructure-table { display: flex; flex-direction: column; flex: 1; min-height: 0; }
   `]
 })
 export class Infrastructure implements OnInit, OnDestroy {
   private auth = inject(Auth);
   private router = inject(Router);
   private store = inject(InfrastructureStore);
+  private view = inject(InfrastructureView);
+  private lookups = inject(Lookups);
+  draft = inject(InfrastructureDraft);
 
   private timer: ReturnType<typeof setInterval> | undefined;
   private refreshing = false;   // true: er loopt al een vraag naar de server, een nieuwe slaan we over
@@ -59,8 +56,20 @@ export class Infrastructure implements OnInit, OnDestroy {
     }
   };
 
+  // Zoveel rijen in de tabel als er op het scherm passen. rowsThatFit meet de tabel op het scherm:
+  // daarom pas na het tekenen (setTimeout). Ook als het venster van de browser van grootte verandert.
+  private onResize = () => {
+    setTimeout(() => this.view.fitSize.set(rowsThatFit()));
+  };
+
+  // Bij het openen: beginnen bij Datacenters zonder venster, de lijsten laden en elke 5 seconden verversen (polling)
   ngOnInit() {
-    this.store.clearErrors();   // geen oude melding van een vorig bezoek
+    this.store.loadError.set('');   // geen oude melding van een vorig bezoek
+    this.view.choose('datacenters');
+    this.draft.close();
+    this.onResize();                // zoveel rijen als er op het scherm passen, gemeten na het tekenen
+    window.addEventListener('resize', this.onResize);
+    this.loadCompanies();
     this.refresh();
     this.timer = setInterval(() => this.refresh(), 5000);
     document.addEventListener('visibilitychange', this.onVisible);
@@ -69,6 +78,16 @@ export class Infrastructure implements OnInit, OnDestroy {
   ngOnDestroy() {
     clearInterval(this.timer);
     document.removeEventListener('visibilitychange', this.onVisible);
+    window.removeEventListener('resize', this.onResize);
+  }
+
+  // De companies voor de tegel, de lijst Companies en de keuzelijst in het venster
+  async loadCompanies() {
+    try {
+      await this.lookups.loadCompanies();
+    } catch (error) {
+      this.store.loadError.set((error as Error).message);
+    }
   }
 
   // Haalt de datacenters op en past enkel de signal aan. Wat open staat en de formulieren blijven zoals ze zijn.

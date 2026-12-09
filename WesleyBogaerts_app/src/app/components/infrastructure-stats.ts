@@ -2,33 +2,37 @@ import { Component, inject } from '@angular/core';
 import { FaIconComponent } from '@fortawesome/angular-fontawesome';
 import { faBuilding, faDoorOpen, faServer, faWarehouse } from '@fortawesome/free-solid-svg-icons';
 import { InfrastructureStore } from '../services/infrastructure-store';
-import { Lookups } from '../services/lookups';
+import { InfrastructureView } from '../services/infrastructure-view';
 
-// De tegels bovenaan Infrastructuur: het aantal companies, datacenters, zalen en serverruimtes in totaal
+// De 4 tegels bovenaan Infrastructuur: Datacenters, Zalen, Serverruimtes en Companies, elk met het aantal.
+// Een tegel is een knop: je kiest ermee welke lijst het kader eronder toont. De gekozen tegel is marineblauw.
 @Component({
   selector: 'app-infrastructure-stats',
   imports: [FaIconComponent],
   template: `
     <ul class="stats">
-      <li class="stat"><fa-icon [icon]="faBuilding" /> Companies <span class="stat-value">{{ lookups.companies().length }}</span></li>
-      <li class="stat"><fa-icon [icon]="faWarehouse" /> Datacenters <span class="stat-value">{{ store.counts().datacenters }}</span></li>
-      <li class="stat"><fa-icon [icon]="faDoorOpen" /> Zalen <span class="stat-value">{{ store.counts().halls }}</span></li>
-      <li class="stat"><fa-icon [icon]="faServer" /> Serverruimtes <span class="stat-value">{{ store.counts().rooms }}</span></li>
+      @for (item of view.tabs; track item.key) {
+        <li>
+          <button type="button" class="stat" [attr.aria-pressed]="view.tab() === item.key" (click)="view.choose(item.key)"
+                  [title]="view.tab() === item.key ? 'Deze lijst staat hieronder' : 'De lijst ' + item.title + ' tonen'">
+            <fa-icon [icon]="icons[item.key]" /> {{ item.title }} <span class="stat-value">{{ store.counts()[item.key] }}</span>
+          </button>
+        </li>
+      }
     </ul>
   `,
   styles: [`
-    /* Kleine gsm: 2 tegels naast elkaar zijn te smal voor het woord en het getal, dus 1 kolom */
-    @media (max-width: 359.98px) {
-      .stats { grid-template-columns: minmax(0, 1fr); }
-    }
+    /* De knop ziet eruit als de tegel van de andere pagina's: de eigen stijl van een knop valt weg */
+    .stat { width: 100%; font: inherit; font-weight: 600; color: var(--color-ink); text-align: left; cursor: pointer; }
+    .stat:hover, .stat:focus-visible { border-color: var(--color-ink); outline: none; }
+    /* De gekozen tegel: marineblauw met lichte tekst */
+    .stat[aria-pressed='true'] { background: var(--color-primary); border-color: var(--color-primary); color: var(--color-surface); }
   `]
 })
 export class InfrastructureStats {
   store = inject(InfrastructureStore);
-  lookups = inject(Lookups);
+  view = inject(InfrastructureView);
 
-  faBuilding = faBuilding;
-  faWarehouse = faWarehouse;
-  faDoorOpen = faDoorOpen;
-  faServer = faServer;
+  // Het icoon van elke tegel
+  icons = { datacenters: faWarehouse, halls: faDoorOpen, rooms: faServer, companies: faBuilding };
 }

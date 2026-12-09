@@ -19,40 +19,18 @@ export class InfrastructureStore {
 
   datacenters = signal<Datacenter[]>([]);
 
-  // Het datacenter en de zaal die de gebruiker opende (null: nog niets gekozen)
-  selectedDatacenterId = signal<number | null>(null);
-  selectedHallId = signal<number | null>(null);
-
-  // Het datacenter dat open staat: het gekozen, of anders het eerste. Zo staan de zalen er altijd.
-  datacenter = computed(() => {
-    const list = this.datacenters();
-    return list.find(item => item.id === this.selectedDatacenterId()) ?? list[0] ?? null;
-  });
-
-  // De zaal die open staat in dat datacenter: de gekozen, of anders de eerste
-  hall = computed(() => {
-    const halls = this.datacenter()?.halls ?? [];
-    return halls.find(item => item.id === this.selectedHallId()) ?? halls[0] ?? null;
-  });
-
-  // Hoeveel datacenters, zalen en serverruimtes er in totaal zijn, voor de tegels
+  // Hoeveel datacenters, zalen, serverruimtes en companies er in totaal zijn, voor de tegels
   counts = computed(() => {
     const halls = this.datacenters().flatMap(item => item.halls);
     return {
       datacenters: this.datacenters().length,
       halls: halls.length,
       rooms: halls.reduce((total, hall) => total + hall.rooms.length, 0),
+      companies: this.lookups.companies().length,
     };
   });
 
-  // De laatste foutmelding van de API bij toevoegen of verwijderen (bv. 409), per kader:
-  // ze staat in de kop van het kader waar ze bij hoort, op de plaats van het aantal
-  companyError = signal('');
-  datacenterError = signal('');
-  hallError = signal('');
-  roomError = signal('');
-
-  // De foutmelding van de polling (bv. de server is niet bereikbaar), getoond in de kop van het kader Datacenters
+  // De foutmelding van het laden (bv. de server is niet bereikbaar), getoond in de kop van het kader
   loadError = signal('');
 
   // De lijst ophalen voor de polling. Ze komt nog niet in de signal: de pagina beslist of het antwoord nog nodig is.
@@ -60,34 +38,38 @@ export class InfrastructureStore {
     return await api('/datacenters');
   }
 
+  // Een datacenter toevoegen: de lijst blijft op naam gesorteerd
   async addDatacenter(name: string, city: string) {
     const created: Datacenter = await sendJson('POST', '/datacenters', { name: name, city: city });
     this.datacenters.update(list => byName([...list, created]));
-    this.selectedDatacenterId.set(created.id);
   }
 
+  // Heeft het datacenter nog zalen, dan weigert de API (409) en blijft de lijst zoals ze is
   async removeDatacenter(id: number) {
     await api('/datacenters/' + id, { method: 'DELETE' });
     this.datacenters.update(list => list.filter(item => item.id !== id));
   }
 
+  // Een zaal toevoegen in 1 datacenter
   async addHall(datacenterId: number, name: string) {
     const created: Hall = await sendJson('POST', '/datacenters/' + datacenterId + '/halls', { name: name });
     this.changeHalls(datacenterId, halls => byName([...halls, created]));
-    this.selectedHallId.set(created.id);
   }
 
+  // Heeft de zaal nog serverruimtes, dan weigert de API (409)
   async removeHall(hall: Hall) {
     await api('/halls/' + hall.id, { method: 'DELETE' });
     this.changeHalls(hall.datacenterId, halls => halls.filter(item => item.id !== hall.id));
   }
 
+  // Een serverruimte toevoegen in 1 zaal, voor 1 company
   async addRoom(hall: Hall, name: string, companyId: number) {
     const created: HallServerRoom = await sendJson('POST', '/halls/' + hall.id + '/server-rooms', { name: name, companyId: companyId });
     this.changeHalls(hall.datacenterId, halls => halls.map(item =>
       item.id === hall.id ? { ...item, rooms: byName([...item.rooms, created]) } : item));
   }
 
+  // Heeft een badge nog toegang tot de ruimte, dan weigert de API (409)
   async removeRoom(hall: Hall, roomId: number) {
     await api('/server-rooms/' + roomId, { method: 'DELETE' });
     this.changeHalls(hall.datacenterId, halls => halls.map(item =>
@@ -112,20 +94,9 @@ export class InfrastructureStore {
       item.id === datacenterId ? { ...item, halls: change(item.halls) } : item));
   }
 
-  // Alle meldingen weg, bv. bij een nieuw bezoek aan de pagina
-  clearErrors() {
-    this.companyError.set('');
-    this.datacenterError.set('');
-    this.hallError.set('');
-    this.roomError.set('');
-    this.loadError.set('');
-  }
-
   // Na het uitloggen mag de volgende gebruiker deze gegevens niet meer zien
   clear() {
     this.datacenters.set([]);
-    this.selectedDatacenterId.set(null);
-    this.selectedHallId.set(null);
-    this.clearErrors();
+    this.loadError.set('');
   }
 }
