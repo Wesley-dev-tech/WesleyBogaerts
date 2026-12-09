@@ -13,9 +13,10 @@ import { AccessDoor } from '../brand/access-door';
       <app-access-door class="art" />
       @if (auth.user(); as user) {
         <section class="panel welcome">
-          <h1 class="panel-title"><span class="line-icon line-icon-user" aria-hidden="true"></span> Welkom, {{ user.firstName }}</h1>
+          <h1 class="panel-title"><span class="line-icon line-icon-user" aria-hidden="true"></span> Welkom bij AccessDesk</h1>
+          <p class="name">{{ auth.fullName() }}</p>
           @if (user.companyName) {
-            <p class="company">{{ user.companyName }}</p>
+            <p class="company"><span class="line-icon line-icon-company" aria-hidden="true"></span> {{ user.companyName }}</p>
           }
         </section>
       }
@@ -28,12 +29,17 @@ import { AccessDoor } from '../brand/access-door';
     }
     .art { position: absolute; inset: 0; display: block; }
     .welcome { position: relative; width: 26rem; }
-    .welcome .panel-title { font-size: 2.25rem; }
-    .company { margin: 0; font-size: var(--text-lg); white-space: nowrap; }
+    .welcome { display: flex; flex-direction: column; gap: var(--space-3); }
+    .welcome .panel-title { font-size: 1.75rem; white-space: nowrap; }
+    /* De naam groot en vet, de company met een icoon ervoor */
+    .name { margin: 0; font-size: 2.25rem; font-weight: 600; line-height: 1.15; white-space: nowrap; }
+    .company { margin: 0; display: flex; align-items: center; gap: var(--space-2); font-size: var(--text-lg); white-space: nowrap; }
+    .company .line-icon { width: 1.4rem; height: 1.4rem; color: var(--color-line); }
     @media (max-width: 1023.98px) {
       .banner { padding: var(--space-4); }
       .welcome { width: 100%; }
-      .welcome .panel-title { font-size: var(--text-2xl); }
+      .welcome .panel-title { font-size: var(--text-lg); }
+      .name { font-size: var(--text-2xl); }
     }
   `]
 })
