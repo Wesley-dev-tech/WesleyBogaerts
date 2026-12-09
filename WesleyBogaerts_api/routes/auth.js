@@ -3,7 +3,7 @@ import bcrypt from 'bcrypt';
 import jwt from 'jsonwebtoken';
 import db from '../db.js';
 import { auth } from '../middleware/auth.js';
-import { checkPassword, checkPersonalData } from '../rules.js';
+import { checkPassword, checkPersonalData, badgeStatus } from '../rules.js';
 
 const router = express.Router();
 
@@ -52,6 +52,49 @@ async function findUserById(id) {
   return rows[0];
 }
 
+// De gebruiker voor GET /me en PUT /me. Een badgeowner krijgt ook zijn eigen badge mee
+// (nummer, soort, geldigheid en status) en de serverruimtes die hij mag openen.
+// Hij ziet zo enkel zijn eigen badge: het id komt uit het token.
+async function findMe(id) {
+  const user = await findUserById(id);
+  if (!user || user.role !== 'badgeowner') {
+    return user;
+  }
+
+  const [badges] = await db.query(
+    `SELECT id, badge_number AS badgeNumber, type, valid_from AS validFrom, valid_until AS validUntil, blocked
+     FROM badges WHERE user_id = ?`,
+    [id]
+  );
+  if (badges.length === 0) {
+    return { ...user, badge: null };
+  }
+  const badge = badges[0];
+
+  const [rooms] = await db.query(
+    `SELECT r.id, r.name, h.name AS hallName, d.name AS datacenterName
+     FROM badge_access a
+     JOIN server_rooms r ON r.id = a.server_room_id
+     JOIN halls h ON h.id = r.hall_id
+     JOIN datacenters d ON d.id = h.datacenter_id
+     WHERE a.badge_id = ?
+     ORDER BY d.name, h.name, r.name`,
+    [badge.id]
+  );
+
+  return {
+    ...user,
+    badge: {
+      badgeNumber: badge.badgeNumber,
+      type: badge.type,
+      validFrom: badge.validFrom,
+      validUntil: badge.validUntil,
+      status: badgeStatus(badge),
+      rooms: rooms,
+    },
+  };
+}
+
 // Login: het token zit in het JSON-antwoord (handig voor REST Client en Swagger UI)
 router.post('/login', async (req, res) => {
   const { email, password } = req.body ?? {};
@@ -91,7 +134,7 @@ router.post('/logout', (req, res) => {
 
 // Wie ben ik? De gegevens komen uit de database, zodat ze altijd actueel zijn.
 router.get('/me', auth, async (req, res) => {
-  const user = await findUserById(req.user.id);
+  const user = await findMe(req.user.id);
   if (!user) {
     return res.status(404).json({ error: 'Gebruiker niet gevonden' });
   }
@@ -113,7 +156,7 @@ router.put('/me', auth, async (req, res) => {
     [firstName.trim(), lastName.trim(), phone ? phone.trim() : null, req.user.id]
   );
 
-  const user = await findUserById(req.user.id);
+  const user = await findMe(req.user.id);
   if (!user) {
     return res.status(404).json({ error: 'Gebruiker niet gevonden' });
   }
