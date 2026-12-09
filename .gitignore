@@ -1,0 +1,12 @@
+# Pakketten
+node_modules/
+
+# Geheimen: enkel .env.example gaat mee
+.env
+
+# Build en cache van Angular
+dist/
+.angular/
+
+# Geuploade bestanden (de app heeft geen uploads, maar de map komt nooit in git)
+uploads/
