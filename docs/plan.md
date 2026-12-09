@@ -141,7 +141,7 @@ Creating a badgeowner writes to `users`, `badges` and `badge_access`. That runs 
 
 | Method | Path | Auth | Query | Answer | Errors |
 | --- | --- | --- | --- | --- | --- |
-| GET | `/scanner/check` | `Authorization: Bearer SCANNER_TOKEN` | `badge` (badge number), `room` (server room id) | 200 `{ access: true or false, status }` | 400, 401, 404 |
+| GET | `/scanner/check` | `Authorization: Bearer SCANNER_TOKEN`, or a superadmin login | `badge` (badge number), `room` (server room id) | 200 `{ access: true or false, status }` | 400, 401, 404 |
 
 The scanner answer never contains a name, e-mail address or user id.
 
@@ -323,3 +323,4 @@ Commits: Conventional Commits (`feat(api): ...`, `fix(app): ...`, `docs: ...`), 
 | 2026-12-09 | Open questions are answered in `antwoorden.md` in the root of the repository | Wesley |
 | 2026-12-09 | Plan approved | Wesley |
 | 2026-12-09 | Resend exactly as in the course: client and `resend.emails.send` in the route file, no `mail.js` (course wins over the house rule). `MAIL_FROM` is `onboarding@resend.dev`, `MAIL_TO` is the address of the Resend account. | Wesley |
+| 2026-12-09 | Superadmin has access to everything, also `GET /scanner/check`: `scannerAuth` accepts the `SCANNER_TOKEN` or a login with role superadmin | Wesley |
