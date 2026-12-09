@@ -52,7 +52,7 @@ import { Auth } from '../services/auth';
       <div class="actions">
         <button type="submit" class="btn btn-primary"
                 [disabled]="personalForm().invalid() || sending()"
-                [title]="personalForm().invalid() ? 'Vul je voornaam en achternaam in' : ''">
+                [title]="sending() ? 'Bezig met opslaan' : personalForm().invalid() ? 'Voornaam en achternaam zijn verplicht (maximaal 100 tekens), telefoon maximaal 30 tekens' : ''">
           <fa-icon [icon]="faFloppyDisk" />
           @if (sending()) { Bezig met opslaan } @else { Opslaan }
         </button>

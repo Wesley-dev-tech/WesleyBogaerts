@@ -30,7 +30,7 @@ import { Auth } from '../services/auth';
         <div class="actions">
           <button type="submit" class="btn btn-primary"
                   [disabled]="loginForm().invalid() || sending()"
-                  [title]="loginForm().invalid() ? 'Vul je e-mailadres en wachtwoord in' : ''">
+                  [title]="sending() ? 'Bezig met inloggen' : loginForm().invalid() ? 'Vul je e-mailadres en wachtwoord in' : ''">
             <fa-icon [icon]="faRightToBracket" />
             @if (sending()) { Bezig met inloggen } @else { Inloggen }
           </button>

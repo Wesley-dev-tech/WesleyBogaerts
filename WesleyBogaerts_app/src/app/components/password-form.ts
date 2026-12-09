@@ -44,7 +44,7 @@ import { Auth } from '../services/auth';
       <div class="actions">
         <button type="submit" class="btn btn-primary"
                 [disabled]="passwordForm().invalid() || sending()"
-                [title]="passwordForm().invalid() ? 'Vul je huidige en een nieuw wachtwoord van minstens 8 tekens in' : ''">
+                [title]="sending() ? 'Bezig met wijzigen' : passwordForm().invalid() ? 'Vul je huidige wachtwoord en een nieuw wachtwoord van 8 tot 72 tekens in' : ''">
           <fa-icon [icon]="faKey" />
           @if (sending()) { Bezig met wijzigen } @else { Wachtwoord wijzigen }
         </button>
