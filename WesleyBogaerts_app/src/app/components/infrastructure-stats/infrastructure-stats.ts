@@ -35,7 +35,7 @@ export class InfrastructureStats {
   store = inject(InfrastructureStore);
   view = inject(InfrastructureView);
 
-  // Het icoon van elke tegel
+  // Het icoon van elk tabblad
   icons = { datacenters: faWarehouse, halls: faDoorOpen, rooms: faServer, companies: faBuilding };
 
   // De keuzelijst op gsm: de gekozen waarde is de sleutel van een van de 4 lijsten

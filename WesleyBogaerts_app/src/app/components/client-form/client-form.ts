@@ -32,7 +32,7 @@ import { ClientFormFoot } from '../client-form-foot/client-form-foot';
             <app-client-fields />
             <app-client-company-field class="field company" />
 
-            @if (!draft.clientForm.password().hidden()) {
+            @if (draft.editing() === null) {
               <app-client-password-field class="field" />
             }
           </section>
@@ -98,7 +98,7 @@ export class ClientForm implements OnInit, OnDestroy {
   // Opslaan: een nieuwe client aanmaken of de gekozen client wijzigen; try/catch omdat de server nog kan weigeren
   async save(event: Event) {
     event.preventDefault();
-    if (this.draft.clientForm().invalid()) {
+    if (this.draft.invalid()) {
       return;
     }
 

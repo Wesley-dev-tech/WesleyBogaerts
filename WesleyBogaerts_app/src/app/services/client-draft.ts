@@ -1,5 +1,5 @@
-import { Service, signal } from '@angular/core';
-import { form, hidden, maxLength, minLength, required } from '@angular/forms/signals';
+import { Service, computed, signal } from '@angular/core';
+import { form, required } from '@angular/forms/signals';
 import { personRules } from './badge-rules';
 import { Client } from '../models/client';
 import { ClientModel } from '../models/client-model';
@@ -17,16 +17,34 @@ export class ClientDraft {
   // true: het venster met het formulier staat open
   open = signal(false);
 
-  // Dezelfde regels als checkEmail, checkPassword, checkPersonalData en checkCompanyId in de API.
-  // Bij het aanpassen is het wachtwoord verborgen: dan telt het niet mee (PUT /clients/:id kent geen wachtwoord).
+  // Dezelfde regels als checkEmail, checkPersonalData en checkCompanyId in de API
   clientForm = form(this.model, (field) => {
     personRules(field);
     required(field.companyId, { message: 'Kies een company' });
-    hidden(field.password, { when: () => this.editing() !== null });
-    required(field.password, { message: 'Kies een wachtwoord' });
-    minLength(field.password, 8, { message: 'Minstens 8 tekens' });
-    maxLength(field.password, 72, { message: 'Maximaal 72 tekens' });
   });
+
+  // Het wachtwoord (checkPassword in de API) is enkel nodig voor een nieuwe client: PUT /clients/:id kent geen
+  // wachtwoord. Een regel die van iets anders afhangt, schrijven we als een computed (zoals untilError in
+  // badge-rules.ts): de melding, of '' als het in orde is of als we een bestaande client aanpassen.
+  passwordError = computed(() => {
+    if (this.editing() !== null) {
+      return '';
+    }
+    const password = this.model().password;
+    if (password === '') {
+      return 'Kies een wachtwoord';
+    }
+    if (password.length < 8) {
+      return 'Minstens 8 tekens';
+    }
+    if (password.length > 72) {
+      return 'Maximaal 72 tekens';
+    }
+    return '';
+  });
+
+  // Kan het formulier opgeslagen worden?
+  invalid = computed(() => this.clientForm().invalid() || this.passwordError() !== '');
 
   errorMessage = signal('');
   sending = signal(false);
@@ -71,7 +89,7 @@ export class ClientDraft {
     this.editing.set(client);
     this.clientForm().reset({
       firstName: client.firstName, lastName: client.lastName, email: client.email,
-      phone: client.phone ?? '', companyId: String(client.companyId), password: ''
+      phone: client.phone, companyId: String(client.companyId), password: ''
     });
     this.errorMessage.set('');
     this.open.set(true);

@@ -3,7 +3,6 @@ import { form, required, minLength, maxLength } from '@angular/forms/signals';
 import { Auth } from './auth';
 import { Lookups } from './lookups';
 import { badgeNumberError, badgeRules, personRules, untilError } from './badge-rules';
-import { BadgeType } from '../models/own-badge';
 import { DraftModel } from '../models/draft-model';
 
 // Het formulier "Nieuwe badgeowner" bestaat uit 3 kaders (3 componenten) die samen 1 formulier vormen:

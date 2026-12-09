@@ -6,7 +6,7 @@ export interface Badgeowner {
   email: string;
   firstName: string;
   lastName: string;
-  phone: string | null;
+  phone: string;
   companyId: number;
   companyName: string;
   badgeId: number;

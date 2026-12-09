@@ -4,15 +4,15 @@ import { Lookups } from './lookups';
 import { buildRows, infrastructureTabs } from './infrastructure-rows';
 import { InfrastructureRow, InfrastructureTab } from '../models/infrastructure-row';
 
-// Wat de pagina Infrastructuur nu toont: de gekozen lijst (tegel), de filters, de rijen van de tabel met de
+// Wat de pagina Infrastructuur nu toont: de gekozen lijst (tabblad), de filters, de rijen van de tabel met de
 // paginering (zoals client-filter.ts) en de melding van de laatste verwijdering die geweigerd werd.
 @Service()
 export class InfrastructureView {
   private store = inject(InfrastructureStore);
   private lookups = inject(Lookups);
 
-  tabs = infrastructureTabs;                        // de 4 lijsten in de volgorde van de tegels
-  tab = signal<InfrastructureTab>('datacenters');   // de gekozen tegel
+  tabs = infrastructureTabs;                        // de 4 lijsten in de volgorde van de tabbladen
+  tab = signal<InfrastructureTab>('datacenters');   // het gekozen tabblad
   search = signal('');
   datacenterId = signal('');                        // het filter Datacenter ('' = alle datacenters)
   message = signal('');                             // de melding van de API bij een geweigerde verwijdering
@@ -59,7 +59,7 @@ export class InfrastructureView {
     return this.filtered().slice(start, start + this.pageSize());
   });
 
-  // Een andere tegel kiezen: de filters, de melding en de vraag om te verwijderen gaan weg
+  // Een ander tabblad kiezen: de filters, de melding en de vraag om te verwijderen gaan weg
   choose(tab: InfrastructureTab) {
     this.tab.set(tab);
     this.clearFilters();

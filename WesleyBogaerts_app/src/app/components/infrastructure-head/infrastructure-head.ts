@@ -30,7 +30,7 @@ import { firstSentence } from '../../services/infrastructure-rules';
     /* De melding tussen de titel en de knop: icoon en tekst op 1 regel, in de kleur van een fout */
     .count.error { display: inline-flex; align-items: center; gap: var(--space-2); color: var(--color-danger); }
     /* Gsm: de kop staat onder elkaar. Een melding neemt daar de plaats van de titel in en is even hoog:
-       zo blijft de kop even hoog met en zonder melding (de gekozen tegel zegt nog altijd welke lijst je ziet). */
+       zo blijft de kop even hoog met en zonder melding (het gekozen tabblad zegt nog altijd welke lijst je ziet). */
     @media (max-width: 767.98px) {
       .panel-head.failed h2 { display: none; }
       .count.error { height: calc(1.2 * var(--text-panel-title)); }

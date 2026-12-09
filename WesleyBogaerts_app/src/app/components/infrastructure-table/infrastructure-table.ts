@@ -7,7 +7,7 @@ import { InfrastructureHead } from '../infrastructure-head/infrastructure-head';
 import { InfrastructureFilterRow } from '../infrastructure-filter-row/infrastructure-filter-row';
 import { InfrastructurePager } from '../infrastructure-pager/infrastructure-pager';
 
-// Het kader met de lijst van de gekozen tegel, zoals de lijsten Badgeowners en Clients: de kop, de filters,
+// Het kader met de lijst van het gekozen tabblad, zoals de lijsten Badgeowners en Clients: de kop, de filters,
 // de tabel (zoveel rijen als er op het scherm passen) en de paginering. Elke rij zegt zelf waar ze bij hoort.
 // Verwijderen vraagt eerst een bevestiging in de rij zelf. De API verwijdert alles eronder mee (de zalen en de
 // serverruimtes). Weigert de API (409: de company heeft nog gebruikers of serverruimtes), dan staat haar melding in de
@@ -65,7 +65,7 @@ import { InfrastructurePager } from '../infrastructure-pager/infrastructure-page
     </section>
   `,
   styles: [`
-    /* Het kader vult de hoogte van dit component (zie pages/infrastructure.ts), de tabel schuift binnen het kader */
+    /* Het kader vult de hoogte van dit component (zie pages/infrastructure/infrastructure.ts), de tabel schuift binnen het kader */
     .fill-row { flex: 1; min-height: 0; }
     /* De filters en de paginering zijn zo hoog als hun inhoud: de tabel krijgt de rest */
     app-infrastructure-head, app-infrastructure-pager { display: block; flex: none; }

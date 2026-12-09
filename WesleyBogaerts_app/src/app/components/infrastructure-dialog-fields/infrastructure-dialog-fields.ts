@@ -8,13 +8,14 @@ import { Lookups } from '../../services/lookups';
 
 // De velden van het venster om iets toe te voegen. Welke velden je ziet, hangt af van wat je toevoegt:
 // datacenter (naam, stad), zaal (datacenter, naam), serverruimte (datacenter, zaal, naam, company) of company (naam).
-// Het label staat boven het veld; een fout staat in de vaste ruimte onder het veld, het venster verandert niet van maat.
+// Of een veld erbij hoort (showCity, showHall ...) en de fout van een veld (cityError, hallError ...) zijn computeds
+// in InfrastructureDraft. Het label staat boven het veld; een fout staat in de vaste ruimte onder het veld.
 @Component({
   selector: 'app-infrastructure-dialog-fields',
   imports: [FormField, FaIconComponent],
   template: `
     <section class="dialog-section stack fields" [class.single]="draft.kind() === 'companies'">
-      @if (!draft.draftForm.datacenterId().hidden()) {
+      @if (draft.showDatacenter()) {
         <div class="field">
           <label class="form-label" for="new-datacenter">Datacenter</label>
           <select id="new-datacenter" class="form-select" [formField]="draft.draftForm.datacenterId" (change)="draft.clearHall()">
@@ -23,27 +24,23 @@ import { Lookups } from '../../services/lookups';
               <option [value]="item.id">{{ item.name }}</option>
             }
           </select>
-          @if (draft.draftForm.datacenterId().touched() && draft.draftForm.datacenterId().invalid()) {
-            @for (error of draft.draftForm.datacenterId().errors(); track error.kind) {
-              <p class="field-error"><fa-icon [icon]="faCircleExclamation" /> {{ error.message }}</p>
-            }
+          @if (draft.draftForm.datacenterId().touched() && draft.datacenterError()) {
+            <p class="field-error"><fa-icon [icon]="faCircleExclamation" /> {{ draft.datacenterError() }}</p>
           }
         </div>
       }
-      @if (!draft.draftForm.hallId().hidden()) {
+      @if (draft.showHall()) {
         <div class="field">
           <label class="form-label" for="new-hall">Zaal</label>
           <select id="new-hall" class="form-select" [formField]="draft.draftForm.hallId"
                   [title]="draft.model().datacenterId === '' ? 'Kies eerst een datacenter' : ''">
-            <option value="">Kies een zaal</option>
+            <option value="">{{ draft.model().datacenterId === '' ? 'Kies eerst een datacenter' : 'Kies een zaal' }}</option>
             @for (item of halls(); track item.id) {
               <option [value]="item.id">{{ item.name }}</option>
             }
           </select>
-          @if (draft.draftForm.hallId().touched() && draft.draftForm.hallId().invalid()) {
-            @for (error of draft.draftForm.hallId().errors(); track error.kind) {
-              <p class="field-error"><fa-icon [icon]="faCircleExclamation" /> {{ error.message }}</p>
-            }
+          @if (draft.draftForm.hallId().touched() && draft.hallError()) {
+            <p class="field-error"><fa-icon [icon]="faCircleExclamation" /> {{ draft.hallError() }}</p>
           }
         </div>
       }
@@ -54,9 +51,11 @@ import { Lookups } from '../../services/lookups';
           @for (error of draft.draftForm.name().errors(); track error.kind) {
             <p class="field-error"><fa-icon [icon]="faCircleExclamation" /> {{ error.message }}</p>
           }
+        } @else if (draft.draftForm.name().touched() && draft.nameError()) {
+          <p class="field-error"><fa-icon [icon]="faCircleExclamation" /> {{ draft.nameError() }}</p>
         }
       </div>
-      @if (!draft.draftForm.city().hidden()) {
+      @if (draft.showCity()) {
         <div class="field">
           <label class="form-label" for="new-city">Stad</label>
           <input id="new-city" class="form-control" autocomplete="off" [formField]="draft.draftForm.city" />
@@ -64,10 +63,12 @@ import { Lookups } from '../../services/lookups';
             @for (error of draft.draftForm.city().errors(); track error.kind) {
               <p class="field-error"><fa-icon [icon]="faCircleExclamation" /> {{ error.message }}</p>
             }
+          } @else if (draft.draftForm.city().touched() && draft.cityError()) {
+            <p class="field-error"><fa-icon [icon]="faCircleExclamation" /> {{ draft.cityError() }}</p>
           }
         </div>
       }
-      @if (!draft.draftForm.companyId().hidden()) {
+      @if (draft.showCompany()) {
         <div class="field">
           <label class="form-label" for="new-company">Company</label>
           <select id="new-company" class="form-select" [formField]="draft.draftForm.companyId">
@@ -76,10 +77,8 @@ import { Lookups } from '../../services/lookups';
               <option [value]="item.id">{{ item.name }}</option>
             }
           </select>
-          @if (draft.draftForm.companyId().touched() && draft.draftForm.companyId().invalid()) {
-            @for (error of draft.draftForm.companyId().errors(); track error.kind) {
-              <p class="field-error"><fa-icon [icon]="faCircleExclamation" /> {{ error.message }}</p>
-            }
+          @if (draft.draftForm.companyId().touched() && draft.companyError()) {
+            <p class="field-error"><fa-icon [icon]="faCircleExclamation" /> {{ draft.companyError() }}</p>
           }
         </div>
       }

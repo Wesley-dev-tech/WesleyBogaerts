@@ -1,7 +1,7 @@
-import { Service, inject, signal } from '@angular/core';
-import { disabled, form, hidden, required } from '@angular/forms/signals';
+import { Service, computed, inject, signal } from '@angular/core';
+import { form, maxLength, required } from '@angular/forms/signals';
 import { InfrastructureStore } from './infrastructure-store';
-import { nameRules } from './infrastructure-rules';
+import { blankError } from './infrastructure-rules';
 import { InfrastructureModel } from '../models/infrastructure-model';
 import { InfrastructureTab } from '../models/infrastructure-row';
 
@@ -16,20 +16,31 @@ export class InfrastructureDraft {
 
   model = signal<InfrastructureModel>(this.emptyModel());
 
-  // Dezelfde regels als de API. Een veld dat niet bij de soort hoort, is verborgen en telt niet mee.
-  // De zaal kan je pas kiezen als er een datacenter gekozen is.
+  // De regels die voor elke soort gelden (dezelfde als checkName en checkDatacenter in de API):
+  // een naam is verplicht en hoogstens 100 tekens, een stad hoogstens 100 tekens.
   draftForm = form(this.model, (field) => {
-    nameRules(field.name, 'Vul een naam in');
-    hidden(field.city, { when: () => this.kind() !== 'datacenters' });
-    nameRules(field.city, 'Vul een stad in');
-    hidden(field.datacenterId, { when: () => this.kind() !== 'halls' && this.kind() !== 'rooms' });
-    required(field.datacenterId, { message: 'Kies een datacenter' });
-    hidden(field.hallId, { when: () => this.kind() !== 'rooms' });
-    disabled(field.hallId, { when: () => this.model().datacenterId === '' });
-    required(field.hallId, { message: 'Kies een zaal' });
-    hidden(field.companyId, { when: () => this.kind() !== 'rooms' });
-    required(field.companyId, { message: 'Kies een company' });
+    required(field.name, { message: 'Vul een naam in' });
+    maxLength(field.name, 100, { message: 'Maximaal 100 tekens' });
+    maxLength(field.city, 100, { message: 'Maximaal 100 tekens' });
   });
+
+  // Welke velden bij de soort horen. Een veld dat er niet bij hoort, staat niet in het venster en telt niet mee.
+  showCity = computed(() => this.kind() === 'datacenters');
+  showDatacenter = computed(() => this.kind() === 'halls' || this.kind() === 'rooms');
+  showHall = computed(() => this.kind() === 'rooms');
+  showCompany = computed(() => this.kind() === 'rooms');
+
+  // De regels die van de soort afhangen, elk als een computed: de melding, of '' als het veld in orde is
+  // of niet bij de soort hoort. Een naam of stad met enkel spaties telt niet als ingevuld.
+  nameError = computed(() => blankError(this.model().name, 'Vul een naam in'));
+  cityError = computed(() => this.showCity() && this.model().city.trim() === '' ? 'Vul een stad in' : '');
+  datacenterError = computed(() => this.showDatacenter() && this.model().datacenterId === '' ? 'Kies een datacenter' : '');
+  hallError = computed(() => this.showHall() && this.model().hallId === '' ? 'Kies een zaal' : '');
+  companyError = computed(() => this.showCompany() && this.model().companyId === '' ? 'Kies een company' : '');
+
+  // Kan het formulier verstuurd worden? Enkel als het formulier en alle computeds in orde zijn.
+  invalid = computed(() => this.draftForm().invalid() || this.nameError() !== '' || this.cityError() !== '' ||
+    this.datacenterError() !== '' || this.hallError() !== '' || this.companyError() !== '');
 
   private emptyModel(): InfrastructureModel {
     return { name: '', city: '', datacenterId: '', hallId: '', companyId: '' };

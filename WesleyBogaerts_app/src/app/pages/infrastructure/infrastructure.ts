@@ -9,7 +9,7 @@ import { InfrastructureStats } from '../../components/infrastructure-stats/infra
 import { InfrastructureTable } from '../../components/infrastructure-table/infrastructure-table';
 import { InfrastructureDialog } from '../../components/infrastructure-dialog/infrastructure-dialog';
 
-// Infrastructuur (enkel superadmin), zoals de lijsten Badgeowners en Clients: bovenaan de titel, daaronder 4 tegels
+// Infrastructuur (enkel superadmin), zoals de lijsten Badgeowners en Clients: bovenaan de titel, daaronder 4 tabbladen
 // waarmee je kiest wat je ziet (datacenters, zalen, serverruimtes of companies) en 1 kader met de lijst tot onderaan
 // het scherm, met onderaan de paginering. Toevoegen gaat in een venster boven de lijst; de lijst verandert daarbij niet.
 // De lijst wordt elke 5 seconden opnieuw opgehaald.
@@ -87,7 +87,7 @@ export class Infrastructure implements OnInit, OnDestroy {
     window.removeEventListener('resize', this.onResize);
   }
 
-  // De companies voor de tegel, de lijst Companies en de keuzelijst in het venster
+  // De companies voor het tabblad, de lijst Companies en de keuzelijst in het venster
   async loadCompanies() {
     try {
       await this.store.loadCompanies();
@@ -96,7 +96,7 @@ export class Infrastructure implements OnInit, OnDestroy {
     }
   }
 
-  // Laat de store de datacenters opnieuw ophalen (polling). De gekozen tegel, de filters en het venster blijven zoals ze zijn.
+  // Laat de store de datacenters opnieuw ophalen (polling). Het gekozen tabblad, de filters en het venster blijven zoals ze zijn.
   async refresh() {
     if (this.refreshing) {
       return;

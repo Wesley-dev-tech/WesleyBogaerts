@@ -41,7 +41,7 @@ import { rightsFor } from '../../services/role-rights';
     </section>
   `,
   styles: [`
-    /* Het kader vult de hoogte van dit component (zie pages/profile.ts) */
+    /* Het kader vult de hoogte van dit component (zie pages/profile/profile.ts) */
     .fill-row { flex: 1; min-height: 0; }
     /* Het icoon en het woord naast elkaar op 1 regel; wat niet mag staat in donkerrood */
     .answer { display: inline-flex; align-items: center; gap: var(--space-2); }

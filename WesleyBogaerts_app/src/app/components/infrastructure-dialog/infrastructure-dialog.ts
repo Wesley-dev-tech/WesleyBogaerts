@@ -39,8 +39,8 @@ import { InfrastructureDialogFields } from '../infrastructure-dialog-fields/infr
                   [title]="sending() ? 'Bezig met toevoegen' : 'Het venster sluiten zonder toe te voegen'">
             <fa-icon [icon]="faXmark" /> Annuleren
           </button>
-          <button type="submit" class="btn btn-primary" [disabled]="draft.draftForm().invalid() || sending()"
-                  [title]="sending() ? 'Bezig met toevoegen' : draft.draftForm().invalid() ? 'Vul eerst alle velden in' : ''">
+          <button type="submit" class="btn btn-primary" [disabled]="draft.invalid() || sending()"
+                  [title]="sending() ? 'Bezig met toevoegen' : draft.invalid() ? 'Vul eerst alle velden in' : ''">
             <fa-icon [icon]="faPlus" /> Toevoegen
           </button>
         </footer>
@@ -96,7 +96,7 @@ export class InfrastructureDialog implements OnInit, OnDestroy {
   // Toevoegen; try/catch omdat de server nog kan weigeren (bv. 409: de naam bestaat al). Lukt het, dan sluit het venster.
   async save(event: Event) {
     event.preventDefault();
-    if (this.draft.draftForm().invalid()) {
+    if (this.draft.invalid()) {
       return;
     }
 

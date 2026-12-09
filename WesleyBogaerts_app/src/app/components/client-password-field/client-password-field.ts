@@ -20,10 +20,9 @@ import { ClientDraft } from '../../services/client-draft';
         <fa-icon [icon]="showPassword() ? faEyeSlash : faEye" />
       </button>
     </div>
-    @if (draft.clientForm.password().touched() && draft.clientForm.password().invalid()) {
-      @for (error of draft.clientForm.password().errors(); track error.kind) {
-        <p class="field-error"><fa-icon [icon]="faCircleExclamation" /> {{ error.message }}</p>
-      }
+    <!-- De regels van het wachtwoord staan in een computed (passwordError in client-draft.ts) -->
+    @if (draft.clientForm.password().touched() && draft.passwordError()) {
+      <p class="field-error"><fa-icon [icon]="faCircleExclamation" /> {{ draft.passwordError() }}</p>
     }
   `
 })

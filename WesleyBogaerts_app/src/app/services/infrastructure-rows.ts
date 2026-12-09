@@ -2,7 +2,7 @@ import { Company } from '../models/company';
 import { Datacenter } from '../models/datacenter';
 import { InfrastructureRow, InfrastructureTab, InfrastructureTabInfo } from '../models/infrastructure-row';
 
-// De 4 lijsten van de pagina Infrastructuur in de volgorde van de tegels, met hun vaste teksten en kolommen
+// De 4 lijsten van de pagina Infrastructuur in de volgorde van de tabbladen, met hun vaste teksten en kolommen
 export const infrastructureTabs: InfrastructureTabInfo[] = [
   { key: 'datacenters', title: 'Datacenters', one: 'datacenter', many: 'datacenters', add: 'Nieuw datacenter',
     columns: ['Datacenter', 'Stad', 'Zalen', 'Serverruimtes'] },

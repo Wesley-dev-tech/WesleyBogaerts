@@ -67,7 +67,7 @@ import { BadgeownerPager } from '../badgeowner-pager/badgeowner-pager';
     </section>
   `,
   styles: [`
-    /* Het kader vult de hoogte van dit component (zie pages/badgeowners.ts) */
+    /* Het kader vult de hoogte van dit component (zie pages/badgeowners/badgeowners.ts) */
     .fill-row { flex: 1; min-height: 0; }
     /* De foutmelding naast de titel: het icoon en de tekst naast elkaar */
     .count.error { display: inline-flex; align-items: center; gap: var(--space-2); color: var(--color-danger); }

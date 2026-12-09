@@ -10,7 +10,8 @@ import { ClientDraft } from './client-draft';
 import { ClientFilter } from './client-filter';
 import { InfrastructureStore } from './infrastructure-store';
 
-// Uitloggen: de kop van de app en het menu op een gsm gebruiken allebei deze service
+// Uitloggen en alles van de vorige gebruiker wissen. De kop van de app en het menu op een gsm gebruiken run,
+// de loginpagina gebruikt clear: zo staat het leegmaken van de stores op 1 plek.
 @Service()
 export class Logout {
   private auth = inject(Auth);
@@ -27,7 +28,12 @@ export class Logout {
   // Uitloggen op de server, alles van deze gebruiker wissen en naar de loginpagina gaan
   async run() {
     await this.auth.logout();
-    // De volgende gebruiker mag niets meer zien van de vorige: alle stores leegmaken
+    this.clear();
+    this.router.navigate(['/login']);
+  }
+
+  // De volgende gebruiker mag niets meer zien van de vorige: alle stores, filters en formulieren leegmaken
+  clear() {
     this.badgeownerStore.clear();
     this.badgeownerFilter.clear();
     this.draft.reset();
@@ -36,6 +42,5 @@ export class Logout {
     this.clientDraft.startNew();
     this.clientFilter.clear();
     this.infrastructureStore.clear();
-    this.router.navigate(['/login']);
   }
 }

@@ -5,7 +5,7 @@ import { Lookups } from './lookups';
 import { Datacenter } from '../models/datacenter';
 
 // De datacenters met hun zalen en serverruimtes en de companies (enkel superadmin).
-// Eerst de server, dan de lijst opnieuw laden: zo kloppen de aantallen van alle tegels na elke wijziging.
+// Eerst de server, dan de lijst opnieuw laden: zo kloppen de aantallen van alle tabbladen na elke wijziging.
 @Service()
 export class InfrastructureStore {
   private auth = inject(Auth);
@@ -17,7 +17,7 @@ export class InfrastructureStore {
   // De foutmelding van het laden (bv. de server is niet bereikbaar), getoond in de kop van het kader
   loadError = signal('');
 
-  // Hoeveel datacenters, zalen, serverruimtes en companies er in totaal zijn, voor de tegels
+  // Hoeveel datacenters, zalen, serverruimtes en companies er in totaal zijn, voor de tabbladen
   counts = computed(() => {
     const halls = this.datacenters().flatMap(item => item.halls);
     return {
@@ -38,7 +38,7 @@ export class InfrastructureStore {
     }
   }
 
-  // De companies ophalen voor de tegel, de lijst Companies en de keuzelijst in het venster
+  // De companies ophalen voor het tabblad, de lijst Companies en de keuzelijst in het venster
   async loadCompanies() {
     await this.lookups.loadCompanies();
   }

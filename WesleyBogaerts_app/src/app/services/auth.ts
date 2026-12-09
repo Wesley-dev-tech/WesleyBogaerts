@@ -18,7 +18,6 @@ export class Auth {
 
   isLoggedIn = computed(() => this.user() !== null);
 
-  // Voornaam en achternaam voor in de kop
   // Het adres van de profielfoto, of null als er geen is. /api ervoor: de foto komt via de proxy van de API.
   avatarUrl = computed(() => {
     const user = this.user();
@@ -37,6 +36,7 @@ export class Auth {
     return (user.firstName.charAt(0) + user.lastName.charAt(0)).toUpperCase();
   });
 
+  // Voornaam en achternaam voor in de kop
   fullName = computed(() => {
     const user = this.user();
     if (user === null) {
@@ -82,8 +82,8 @@ export class Auth {
     this.user.set(null);
   }
 
-  // Vraag de server wie er ingelogd is. Enkel als de server zelf zegt dat er niemand ingelogd is (401, of 404
-  // als de gebruiker verwijderd is), wordt user null. Is de server even niet bereikbaar (bv. hij herstart),
+  // Vraag de server wie er ingelogd is. Enkel als de server zelf zegt dat er niemand ingelogd is (401: geen geldig
+  // token of de gebruiker is verwijderd; 404 als hij net tijdens de vraag verwijderd werd), wordt user null. Is de server even niet bereikbaar (bv. hij herstart),
   // dan blijft de gebruiker ingelogd: je wordt nooit vanzelf uitgelogd.
   async loadMe() {
     try {

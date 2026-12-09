@@ -36,7 +36,7 @@ import { Client } from '../../models/client';
                   </td>
                 } @else {
                   <td data-label="E-mail">{{ client.email }}</td>
-                  <td data-label="Telefoon">{{ client.phone || 'Niet ingevuld' }}</td>
+                  <td data-label="Telefoon">{{ client.phone }}</td>
                   <td data-label="Company">{{ client.companyName }}</td>
                 }
                 <td class="row-actions">
@@ -72,7 +72,7 @@ import { Client } from '../../models/client';
     </section>
   `,
   styles: [`
-    /* Het kader vult de hoogte van dit component (zie pages/clients.ts), de paginering staat onderaan */
+    /* Het kader vult de hoogte van dit component (zie pages/clients/clients.ts), de paginering staat onderaan */
     .fill-row { flex: 1; min-height: 0; }
     /* De kop, de filters en de paginering zijn zo hoog als hun inhoud: de tabel krijgt de rest */
     app-client-head, app-client-filter-row, app-client-pager { display: block; flex: none; }

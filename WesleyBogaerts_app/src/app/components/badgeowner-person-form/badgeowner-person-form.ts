@@ -57,7 +57,7 @@ import { BadgeownerEdit } from '../../services/badgeowner-edit';
         <div class="fields">
           <div class="field"><span class="form-label">Voornaam</span><div class="form-control info-field">{{ detail.firstName }}</div></div>
           <div class="field"><span class="form-label">Achternaam</span><div class="form-control info-field">{{ detail.lastName }}</div></div>
-          <div class="field"><span class="form-label">Telefoon</span><div class="form-control info-field">{{ detail.phone || 'Niet ingevuld' }}</div></div>
+          <div class="field"><span class="form-label">Telefoon</span><div class="form-control info-field">{{ detail.phone }}</div></div>
           <div class="field"><span class="form-label">E-mail</span><div class="form-control info-field">{{ detail.email }}</div></div>
         </div>
       }

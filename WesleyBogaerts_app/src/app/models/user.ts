@@ -10,7 +10,7 @@ export interface User {
   role: Role;
   firstName: string;
   lastName: string;
-  phone: string | null;        // null: geen telefoonnummer ingevuld
+  phone: string;
   avatar: string | null;       // bestandsnaam van de profielfoto, null: nog geen foto
   companyId: number | null;    // null: NOC, security en superadmin horen bij geen company
   companyName: string | null;

@@ -22,8 +22,8 @@ import { ClientDraft } from '../../services/client-draft';
               [title]="draft.sending() ? 'Bezig met opslaan' : 'Het venster sluiten zonder op te slaan'">
         <fa-icon [icon]="faXmark" /> Annuleren
       </button>
-      <button type="submit" class="btn btn-primary" [disabled]="draft.clientForm().invalid() || draft.sending()"
-              [title]="draft.sending() ? 'Bezig met opslaan' : draft.clientForm().invalid() ? requiredText() : ''">
+      <button type="submit" class="btn btn-primary" [disabled]="draft.invalid() || draft.sending()"
+              [title]="draft.sending() ? 'Bezig met opslaan' : draft.invalid() ? requiredText() : ''">
         @if (draft.editing() === null) {
           <fa-icon [icon]="faUserPlus" /> Aanmaken
         } @else {

@@ -62,7 +62,7 @@ import { Auth } from '../../services/auth';
     </form>
   `,
   styles: [`
-    /* Het kader vult de hoogte van de rij (zie pages/profile.ts): beide formulieren zijn even hoog */
+    /* Het kader vult de hoogte van de rij (zie pages/profile/profile.ts): beide formulieren zijn even hoog */
     .form-panel { flex: 1; }
     /* De melding op de plaats van het aantal heeft altijd haar plaats: het kader verandert er niet door van maat */
     .count { display: inline-flex; align-items: center; gap: var(--space-2); min-height: 1.5rem; }
@@ -105,7 +105,7 @@ export class PersonalDataForm implements OnInit {
     // De guard heeft de gebruiker al opgehaald: vul het formulier met zijn huidige gegevens
     const user = this.auth.user();
     if (user !== null) {
-      this.personalModel.set({ firstName: user.firstName, lastName: user.lastName, phone: user.phone ?? '' });
+      this.personalModel.set({ firstName: user.firstName, lastName: user.lastName, phone: user.phone });
     }
   }
 

@@ -87,7 +87,7 @@ export class BadgeownerFoot {
     this.edit.startSending();
     try {
       await this.store.update(detail.id, {
-        email: detail.email, firstName: detail.firstName, lastName: detail.lastName, phone: detail.phone ?? '',
+        email: detail.email, firstName: detail.firstName, lastName: detail.lastName, phone: detail.phone,
         badgeNumber: detail.badgeNumber, type: detail.type, validFrom: detail.validFrom, validUntil: detail.validUntil,
         blocked: detail.blocked !== 1
       });

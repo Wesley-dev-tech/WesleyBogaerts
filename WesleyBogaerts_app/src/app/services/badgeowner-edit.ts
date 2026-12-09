@@ -35,7 +35,7 @@ export class BadgeownerEdit {
   // zodat de polling de invoer van de gebruiker nooit overschrijft.
   fill(detail: BadgeownerDetail) {
     this.editForm().reset({
-      firstName: detail.firstName, lastName: detail.lastName, email: detail.email, phone: detail.phone ?? '',
+      firstName: detail.firstName, lastName: detail.lastName, email: detail.email, phone: detail.phone,
       password: '', companyId: '', badgeNumber: detail.badgeNumber, type: detail.type,
       validFrom: detail.validFrom, validUntil: detail.validUntil ?? ''
     });

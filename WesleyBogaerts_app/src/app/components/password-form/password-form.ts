@@ -72,7 +72,7 @@ import { Auth } from '../../services/auth';
     </form>
   `,
   styles: [`
-    /* Het kader vult de hoogte van de rij (zie pages/profile.ts): beide formulieren zijn even hoog */
+    /* Het kader vult de hoogte van de rij (zie pages/profile/profile.ts): beide formulieren zijn even hoog */
     .form-panel { flex: 1; }
     /* De melding op de plaats van het aantal heeft altijd haar plaats: het kader verandert er niet door van maat */
     .count { display: inline-flex; align-items: center; gap: var(--space-2); min-height: 1.5rem; }

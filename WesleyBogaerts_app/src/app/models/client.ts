@@ -4,7 +4,7 @@ export interface Client {
   email: string;
   firstName: string;
   lastName: string;
-  phone: string | null;        // null: geen telefoonnummer ingevuld
+  phone: string;
   companyId: number;
   companyName: string;
 }

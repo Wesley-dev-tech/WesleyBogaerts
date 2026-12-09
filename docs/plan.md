@@ -183,10 +183,11 @@ WesleyBogaerts/
     database.sql
     db.js                  pool with dateStrings: true
     rules.js               all business rules (validation, status)
+    avatars.js             the files of the profile photos: folder, types, content check, delete
     server.js              Express app, routers, error handler, app.listen
     requests.http          one example per route, also the error cases
     middleware/
-      auth.js              getToken, auth, adminOnly, allowRoles, scannerAuth
+      auth.js              getToken, auth (looks the user up in the database), ownAvatarOnly, adminOnly, allowRoles, scannerAuth
     routes/
       auth.js
       badgeowners.js
@@ -238,6 +239,7 @@ WesleyBogaerts/
           infrastructure-pager/infrastructure-pager.ts
           infrastructure-stats/infrastructure-stats.ts
           infrastructure-table/infrastructure-table.ts
+          login-form/login-form.ts
           logo/logo.ts
           my-badge-stats/my-badge-stats.ts
           nav-links/nav-links.ts
@@ -271,7 +273,7 @@ WesleyBogaerts/
           client-store.ts infrastructure-draft.ts infrastructure-rows.ts
           infrastructure-rules.ts infrastructure-store.ts infrastructure-view.ts logout.ts
           lookups.ts new-badgeowner-draft.ts page-rows.ts role-rights.ts
-          spreadsheet-export.ts
+          server-room-art.ts spreadsheet-export.ts
 ```
 
 ## 3. Pages and routes of the app
@@ -422,7 +424,7 @@ This is the timeline of the plan of the morning. The latest time to hand in is 1
 | Polling | Not treated in the course, but needed | `ngOnDestroy` with `clearInterval` stops the polling when you leave the page |
 | Closing a window | Not treated in the course, but needed | An Escape listener on `document` while a window or the menu is open; it is removed when the window closes |
 | Download | Not treated in the course, but needed | `Blob` and `DataView` build the .xlsx file in the browser (`services/spreadsheet-export.ts`) |
-| Fields that depend on a choice | Not treated in the course, but needed | `hidden()` and `disabled()` of Signal Forms |
+| Fields that depend on a choice | Course syntax | A `computed` per field in the draft service (`showCity`, `cityError`, `passwordError` ...) instead of `hidden()`, `disabled()` and `pattern()` of Signal Forms |
 | Roles on a route | Not treated in the course, but needed | `roleGuard` reads the allowed roles from `data: { roles }` of the route |
 
 ## 8. Decisions

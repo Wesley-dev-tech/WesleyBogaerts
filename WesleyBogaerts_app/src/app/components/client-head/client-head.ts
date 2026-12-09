@@ -58,7 +58,7 @@ export class ClientHead {
     const rows = this.filter.filtered().map(client => ({
       Naam: client.firstName + ' ' + client.lastName,
       'E-mail': client.email,
-      Telefoon: client.phone || 'Niet ingevuld',
+      Telefoon: client.phone,
       Company: client.companyName
     }));
     downloadSheet('clients.xlsx', 'Clients', rows);

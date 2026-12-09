@@ -34,7 +34,7 @@ import { Auth } from '../../services/auth';
     }
   `,
   styles: [`
-    /* Het kader vult het component (dat in profile.ts de rest van de pagina krijgt) */
+    /* Het kader vult het component (dat in pages/my-badge/my-badge.ts de rest van de pagina krijgt) */
     .fill-row { flex: 1; min-height: 0; }
   `]
 })
