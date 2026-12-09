@@ -1,1 +1,22 @@
-/* You can add global styles to this file, and also import other style files */
+/* Gedeelde stijlen voor de hele app. De kleuren en maten komen uit tokens.css. */
+
+body {
+  font-family: var(--font-family);
+  font-size: var(--font-size);
+  background: var(--color-bg);
+  color: var(--color-text);
+}
+
+/* Knoppen: 14px tekst, 36px hoog, nooit uitgerekt */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  height: var(--button-height);
+  padding: 0 0.875rem;
+  font-size: var(--button-font-size);
+  border-radius: var(--radius-small);
+  white-space: nowrap;
+  width: auto;
+}

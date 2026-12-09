@@ -1,0 +1,24 @@
+/* Eigen kleuren en maten van de app.
+   De 5 kleuren komen uit 1 palet van coolors.co. Andere kleuren gebruiken we niet. */
+:root {
+  /* Kleuren (voorlopig, tot het palet gekozen is) */
+  --color-bg: #0d1b2a;
+  --color-surface: #1b263b;
+  --color-primary: #415a77;
+  --color-muted: #778da9;
+  --color-text: #e0e1dd;
+
+  /* Lettertype */
+  --font-family: 'Public Sans', sans-serif;
+  --font-size: 1rem;
+  --font-size-small: 0.875rem;
+
+  /* Knoppen: overal dezelfde maat */
+  --button-height: 36px;
+  --button-font-size: 14px;
+
+  /* Afgeronde hoeken en ruimte */
+  --radius: 8px;
+  --radius-small: 6px;
+  --space: 1rem;
+}
