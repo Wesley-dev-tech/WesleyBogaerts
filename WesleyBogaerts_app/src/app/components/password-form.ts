@@ -4,20 +4,13 @@ import { FaIconComponent } from '@fortawesome/angular-fontawesome';
 import { faCircleCheck, faCircleExclamation, faEye, faEyeSlash, faKey } from '@fortawesome/free-solid-svg-icons';
 import { Auth } from '../services/auth';
 
-// Inloggegevens: het e-mailadres (enkel lezen) en het eigen wachtwoord wijzigen.
-// Met het e-mailadres erbij heeft dit kader 3 velden, net als Persoonlijke gegevens: zo zijn ze vanzelf even hoog.
+// Inloggegevens: het eigen wachtwoord wijzigen. Het e-mailadres staat al in de werkbalk van de pagina.
 @Component({
   selector: 'app-password-form',
   imports: [FormField, FaIconComponent],
   template: `
     <form class="panel stack" (submit)="save($event)" novalidate>
-      <h2 class="panel-title"><span class="line-icon line-icon-lock" aria-hidden="true"></span> Inloggegevens</h2>
-
-      <div class="field">
-        <!-- Enkel ter info: je e-mailadres is je login en kan hier niet gewijzigd worden, dus geen invoerveld -->
-        <span class="form-label">E-mail</span>
-        <div class="form-control info-field">{{ auth.user()?.email }}</div>
-      </div>
+      <div class="panel-head"><h2>Inloggegevens</h2></div>
 
       <div class="field">
         <label class="form-label" for="currentPassword">Huidig wachtwoord</label>
@@ -73,10 +66,20 @@ import { Auth } from '../services/auth';
         </button>
       </div>
     </form>
-  `
+  `,
+  styles: [`
+    /* Dezelfde binnenmarge en kop als de kaders met een tabel. De velden naast elkaar op 1 rij,
+       de knop er direct onder; op een gsm de velden onder elkaar. */
+    .stack { --panel-padding: var(--space-5); padding-top: var(--space-4); grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .stack > .panel-head { grid-column: 1 / -1; margin-bottom: calc(var(--space-3) - var(--field-gap)); }
+    .stack > .actions { grid-column: 1 / -1; }
+    @media (max-width: 767.98px) {
+      .stack { grid-template-columns: minmax(0, 1fr); }
+    }
+  `]
 })
 export class PasswordForm {
-  auth = inject(Auth);
+  private auth = inject(Auth);
 
   faCircleCheck = faCircleCheck;
   faCircleExclamation = faCircleExclamation;

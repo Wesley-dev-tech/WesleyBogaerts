@@ -10,7 +10,7 @@ import { Auth } from '../services/auth';
   imports: [FormField, FaIconComponent],
   template: `
     <form class="panel stack" (submit)="save($event)" novalidate>
-      <h2 class="panel-title"><span class="line-icon line-icon-card" aria-hidden="true"></span> Persoonlijke gegevens</h2>
+      <div class="panel-head"><h2>Persoonlijke gegevens</h2></div>
 
       <div class="field">
         <label class="form-label" for="firstName">Voornaam</label>
@@ -58,7 +58,17 @@ import { Auth } from '../services/auth';
         </button>
       </div>
     </form>
-  `
+  `,
+  styles: [`
+    /* Dezelfde binnenmarge en kop als de kaders met een tabel. De velden naast elkaar op 1 rij,
+       de knop er direct onder; op een gsm de velden onder elkaar. */
+    .stack { --panel-padding: var(--space-5); padding-top: var(--space-4); grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .stack > .panel-head { grid-column: 1 / -1; margin-bottom: calc(var(--space-3) - var(--field-gap)); }
+    .stack > .actions { grid-column: 1 / -1; }
+    @media (max-width: 767.98px) {
+      .stack { grid-template-columns: minmax(0, 1fr); }
+    }
+  `]
 })
 export class PersonalDataForm implements OnInit {
   private auth = inject(Auth);

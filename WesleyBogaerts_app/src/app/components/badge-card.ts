@@ -3,16 +3,20 @@ import { FaIconComponent } from '@fortawesome/angular-fontawesome';
 import { Auth } from '../services/auth';
 import { formatDate, statusIcon, typeName } from '../services/badge-format';
 
-// Mijn badge: de gegevens van de eigen badge van een badgeowner en de serverruimtes die hij opent
+// Mijn badge: de gegevens van de eigen badge van een badgeowner op 1 regel
+// en daaronder de serverruimtes die de badge opent, in een tabel
 @Component({
   selector: 'app-badge-card',
   imports: [FaIconComponent],
   template: `
     @if (auth.user()?.badge; as badge) {
-      <section class="panel card">
-        <h2 class="panel-title"><span class="line-icon line-icon-badge" aria-hidden="true"></span> Mijn badge</h2>
-        <ul class="info-rows">
-          <li><span class="label">Badgenummer</span><span class="value">{{ badge.badgeNumber }}</span></li>
+      <section class="panel table-panel">
+        <div class="panel-head">
+          <h2>Mijn badge</h2>
+          <span class="count">{{ badge.rooms.length }} {{ badge.rooms.length === 1 ? 'serverruimte' : 'serverruimtes' }}</span>
+        </div>
+        <ul class="info-rows facts">
+          <li><span class="label">Badge</span><span class="value">{{ badge.badgeNumber }}</span></li>
           <li><span class="label">Soort</span><span class="value">{{ typeName(badge.type) }}</span></li>
           <li><span class="label">Geldig van</span><span class="value">{{ formatDate(badge.validFrom) }}</span></li>
           <li><span class="label">Geldig tot</span><span class="value">{{ formatDate(badge.validUntil) }}</span></li>
@@ -23,29 +27,36 @@ import { formatDate, statusIcon, typeName } from '../services/badge-format';
             </span>
           </li>
         </ul>
-        <h3 class="sub">Serverruimtes</h3>
-        <ul class="info-rows rooms">
-          @for (room of badge.rooms; track room.id) {
-            <li><span class="label">{{ room.name }}</span><span class="value">{{ room.datacenterName }}, {{ room.hallName }}</span></li>
-          } @empty {
-            <li><span class="value">Je badge opent nog geen serverruimtes</span></li>
-          }
-        </ul>
+        <div class="table-scroll">
+          <table class="data-table">
+            <thead><tr><th>Serverruimte</th><th>Zaal</th><th>Datacenter</th></tr></thead>
+            <tbody>
+              @for (room of badge.rooms; track room.id) {
+                <tr>
+                  <td data-label="Serverruimte">{{ room.name }}</td>
+                  <td data-label="Zaal">{{ room.hallName }}</td>
+                  <td data-label="Datacenter">{{ room.datacenterName }}</td>
+                </tr>
+              } @empty {
+                <tr><td class="empty" colspan="3">Je badge opent nog geen serverruimtes</td></tr>
+              }
+            </tbody>
+          </table>
+        </div>
       </section>
     }
   `,
   styles: [`
-    /* Het kader is vast: titel en badgegegevens blijven staan, enkel de lijst van serverruimtes
-       schuift binnen het kader als er meer ruimtes zijn dan er passen */
-    .card { height: 100%; display: flex; flex-direction: column; }
-    .card > * { flex: none; }
-    /* Zelfde ruimte onder de titel als in de formulieren ernaast, en wat meer lucht tussen de rijen */
-    .card > .panel-title { margin-bottom: var(--field-gap); }
-    .card .info-rows { gap: 0.6rem; }
-    .card > .rooms { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--color-line) transparent; }
-    /* Tussentitel in het kader, met een dunne lijn erboven: even veel ruimte boven als onder de lijn */
-    .sub { margin: var(--space-4) 0 var(--space-3); padding-top: var(--space-4); border-top: 1px solid var(--color-line); font-size: var(--text-lg); font-weight: 500; }
+    .facts { flex: none; }
     .blocked fa-icon { color: var(--color-danger); }
+    /* Breed scherm: de badgegegevens naast elkaar op 1 regel, elk als label en waarde */
+    @media (min-width: 1200px) {
+      /* Het kader is zo hoog als zijn inhoud; is de tabel langer dan het scherm, dan schuift ze binnen het kader */
+      .table-scroll { min-height: 0; overflow-y: auto; }
+      .facts { display: flex; gap: var(--space-5); }
+      .facts > li { display: flex; gap: var(--space-2); }
+      .facts .label { padding-right: 0; }
+    }
   `]
 })
 export class BadgeCard {
