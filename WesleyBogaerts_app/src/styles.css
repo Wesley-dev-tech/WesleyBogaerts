@@ -105,7 +105,10 @@ a { color: var(--color-ink); text-underline-offset: 2px; }
   border-color: var(--color-ink);
 }
 
+/* Elk label staat als eigen regel boven zijn veld, ook het label van een infoveld (een span), zodat de velden
+   in kaders naast elkaar exact op dezelfde hoogte staan */
 .form-label {
+  display: block;
   font-size: var(--text-sm);
   font-weight: 500;
   margin-bottom: var(--space-1);
