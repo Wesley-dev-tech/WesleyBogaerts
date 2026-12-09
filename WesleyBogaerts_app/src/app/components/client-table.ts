@@ -78,7 +78,9 @@ import { Client } from '../models/client';
     app-client-head, app-client-filter-row, app-client-pager { display: block; flex: none; }
     /* De kolom met de knoppen is altijd even breed, ook als de 2 knoppen van de bevestiging er staan:
        zo verspringen de andere kolommen niet */
-    .data-table .row-actions { width: 21rem; }
+    .data-table .row-actions { width: 21.5rem; }
+    /* Een e-mailadres is het langste gegeven van de rij: die kolom is iets breder dan de andere */
+    .data-table th:nth-child(2) { width: 27%; }
     .row-error .form-error { margin: 0; }
     /* Gsm: de knop Filters in het midden met de filters eronder (flexbox), zelfde ruimte als tussen de delen van het kader */
     @media (max-width: 767.98px) {

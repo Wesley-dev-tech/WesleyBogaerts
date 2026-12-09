@@ -73,7 +73,7 @@ import { InfrastructurePager } from './infrastructure-pager';
     app-infrastructure-filter-row { display: flex; flex-direction: column; gap: var(--space-3); flex: none; }
     /* De kolom met de knoppen is altijd even breed, ook als de 2 knoppen van de bevestiging er staan:
        zo verspringen de andere kolommen niet */
-    .data-table .row-actions { width: 19.5rem; }
+    .data-table .row-actions { width: 20rem; }
     @media (max-width: 1199.98px) {
       .data-table .row-actions { width: auto; }
     }

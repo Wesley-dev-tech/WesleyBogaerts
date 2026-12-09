@@ -11,6 +11,7 @@ import { InfrastructureView } from '../services/infrastructure-view';
   selector: 'app-infrastructure-stats',
   imports: [FaIconComponent],
   template: `
+    <p class="stats-hint">Kies de lijst die je wil beheren:</p>
     <ul class="stats">
       @for (item of view.tabs; track item.key) {
         <li>

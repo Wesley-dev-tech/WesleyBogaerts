@@ -36,7 +36,7 @@
   /* Een zakelijk beheerpaneel: compacte tekst. 1rem is 14px op laptop en gsm en hoogstens 15px op een groot scherm. */
   --root-size: clamp(14px, min(1.4vh, 1vw), 15px);
   /* Hoogte van een rij in een tabel */
-  --row-height: 3rem;
+  --row-height: 3.2rem;
   /* De inhoud staat in een vaste kolom in het midden van het scherm, zoals in Blokplek */
   --content-width: 82rem;
 

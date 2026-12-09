@@ -9,5 +9,7 @@ export function rowsThatFit(): number {
     return 10;
   }
   const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
-  return Math.max(3, Math.floor(box.clientHeight / (3 * rem)) - 1);
+  // De hoogte van 1 rij staat in tokens.css (--row-height, in rem)
+  const rowRem = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--row-height'));
+  return Math.max(3, Math.floor(box.clientHeight / (rowRem * rem)) - 1);
 }
