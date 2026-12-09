@@ -1,8 +1,14 @@
 import express from 'express';
+import cookieParser from 'cookie-parser';
+import authRoutes from './routes/auth.js';
 
 const app = express();
 app.use(express.json());              // body van requests als JSON inlezen
+app.use(cookieParser());              // cookies inlezen in req.cookies
 app.use(express.static('public'));    // docs.html en openapi.yaml serveren
+
+// De routes, per onderwerp in een eigen bestand
+app.use(authRoutes);
 
 // Onbekende route: ook dan antwoorden we met JSON
 app.use((req, res) => {
