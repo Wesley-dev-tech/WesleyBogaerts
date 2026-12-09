@@ -1,7 +1,8 @@
 import { Service, computed, inject, signal } from '@angular/core';
 import { InfrastructureStore } from './infrastructure-store';
 import { Lookups } from './lookups';
-import { InfrastructureRow, InfrastructureTab, InfrastructureTabInfo } from '../models/infrastructure-row';
+import { buildRows, infrastructureTabs } from './infrastructure-rows';
+import { InfrastructureRow, InfrastructureTab } from '../models/infrastructure-row';
 
 // Wat de pagina Infrastructuur nu toont: de gekozen lijst (tegel), de filters, de rijen van de tabel met de
 // paginering (zoals client-filter.ts) en de melding van de laatste verwijdering die geweigerd werd.
@@ -10,18 +11,7 @@ export class InfrastructureView {
   private store = inject(InfrastructureStore);
   private lookups = inject(Lookups);
 
-  // De 4 lijsten in de volgorde van de tegels, met hun vaste teksten en kolommen
-  tabs: InfrastructureTabInfo[] = [
-    { key: 'datacenters', title: 'Datacenters', one: 'datacenter', many: 'datacenters', add: 'Nieuw datacenter',
-      columns: ['Datacenter', 'Stad', 'Zalen', 'Serverruimtes'] },
-    { key: 'halls', title: 'Zalen', one: 'zaal', many: 'zalen', add: 'Nieuwe zaal',
-      columns: ['Zaal', 'Datacenter', 'Stad', 'Serverruimtes'] },
-    { key: 'rooms', title: 'Serverruimtes', one: 'serverruimte', many: 'serverruimtes', add: 'Nieuwe serverruimte',
-      columns: ['Serverruimte', 'Zaal', 'Datacenter', 'Company'] },
-    { key: 'companies', title: 'Companies', one: 'company', many: 'companies', add: 'Nieuwe company',
-      columns: ['Company', 'Serverruimtes'] },
-  ];
-
+  tabs = infrastructureTabs;                        // de 4 lijsten in de volgorde van de tegels
   tab = signal<InfrastructureTab>('datacenters');   // de gekozen tegel
   search = signal('');
   datacenterId = signal('');                        // het filter Datacenter ('' = alle datacenters)
@@ -42,32 +32,8 @@ export class InfrastructureView {
   // true: er staat een zoekterm of een datacenter in het filter
   filterActive = computed(() => this.search() !== '' || this.datacenterId() !== '');
 
-  // Alle rijen van de gekozen lijst. Elke rij zegt zelf waar ze bij hoort (zaal, datacenter, stad, company).
-  rows = computed<InfrastructureRow[]>(() => {
-    const datacenters = this.store.datacenters();
-    const tab = this.tab();
-    if (tab === 'datacenters') {
-      return datacenters.map(item => ({
-        id: item.id, datacenterId: item.id, hall: null,
-        cells: [item.name, item.city, String(item.halls.length), String(item.halls.reduce((total, hall) => total + hall.rooms.length, 0))]
-      }));
-    }
-    if (tab === 'halls') {
-      return datacenters.flatMap(item => item.halls.map(hall => ({
-        id: hall.id, datacenterId: item.id, hall: hall, cells: [hall.name, item.name, item.city, String(hall.rooms.length)]
-      })));
-    }
-    if (tab === 'rooms') {
-      return datacenters.flatMap(item => item.halls.flatMap(hall => hall.rooms.map(room => ({
-        id: room.id, datacenterId: item.id, hall: hall, cells: [room.name, hall.name, item.name, room.companyName]
-      }))));
-    }
-    const rooms = datacenters.flatMap(item => item.halls).flatMap(hall => hall.rooms);
-    return this.lookups.companies().map(company => ({
-      id: company.id, datacenterId: null, hall: null,
-      cells: [company.name, String(rooms.filter(room => room.companyId === company.id).length)]
-    }));
-  });
+  // Alle rijen van de gekozen lijst
+  rows = computed(() => buildRows(this.tab(), this.store.datacenters(), this.lookups.companies()));
 
   // De rijen na het filteren: het gekozen datacenter en de zoekterm (in alle tekst van de rij)
   filtered = computed(() => {
@@ -93,12 +59,6 @@ export class InfrastructureView {
     return this.filtered().slice(start, start + this.pageSize());
   });
 
-  // Het aantal rijen na het filteren, bv. "11 datacenters" of "1 zaal"
-  countText = computed(() => {
-    const count = this.filtered().length;
-    return count + ' ' + (count === 1 ? this.current().one : this.current().many);
-  });
-
   // Een andere tegel kiezen: de filters, de melding en de vraag om te verwijderen gaan weg
   choose(tab: InfrastructureTab) {
     this.tab.set(tab);
@@ -114,12 +74,13 @@ export class InfrastructureView {
     this.page.set(1);
   }
 
-  // Een nieuwe zoektekst of een ander datacenter in het filter: terug naar pagina 1
+  // Een nieuwe zoektekst: terug naar pagina 1
   setSearch(text: string) {
     this.search.set(text);
     this.page.set(1);
   }
 
+  // Een ander datacenter in het filter: terug naar pagina 1
   setDatacenter(datacenterId: string) {
     this.datacenterId.set(datacenterId);
     this.page.set(1);
@@ -131,17 +92,48 @@ export class InfrastructureView {
     this.page.set(1);
   }
 
-  // De rij verwijderen op de server. Gooit de fout van de API (bv. 409) door naar het component.
+  // Zoveel rijen passen er op het scherm (gemeten door de pagina)
+  setFitSize(rows: number) {
+    this.fitSize.set(rows);
+  }
+
+  // Naar een andere pagina van de lijst bladeren
+  goTo(page: number) {
+    this.page.set(page);
+  }
+
+  // De vraag "Ja, verwijderen" bij deze rij tonen; een oude melding gaat weg
+  askConfirm(row: InfrastructureRow) {
+    this.message.set('');
+    this.confirmingId.set(row.id);
+  }
+
+  // De vraag weer weghalen (Annuleren, na het verwijderen of als het venster opent)
+  cancelConfirm() {
+    this.confirmingId.set(null);
+  }
+
+  // De melding van een geweigerde verwijdering tonen in de kop van het kader
+  showMessage(text: string) {
+    this.message.set(text);
+  }
+
+  // De melding weghalen bij de volgende actie
+  clearMessage() {
+    this.message.set('');
+  }
+
+  // De rij verwijderen op de server. Gooit de fout van de API (bv. 409 bij een company) door naar het component.
   async remove(row: InfrastructureRow) {
     const tab = this.tab();
     if (tab === 'datacenters') {
       await this.store.removeDatacenter(row.id);
-    } else if (tab === 'companies') {
+    } else if (tab === 'halls') {
+      await this.store.removeHall(row.id);
+    } else if (tab === 'rooms') {
+      await this.store.removeRoom(row.id);
+    } else {
       await this.store.removeCompany(row.id);
-    } else if (row.hall !== null && tab === 'halls') {
-      await this.store.removeHall(row.hall);
-    } else if (row.hall !== null) {
-      await this.store.removeRoom(row.hall, row.id);
     }
   }
 }

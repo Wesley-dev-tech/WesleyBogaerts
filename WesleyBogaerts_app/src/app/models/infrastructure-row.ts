@@ -1,5 +1,3 @@
-import { Hall } from './hall';
-
 // De 4 lijsten van de pagina Infrastructuur
 export type InfrastructureTab = 'datacenters' | 'halls' | 'rooms' | 'companies';
 
@@ -18,5 +16,4 @@ export interface InfrastructureRow {
   id: number;
   cells: string[];
   datacenterId: number | null;   // het datacenter van de rij (null bij een company)
-  hall: Hall | null;             // de zaal van de rij (enkel bij een zaal of een serverruimte)
 }

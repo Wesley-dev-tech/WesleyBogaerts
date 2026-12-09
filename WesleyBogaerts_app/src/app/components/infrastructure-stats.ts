@@ -5,7 +5,8 @@ import { InfrastructureStore } from '../services/infrastructure-store';
 import { InfrastructureView } from '../services/infrastructure-view';
 
 // De 4 tegels bovenaan Infrastructuur: Datacenters, Zalen, Serverruimtes en Companies, elk met het aantal.
-// Een tegel is een knop: je kiest ermee welke lijst het kader eronder toont. De gekozen tegel is marineblauw.
+// Een tegel is een knop: je kiest ermee welke lijst het kader eronder toont. De gekozen tegel is marineblauw
+// (de stijl van een tegel die een knop is, staat in styles.css).
 @Component({
   selector: 'app-infrastructure-stats',
   imports: [FaIconComponent],
@@ -20,14 +21,7 @@ import { InfrastructureView } from '../services/infrastructure-view';
         </li>
       }
     </ul>
-  `,
-  styles: [`
-    /* De knop ziet eruit als de tegel van de andere pagina's: de eigen stijl van een knop valt weg */
-    .stat { width: 100%; font: inherit; font-weight: 600; color: var(--color-ink); text-align: left; cursor: pointer; }
-    .stat:hover, .stat:focus-visible { border-color: var(--color-ink); outline: none; }
-    /* De gekozen tegel: marineblauw met lichte tekst */
-    .stat[aria-pressed='true'] { background: var(--color-primary); border-color: var(--color-primary); color: var(--color-surface); }
-  `]
+  `
 })
 export class InfrastructureStats {
   store = inject(InfrastructureStore);

@@ -4,7 +4,6 @@ import { Auth } from '../services/auth';
 import { InfrastructureStore } from '../services/infrastructure-store';
 import { InfrastructureView } from '../services/infrastructure-view';
 import { InfrastructureDraft } from '../services/infrastructure-draft';
-import { Lookups } from '../services/lookups';
 import { rowsThatFit } from '../services/page-rows';
 import { InfrastructureStats } from '../components/infrastructure-stats';
 import { InfrastructureTable } from '../components/infrastructure-table';
@@ -19,11 +18,14 @@ import { InfrastructureDialog } from '../components/infrastructure-dialog';
   imports: [InfrastructureStats, InfrastructureTable, InfrastructureDialog],
   template: `
     <div class="page fill">
-      <header class="page-head">
-        <h1><span class="line-icon line-icon-datacenter" aria-hidden="true"></span> Infrastructuur</h1>
-      </header>
+      <!-- Het bovenste kader: de titel van de pagina met de 4 tegels eronder -->
+      <section class="panel page-top">
+        <header class="page-head">
+          <h1><span class="line-icon line-icon-datacenter" aria-hidden="true"></span> Infrastructuur</h1>
+        </header>
+        <app-infrastructure-stats />
+      </section>
 
-      <app-infrastructure-stats />
       <app-infrastructure-table />
     </div>
 
@@ -33,7 +35,6 @@ import { InfrastructureDialog } from '../components/infrastructure-dialog';
     }
   `,
   styles: [`
-    app-infrastructure-stats { display: block; flex: none; }
     /* Het kader met de tabel neemt de rest van het scherm: het loopt tot onderaan */
     app-infrastructure-table { display: flex; flex-direction: column; flex: 1; min-height: 0; }
   `]
@@ -43,7 +44,6 @@ export class Infrastructure implements OnInit, OnDestroy {
   private router = inject(Router);
   private store = inject(InfrastructureStore);
   private view = inject(InfrastructureView);
-  private lookups = inject(Lookups);
   draft = inject(InfrastructureDraft);
 
   private timer: ReturnType<typeof setInterval> | undefined;
@@ -59,12 +59,12 @@ export class Infrastructure implements OnInit, OnDestroy {
   // Zoveel rijen in de tabel als er op het scherm passen. rowsThatFit meet de tabel op het scherm:
   // daarom pas na het tekenen (setTimeout). Ook als het venster van de browser van grootte verandert.
   private onResize = () => {
-    setTimeout(() => this.view.fitSize.set(rowsThatFit()));
+    setTimeout(() => this.view.setFitSize(rowsThatFit()));
   };
 
   // Bij het openen: beginnen bij Datacenters zonder venster, de lijsten laden en elke 5 seconden verversen (polling)
   ngOnInit() {
-    this.store.loadError.set('');   // geen oude melding van een vorig bezoek
+    this.store.clearError();        // geen oude melding van een vorig bezoek
     this.view.choose('datacenters');
     this.draft.close();
     this.onResize();                // zoveel rijen als er op het scherm passen, gemeten na het tekenen
@@ -75,6 +75,7 @@ export class Infrastructure implements OnInit, OnDestroy {
     document.addEventListener('visibilitychange', this.onVisible);
   }
 
+  // Bij het verlaten van de pagina: de polling en de listeners stoppen
   ngOnDestroy() {
     clearInterval(this.timer);
     document.removeEventListener('visibilitychange', this.onVisible);
@@ -84,14 +85,13 @@ export class Infrastructure implements OnInit, OnDestroy {
   // De companies voor de tegel, de lijst Companies en de keuzelijst in het venster
   async loadCompanies() {
     try {
-      await this.lookups.loadCompanies();
+      await this.store.loadCompanies();
     } catch (error) {
-      this.store.loadError.set((error as Error).message);
+      this.store.fail((error as Error).message);
     }
   }
 
-  // Haalt de datacenters op en past enkel de signal aan. Wat open staat en de formulieren blijven zoals ze zijn.
-  // Het antwoord komt enkel in de store als de gebruiker nog ingelogd is.
+  // Laat de store de datacenters opnieuw ophalen (polling). De gekozen tegel, de filters en het venster blijven zoals ze zijn.
   async refresh() {
     if (this.refreshing) {
       return;
@@ -99,11 +99,7 @@ export class Infrastructure implements OnInit, OnDestroy {
     this.refreshing = true;
 
     try {
-      const datacenters = await this.store.fetchAll();
-      if (this.auth.isLoggedIn()) {
-        this.store.datacenters.set(datacenters);
-        this.store.loadError.set('');
-      }
+      await this.store.load();
     } catch (error) {
       await this.handleError(error as Error);
     }
@@ -118,6 +114,6 @@ export class Infrastructure implements OnInit, OnDestroy {
       this.router.navigate(['/login']);
       return;
     }
-    this.store.loadError.set(error.message);
+    this.store.fail(error.message);
   }
 }

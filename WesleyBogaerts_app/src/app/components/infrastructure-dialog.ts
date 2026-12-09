@@ -1,4 +1,4 @@
-import { Component, OnDestroy, OnInit, inject } from '@angular/core';
+import { Component, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
 import { FaIconComponent } from '@fortawesome/angular-fontawesome';
 import { faCircleExclamation, faPlus, faXmark } from '@fortawesome/free-solid-svg-icons';
 import { InfrastructureView } from '../services/infrastructure-view';
@@ -6,8 +6,8 @@ import { InfrastructureDraft } from '../services/infrastructure-draft';
 import { InfrastructureDialogFields } from './infrastructure-dialog-fields';
 
 // Het venster boven de lijst om een datacenter, zaal, serverruimte of company toe te voegen.
-// De kop zegt wat je toevoegt, in het midden staan de velden, onderaan links de melding van de API
-// (bv. "Er bestaat al een company met deze naam") en rechts Annuleren en Toevoegen.
+// De kop zegt wat je toevoegt, in het midden staan de velden, onderaan in het midden Annuleren en Toevoegen
+// met erboven de melding van de API (bv. "Er bestaat al een company met deze naam").
 // Het venster sluit met Sluiten, Annuleren, de toets Escape en na het toevoegen. De lijst erachter verandert niet.
 @Component({
   selector: 'app-infrastructure-dialog',
@@ -18,8 +18,8 @@ import { InfrastructureDialogFields } from './infrastructure-dialog-fields';
             (submit)="save($event)" novalidate>
         <header class="dialog-head">
           <h2 id="infrastructure-dialog-title">{{ title() }}</h2>
-          <button type="button" class="btn btn-outline" (click)="close()" [disabled]="draft.sending()"
-                  [title]="draft.sending() ? 'Bezig met toevoegen' : 'Het venster sluiten'">
+          <button type="button" class="btn btn-outline" (click)="close()" [disabled]="sending()"
+                  [title]="sending() ? 'Bezig met toevoegen' : 'Het venster sluiten'">
             <fa-icon [icon]="faXmark" /> Sluiten
           </button>
         </header>
@@ -31,16 +31,16 @@ import { InfrastructureDialogFields } from './infrastructure-dialog-fields';
         <footer class="dialog-foot">
           <!-- De melding van de API: het element staat er altijd, zo verandert het venster niet van maat -->
           <p class="message" role="status">
-            @if (draft.errorMessage()) {
-              <fa-icon [icon]="faCircleExclamation" /> {{ draft.errorMessage() }}
+            @if (errorMessage()) {
+              <fa-icon [icon]="faCircleExclamation" /> {{ errorMessage() }}
             }
           </p>
-          <button type="button" class="btn btn-outline" (click)="close()" [disabled]="draft.sending()"
-                  [title]="draft.sending() ? 'Bezig met toevoegen' : 'Het venster sluiten zonder toe te voegen'">
+          <button type="button" class="btn btn-outline" (click)="close()" [disabled]="sending()"
+                  [title]="sending() ? 'Bezig met toevoegen' : 'Het venster sluiten zonder toe te voegen'">
             <fa-icon [icon]="faXmark" /> Annuleren
           </button>
-          <button type="submit" class="btn btn-primary" [disabled]="draft.draftForm().invalid() || draft.sending()"
-                  [title]="draft.sending() ? 'Bezig met toevoegen' : draft.draftForm().invalid() ? 'Vul eerst alle velden in' : ''">
+          <button type="submit" class="btn btn-primary" [disabled]="draft.draftForm().invalid() || sending()"
+                  [title]="sending() ? 'Bezig met toevoegen' : draft.draftForm().invalid() ? 'Vul eerst alle velden in' : ''">
             <fa-icon [icon]="faPlus" /> Toevoegen
           </button>
         </footer>
@@ -48,25 +48,22 @@ import { InfrastructureDialogFields } from './infrastructure-dialog-fields';
     </div>
   `,
   styles: [`
-    /* Iets breder dan het kleine venster: de langste melding van de API past zo volledig naast de 2 knoppen */
-    .dialog.small { width: min(100%, 46rem); }
     /* Onder de laatste rij velden blijft de vaste ruimte voor een fout, met wat extra zodat de fout niet tegen de lijn van de voet staat */
     .dialog-body { padding-block: var(--field-gap) calc(var(--field-gap) + var(--space-1)); }
     app-infrastructure-dialog-fields { display: block; }
-    /* De melding: icoon en tekst op 1 regel in de kleur van een fout, altijd 1 regel hoog */
-    .dialog-foot .message {
-      display: flex; align-items: center; gap: var(--space-2); min-height: calc(1.5 * var(--text-sm));
-      margin-block: 0; color: var(--color-danger);
-    }
-    /* Gsm: de melding in het midden */
-    @media (max-width: 767.98px) {
-      .dialog-foot .message { justify-content: center; }
-    }
+    /* De melding in de kleur van een fout, met wat ruimte tussen het icoon en de tekst (de plaats staat in styles.css) */
+    .dialog-foot .message { gap: var(--space-2); color: var(--color-danger); }
   `]
 })
 export class InfrastructureDialog implements OnInit, OnDestroy {
   private view = inject(InfrastructureView);
   draft = inject(InfrastructureDraft);
+
+  sending = signal(false);      // true: de vraag naar de server loopt nog
+  errorMessage = signal('');    // de melding van de API, boven de knoppen in de voet
+
+  // De titel van het venster, bv. "Nieuw datacenter"
+  title = computed(() => this.view.tabs.find(item => item.key === this.draft.kind())?.add ?? '');
 
   faCircleExclamation = faCircleExclamation;
   faPlus = faPlus;
@@ -84,18 +81,14 @@ export class InfrastructureDialog implements OnInit, OnDestroy {
     document.addEventListener('keydown', this.onKey);
   }
 
+  // Het venster is weg: niet meer luisteren naar Escape
   ngOnDestroy() {
     document.removeEventListener('keydown', this.onKey);
   }
 
-  // De titel van het venster, bv. "Nieuw datacenter"
-  title() {
-    return this.view.tabs.find(item => item.key === this.draft.kind())?.add ?? '';
-  }
-
   // Het venster sluiten zonder toe te voegen; tijdens het toevoegen blijft het open
   close() {
-    if (!this.draft.sending()) {
+    if (!this.sending()) {
       this.draft.close();
     }
   }
@@ -107,16 +100,16 @@ export class InfrastructureDialog implements OnInit, OnDestroy {
       return;
     }
 
-    this.draft.sending.set(true);
-    this.draft.errorMessage.set('');
+    this.sending.set(true);
+    this.errorMessage.set('');
 
     try {
       await this.draft.save();
       this.draft.close();
     } catch (error) {
-      this.draft.errorMessage.set((error as Error).message);
+      this.errorMessage.set((error as Error).message);
     }
 
-    this.draft.sending.set(false);
+    this.sending.set(false);
   }
 }

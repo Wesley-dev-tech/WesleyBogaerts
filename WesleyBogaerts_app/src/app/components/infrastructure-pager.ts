@@ -21,15 +21,15 @@ import { InfrastructureView } from '../services/infrastructure-view';
         </select>
       </div>
       <ul class="pager-nav">
-        <li><button type="button" class="btn btn-outline btn-page" (click)="view.page.set(view.currentPage() - 1)"
+        <li><button type="button" class="btn btn-outline btn-page" (click)="view.goTo(view.currentPage() - 1)"
                     [disabled]="view.currentPage() === 1" title="Vorige pagina" aria-label="Vorige pagina">
               <fa-icon [icon]="faChevronLeft" /></button></li>
         @for (page of view.pages(); track page) {
           <li><button type="button" class="btn btn-outline btn-page" [class.current]="page === view.currentPage()"
                       [attr.aria-current]="page === view.currentPage() ? 'page' : null"
-                      [title]="'Naar pagina ' + page" (click)="view.page.set(page)">{{ page }}</button></li>
+                      [title]="'Naar pagina ' + page" (click)="view.goTo(page)">{{ page }}</button></li>
         }
-        <li><button type="button" class="btn btn-outline btn-page" (click)="view.page.set(view.currentPage() + 1)"
+        <li><button type="button" class="btn btn-outline btn-page" (click)="view.goTo(view.currentPage() + 1)"
                     [disabled]="view.currentPage() === view.pageCount()" title="Volgende pagina" aria-label="Volgende pagina">
               <fa-icon [icon]="faChevronRight" /></button></li>
       </ul>

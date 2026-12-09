@@ -31,9 +31,6 @@ export class InfrastructureDraft {
     required(field.companyId, { message: 'Kies een company' });
   });
 
-  errorMessage = signal('');
-  sending = signal(false);
-
   private emptyModel(): InfrastructureModel {
     return { name: '', city: '', datacenterId: '', hallId: '', companyId: '' };
   }
@@ -41,14 +38,17 @@ export class InfrastructureDraft {
   // Het venster openen met een leeg formulier. Staat de lijst gefilterd op een datacenter, dan is dat al gekozen.
   open(kind: InfrastructureTab, datacenterId: string) {
     this.draftForm().reset({ ...this.emptyModel(), datacenterId: datacenterId });
-    this.errorMessage.set('');
     this.kind.set(kind);
   }
 
   // Het venster sluiten: na het toevoegen, bij Sluiten, Annuleren, Escape en bij het verlaten van de pagina
   close() {
     this.kind.set(null);
-    this.errorMessage.set('');
+  }
+
+  // Een ander datacenter gekozen in het venster: de zaal van het vorige datacenter klopt niet meer
+  clearHall() {
+    this.model.update(values => ({ ...values, hallId: '' }));
   }
 
   // Toevoegen op de server volgens de soort. Gooit de fout van de API (bv. 409) door naar het component.
@@ -63,11 +63,7 @@ export class InfrastructureDraft {
     } else if (kind === 'companies') {
       await this.store.addCompany(name);
     } else if (kind === 'rooms') {
-      const hall = this.store.datacenters().flatMap(item => item.halls).find(item => String(item.id) === values.hallId);
-      if (hall === undefined) {
-        throw new Error('Kies een zaal');
-      }
-      await this.store.addRoom(hall, name, Number(values.companyId));
+      await this.store.addRoom(Number(values.hallId), name, Number(values.companyId));
     }
   }
 }
