@@ -51,7 +51,7 @@ erDiagram
 | `halls` | `id`, `datacenter_id`, `name` | PK `id`, FK `datacenter_id`, `UNIQUE (datacenter_id, name)` |
 | `server_rooms` | `id`, `hall_id`, `company_id`, `name` | PK `id`, FK `hall_id`, FK `company_id`, `UNIQUE (hall_id, name)` |
 | `users` | `id`, `email`, `password_hash`, `role` ENUM, `first_name`, `last_name`, `phone` NULL, `company_id` NULL, `created_at` | PK `id`, `UNIQUE (email)`, FK `company_id` |
-| `badges` | `id`, `user_id`, `badge_number` INT, `type` ENUM(`permanent`, `temporary`), `valid_from` DATE, `valid_until` DATE NULL, `blocked` TINYINT(1), `created_at` | PK `id`, `UNIQUE (user_id)`, `UNIQUE (badge_number)`, FK `user_id` ON DELETE CASCADE |
+| `badges` | `id`, `user_id`, `badge_number` INT UNSIGNED, `type` ENUM(`permanent`, `temporary`), `valid_from` DATE, `valid_until` DATE NULL, `blocked` TINYINT(1), `created_at` | PK `id`, `UNIQUE (user_id)`, `UNIQUE (badge_number)`, FK `user_id` ON DELETE CASCADE |
 | `badge_access` | `badge_id`, `server_room_id` | PK (`badge_id`, `server_room_id`), FKs ON DELETE CASCADE |
 
 ### Changes compared to the assignment, and why

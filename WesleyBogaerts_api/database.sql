@@ -4,6 +4,7 @@
 -- Alle testaccounts hebben het wachtwoord: Datacenter2026
 
 CREATE DATABASE IF NOT EXISTS database_datacenter CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+-- De database bestond al (aangemaakt in TablePlus): CREATE IF NOT EXISTS past de tekenset dan niet aan, ALTER wel
 ALTER DATABASE database_datacenter CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 USE database_datacenter;
 
