@@ -10,48 +10,52 @@ import { Logo } from '../brand/logo';
   selector: 'app-login',
   imports: [FormField, FaIconComponent, Logo],
   template: `
-    <!-- Het scherm in 2 vlakken: links het logo, rechts het formulier. Samen vullen ze het hele scherm. -->
+    <!-- Het scherm in 2 vlakken: links het logo met de slogan, rechts het formulier. Samen vullen ze het hele scherm. -->
     <div class="screen">
       <section class="brand">
-        <div class="big-logo"><app-logo /></div>
+        <!-- Logo, naam en slogan als 1 geheel: de slogan staat recht onder de naam -->
+        <div class="big-logo">
+          <app-logo />
+          <p class="slogan">Toegang onder controle</p>
+        </div>
       </section>
 
       <section class="login">
-      <h1>Inloggen</h1>
+        <h1>Inloggen</h1>
 
-      <form (submit)="login($event)" novalidate>
-        <div class="field">
-          <label class="form-label" for="email">E-mail</label>
-          <input id="email" class="form-control" type="email" autocomplete="username" [formField]="loginForm.email" />
-        </div>
+        <form (submit)="login($event)" novalidate>
+          <div class="field">
+            <label class="form-label" for="email">E-mail</label>
+            <input id="email" class="form-control" type="email" autocomplete="username" [formField]="loginForm.email" />
+          </div>
 
-        <div class="field">
-          <label class="form-label" for="password">Wachtwoord</label>
-          <div class="password-field">
-            <input id="password" class="form-control" [type]="showPassword() ? 'text' : 'password'"
-                   autocomplete="current-password" [formField]="loginForm.password" />
-            <button type="button" class="eye" [attr.aria-pressed]="showPassword()"
-                    [title]="showPassword() ? 'Verberg wachtwoord' : 'Toon wachtwoord'"
-                    [attr.aria-label]="showPassword() ? 'Verberg wachtwoord' : 'Toon wachtwoord'"
-                    (click)="showPassword.set(!showPassword())">
-              <fa-icon [icon]="showPassword() ? faEyeSlash : faEye" />
+          <div class="field">
+            <label class="form-label" for="password">Wachtwoord</label>
+            <div class="password-field">
+              <input id="password" class="form-control" [type]="showPassword() ? 'text' : 'password'"
+                     autocomplete="current-password" [formField]="loginForm.password" />
+              <button type="button" class="eye" [attr.aria-pressed]="showPassword()"
+                      [title]="showPassword() ? 'Verberg wachtwoord' : 'Toon wachtwoord'"
+                      [attr.aria-label]="showPassword() ? 'Verberg wachtwoord' : 'Toon wachtwoord'"
+                      (click)="showPassword.set(!showPassword())">
+                <fa-icon [icon]="showPassword() ? faEyeSlash : faEye" />
+              </button>
+            </div>
+          </div>
+
+          @if (errorMessage()) {
+            <p class="form-error"><fa-icon [icon]="faCircleExclamation" /> {{ errorMessage() }}</p>
+          }
+
+          <div class="actions">
+            <button type="submit" class="btn btn-primary"
+                    [disabled]="loginForm().invalid() || sending()"
+                    [title]="sending() ? 'Bezig met inloggen' : loginForm().invalid() ? 'Vul je e-mailadres en wachtwoord in' : ''">
+              <fa-icon [icon]="faRightToBracket" />
+              @if (sending()) { Bezig met inloggen } @else { Inloggen }
             </button>
           </div>
-        </div>
-
-        @if (errorMessage()) {
-          <p class="form-error"><fa-icon [icon]="faCircleExclamation" /> {{ errorMessage() }}</p>
-        }
-
-        <div class="actions">
-          <button type="submit" class="btn btn-primary"
-                  [disabled]="loginForm().invalid() || sending()"
-                  [title]="sending() ? 'Bezig met inloggen' : loginForm().invalid() ? 'Vul je e-mailadres en wachtwoord in' : ''">
-            <fa-icon [icon]="faRightToBracket" />
-            @if (sending()) { Bezig met inloggen } @else { Inloggen }
-          </button>
-        </div>
-      </form>
+        </form>
       </section>
     </div>
   `,
@@ -62,6 +66,8 @@ import { Logo } from '../brand/logo';
       padding: var(--space-6); background: var(--color-header); color: var(--color-surface);
     }
     .big-logo { zoom: 2; }
+    /* 40px = breedte van het beeldmerk (32px) + de ruimte ernaast (8px): zo begint de slogan waar de naam begint */
+    .slogan { margin: -4px 0 0 40px; font-size: 0.625rem; letter-spacing: 0.02em; white-space: nowrap; }
     .login {
       display: flex; flex-direction: column; justify-content: center;
       padding: var(--space-6) max(var(--space-6), calc(50% - 200px)); background: var(--color-surface);

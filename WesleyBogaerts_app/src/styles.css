@@ -227,5 +227,4 @@ a { color: var(--color-ink); text-underline-offset: 2px; }
 /* Een veld dat je enkel kan lezen (bv. je e-mailadres): grijsblauw vlak, zo zie je dat je het niet kan aanpassen */
 .form-control[readonly] {
   background-color: var(--color-line);
-  border-color: var(--color-line);
 }

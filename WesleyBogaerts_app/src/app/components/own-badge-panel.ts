@@ -58,7 +58,7 @@ import { formatDate, statusIcon, typeName } from '../services/badge-format';
   styles: [`
     h2 { margin-bottom: var(--space-4); }
     h3 { font-size: var(--text-base); font-weight: 600; margin: var(--space-5) 0 var(--space-3); }
-    .facts { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: var(--space-4); margin: 0; }
+    .facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: var(--space-4); margin: 0; }
     .facts dt { font-size: var(--text-sm); font-weight: 600; }
     .facts dd { margin: 0; white-space: nowrap; }
     .status { display: inline-flex; align-items: center; gap: var(--space-2); }
@@ -73,9 +73,6 @@ import { formatDate, statusIcon, typeName } from '../services/badge-format';
     }
     .name { display: block; font-weight: 600; }
     .where { display: block; font-size: var(--text-sm); }
-    @media (max-width: 767.98px) {
-      .facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    }
   `]
 })
 export class OwnBadgePanel {

@@ -28,7 +28,10 @@ import { PasswordForm } from '../components/password-form';
       }
     </div>
 
-    <app-own-badge-panel />
+    <!-- Enkel een badgeowner heeft een eigen badge -->
+    @if (auth.user()?.badge) {
+      <app-own-badge-panel />
+    }
 
     <div class="forms">
       <app-personal-data-form />
@@ -41,11 +44,10 @@ import { PasswordForm } from '../components/password-form';
       gap: var(--space-3) var(--space-5); margin-bottom: var(--space-5);
     }
     h1 { margin: 0; }
-    .account { display: flex; gap: var(--space-6); margin: 0; }
+    .account { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-6); margin: 0; }
     .account dt { font-size: var(--text-sm); font-weight: 600; }
     .account dd { margin: 0; white-space: nowrap; }
     app-own-badge-panel { display: block; margin-bottom: var(--space-5); }
-    app-own-badge-panel:empty { display: none; }
     .forms { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-5); }
     @media (max-width: 767.98px) {
       .forms { grid-template-columns: minmax(0, 1fr); }
