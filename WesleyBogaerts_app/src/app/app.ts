@@ -1,9 +1,12 @@
 import { Component, inject } from '@angular/core';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { FaIconComponent } from '@fortawesome/angular-fontawesome';
-import { faRightFromBracket, faUser } from '@fortawesome/free-solid-svg-icons';
+import { faRightFromBracket, faUser, faUsers } from '@fortawesome/free-solid-svg-icons';
 import { Logo } from './brand/logo';
 import { Auth } from './services/auth';
+import { BadgeownerStore } from './services/badgeowner-store';
+import { NewBadgeownerDraft } from './services/new-badgeowner-draft';
+import { Lookups } from './services/lookups';
 
 @Component({
   selector: 'app-root',
@@ -15,6 +18,11 @@ import { Auth } from './services/auth';
         <a routerLink="/" class="home" aria-label="AccessDesk, naar de startpagina"><app-logo /></a>
 
         <nav>
+          @if (auth.canViewBadgeowners()) {
+            <a routerLink="/badgeowners" routerLinkActive="active">
+              <fa-icon [icon]="faUsers" /> Badgeowners
+            </a>
+          }
           <a routerLink="/profile" routerLinkActive="active">
             <fa-icon [icon]="faUser" /> Mijn profiel
           </a>
@@ -90,13 +98,20 @@ import { Auth } from './services/auth';
 export class App {
   auth = inject(Auth);
   private router = inject(Router);
+  private badgeownerStore = inject(BadgeownerStore);
+  private draft = inject(NewBadgeownerDraft);
+  private lookups = inject(Lookups);
 
   faRightFromBracket = faRightFromBracket;
   faUser = faUser;
+  faUsers = faUsers;
 
   async logout() {
     await this.auth.logout();
-    // Hier komen straks ook de stores van badgeowners en clients: store.clear()
+    // De volgende gebruiker mag niets meer zien van de vorige: alle stores leegmaken
+    this.badgeownerStore.clear();
+    this.draft.reset();
+    this.lookups.clear();
     this.router.navigate(['/login']);
   }
 }
