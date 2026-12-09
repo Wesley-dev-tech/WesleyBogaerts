@@ -55,13 +55,15 @@ import { statusIcon } from '../services/badge-format';
               </button>
             }
           }
+          <!-- Iedereen kan terug naar de lijst; past het niet meer op de regel, dan komt deze knop eronder -->
           <a class="btn btn-outline" routerLink="/badgeowners"><fa-icon [icon]="faList" /> Terug naar de lijst</a>
         </div>
       </section>
     }
   `,
   styles: [`
-    .summary { position: relative; width: max-content; min-width: 26rem; max-width: 100%; }
+    /* Even breed als de begroeting op Mijn profiel, zodat het kader nooit over de plattegronden valt */
+    .summary { position: relative; width: 26rem; max-width: 100%; }
     .summary .panel-title { font-size: 2rem; }
     .blocked fa-icon { color: var(--color-danger); }
     .form-error { margin: var(--space-3) 0 0; white-space: nowrap; }
