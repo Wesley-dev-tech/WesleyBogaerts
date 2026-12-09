@@ -349,3 +349,10 @@ Commits: Conventional Commits (`feat(api): ...`, `fix(app): ...`, `docs: ...`), 
 | 2026-12-09 | Panels like the Datacenter United cards: thin light-blue border, light rim, soft shadow so they float, icon left of the title | Wesley |
 | 2026-12-09 | Own line icons for panel titles (icons.css), drawn for AccessDesk, nothing downloaded | Wesley |
 | 2026-12-09 | A generated, animated SVG of a server room (own work, nothing downloaded) as the band on My profile with a welcome, and behind the logo on the login page | Wesley |
+| 2026-12-09 | Panels have rounded corners, a thin light-blue border, a fine inner line and a soft floating shadow; title left, own line icon top right | Wesley |
+| 2026-12-09 | My profile: a band with a welcome panel ("Welkom bij AccessDesk", full name, role, company), a network over a map of Belgium and a floor plan, all three side by side with equal gaps; below it 3 panels of equal height (badge or rights, personal data, login data) | Wesley |
+| 2026-12-09 | The profile illustration differs from the login illustration: a network with straight lines over Belgium (like a neural network) and a floor plan, generated as own SVG | Wesley |
+| 2026-12-09 | The e-mail address on My profile is an information field, not an input | Wesley |
+| 2026-12-09 | A panel never grows: a list that does not fit scrolls inside the panel; a field error stands in the gap under the field (smaller text); a message about the whole form has a fixed line under the button | Wesley |
+| 2026-12-09 | Detail page of a badgeowner: a band with name, company, status and the buttons, below it 3 panels of equal height (person, badge, server rooms) | Wesley |
+| 2026-12-09 | The role stays visible once, in the header next to the name | Wesley |
