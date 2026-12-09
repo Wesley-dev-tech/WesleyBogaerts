@@ -1,24 +1,57 @@
-/* Eigen kleuren en maten van de app.
-   De 5 kleuren komen uit 1 palet van coolors.co. Andere kleuren gebruiken we niet. */
-:root {
-  /* Kleuren (voorlopig, tot het palet gekozen is) */
-  --color-bg: #f1faee;
-  --color-surface: #a8dadc;
-  --color-primary: #1d3557;
-  --color-muted: #457b9d;
-  --color-text: #1d3557;
+/*
+  AccessDesk: alle ontwerpvariabelen op 1 plek.
 
-  /* Lettertype */
-  --font-family: 'Public Sans', sans-serif;
-  --font-size: 1rem;
-  --font-size-small: 0.875rem;
+  Kleuren: palet A van coolors.co, enkel deze 5 kleuren, geen wit en geen extra grijzen:
+  https://coolors.co/palette/2b2d42-8d99ae-edf2f4-ef233c-d90429
+
+  Sober gebruik: lichte achtergrond, donkere tekst, dunne lijnen, 1 merkkleur
+  (logo, hoofdknop en de actieve link) en rood enkel als signaal (Geblokkeerd, fouten, verwijderen).
+
+  Contrast (WCAG 2.2, nagerekend):
+    tekst (2B2D42) op de achtergrond (EDF2F4) 12.0:1, achtergrond op een knop (2B2D42) 12.0:1,
+    tekst op grijsblauw (8D99AE) 4.7:1, rood (D90429) op de achtergrond 4.7:1.
+    Grijsblauw als lijn op de achtergrond haalt maar 2.5:1: enkel voor scheidingslijnen en kaders,
+    invoervelden krijgen een donkere rand. Fel rood (EF233C) haalt 3.7:1: nooit voor tekst,
+    enkel als dikke streep.
+*/
+:root {
+  /* Kleuren uit het palet */
+  --color-bg: #edf2f4;            /* achtergrond van de app */
+  --color-ink: #2b2d42;           /* tekst, iconen en randen van invoervelden */
+  --color-primary: #2b2d42;       /* merk: logo, hoofdknop en de actieve link */
+  --color-line: #8d99ae;          /* scheidingslijnen, kaders, hover en knoppen die uit staan */
+  --color-danger: #d90429;        /* Geblokkeerd, foutmeldingen, blokkeren en verwijderen */
+  --color-signal: #ef233c;        /* dikke streep en het lampje in het logo, nooit tekst */
+
+  /* Lettertype: Public Sans van Google Fonts. Valt Google Fonts weg, dan het systeemlettertype. */
+  --font-body: 'Public Sans', 'Segoe UI', system-ui, sans-serif;
+
+  /* Tekstgroottes */
+  --text-sm: 0.875rem;
+  --text-base: 1rem;
+  --text-lg: 1.125rem;
+  --text-xl: 1.375rem;
 
   /* Knoppen: overal dezelfde maat */
   --button-height: 36px;
   --button-font-size: 14px;
 
-  /* Afgeronde hoeken en ruimte */
-  --radius: 8px;
-  --radius-small: 6px;
-  --space: 1rem;
+  /* Ruimte: altijd een stap uit deze schaal */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.5rem;
+  --space-6: 2rem;
+
+  /* Vormen: kleine afronding, dunne randen, geen schaduwen */
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
+
+  /* Focusring: goed zichtbaar op de achtergrond en op een donkere knop */
+  --focus-ring: 0 0 0 2px var(--color-bg), 0 0 0 4px var(--color-ink);
+
+  --content-width: 1200px;
+  --transition: 120ms ease;
 }
