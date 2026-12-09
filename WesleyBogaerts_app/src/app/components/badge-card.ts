@@ -3,7 +3,7 @@ import { FaIconComponent } from '@fortawesome/angular-fontawesome';
 import { Auth } from '../services/auth';
 import { formatDate, statusIcon, typeName } from '../services/badge-format';
 
-// Mijn badge: de gegevens van de eigen badge van een badgeowner, als rijen van een tabel
+// Mijn badge: de gegevens van de eigen badge van een badgeowner en de serverruimtes die hij opent
 @Component({
   selector: 'app-badge-card',
   imports: [FaIconComponent],
@@ -23,11 +23,21 @@ import { formatDate, statusIcon, typeName } from '../services/badge-format';
             </span>
           </li>
         </ul>
+        <h3 class="sub">Serverruimtes</h3>
+        <ul class="info-rows">
+          @for (room of badge.rooms; track room.id) {
+            <li><span class="label">{{ room.name }}</span><span class="value">{{ room.datacenterName }}, {{ room.hallName }}</span></li>
+          } @empty {
+            <li><span class="value">Je badge opent nog geen serverruimtes</span></li>
+          }
+        </ul>
       </section>
     }
   `,
   styles: [`
-    .card { height: 100%; }
+    .card { height: 100%; overflow: auto; }
+    /* Tussentitel in het kader, met een dunne lijn erboven */
+    .sub { margin: var(--space-4) 0 var(--space-2); padding-top: var(--space-3); border-top: 1px solid var(--color-line); font-size: var(--text-lg); font-weight: 500; }
     .blocked fa-icon { color: var(--color-danger); }
   `]
 })
