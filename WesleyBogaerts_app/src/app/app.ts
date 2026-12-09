@@ -105,6 +105,8 @@ import { Navbar } from './components/navbar/navbar';
       app-navbar { order: 0; width: auto; margin-left: auto; }
       .user { display: none; }
       main { z-index: auto; }
+      /* De voet heeft op een gsm dezelfde marineblauwe achtergrond en lichte tekst als de kop */
+      footer { background: var(--color-header); color: var(--color-surface); border-top: 0; }
     }
   `]
 })

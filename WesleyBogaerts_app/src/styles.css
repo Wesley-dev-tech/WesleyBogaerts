@@ -1463,3 +1463,84 @@ input[type='date'].form-control::-webkit-calendar-picker-indicator {
     min-width: 5.5rem;
   }
 }
+
+/* Gsm: de knoppen van de kop van een lijst (bv. Exporteren en Nieuwe badgeowner) en de knop Filters staan
+   samen op 1 regel, in het midden, onder de titel. De knop Filters zit in een ander component dan de kop,
+   daarom is het kader hier een raster en tellen de kop en de 2 componenten niet mee als vak
+   (display: contents): hun inhoud komt rechtstreeks in het raster te staan. */
+@media (max-width: 767.98px) {
+  .panel.table-panel:has(.filter-toggle) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto auto minmax(0, 1fr);
+    column-gap: var(--space-2);
+  }
+
+  .panel.table-panel:has(.filter-toggle) > * {
+    grid-column: 1 / -1;
+    min-width: 0;
+  }
+
+  .panel.table-panel > :has(> .panel-head),
+  .panel.table-panel > :has(> .filter-toggle),
+  .panel.table-panel:has(.filter-toggle) .panel-head {
+    display: contents;
+  }
+
+  .panel.table-panel:has(.filter-toggle) .panel-head > *,
+  .panel.table-panel:has(.filter-toggle) .filter-row {
+    grid-column: 1 / -1;
+    justify-self: center;
+  }
+
+  .panel.table-panel:has(.filter-toggle) .filter-row {
+    justify-self: stretch;
+  }
+
+  .panel.table-panel:has(.filter-toggle) .panel-head > h2 {
+    grid-row: 1;
+  }
+
+  .panel.table-panel:has(.filter-toggle) .panel-head > .actions {
+    grid-column: 2;
+    grid-row: 2;
+    margin-top: 0;
+    flex-wrap: nowrap;
+    gap: var(--space-2);
+  }
+
+  .panel.table-panel:has(.filter-toggle) .filter-toggle {
+    grid-column: 3;
+    grid-row: 2;
+    align-self: center;
+  }
+}
+
+/* Onder 480px passen 3 knoppen enkel naast elkaar zonder icoon en met minder ruimte in de knop */
+@media (max-width: 479.98px) {
+  .panel.table-panel:has(.filter-toggle) .panel-head > .actions .btn,
+  .panel.table-panel:has(.filter-toggle) .filter-toggle {
+    min-width: 0;
+    padding-inline: var(--space-2);
+  }
+
+  .panel.table-panel:has(.filter-toggle) .panel-head > .actions .btn fa-icon,
+  .panel.table-panel:has(.filter-toggle) .filter-toggle fa-icon {
+    display: none;
+  }
+}
+
+@media (max-width: 379.98px) {
+  .panel.table-panel:has(.filter-toggle) {
+    column-gap: var(--space-1);
+  }
+
+  .panel.table-panel:has(.filter-toggle) .panel-head > .actions {
+    gap: var(--space-1);
+  }
+
+  .panel.table-panel:has(.filter-toggle) .panel-head > .actions .btn,
+  .panel.table-panel:has(.filter-toggle) .filter-toggle {
+    padding-inline: 0.375rem;
+    font-size: 0.8125rem;
+  }
+}
