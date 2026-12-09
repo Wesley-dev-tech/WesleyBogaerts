@@ -62,12 +62,21 @@ export function allowRoles(...roles) {
 }
 
 // Middleware voor de toegangsscanners: een vast bearer token uit .env (server naar server).
-export function scannerAuth(req, res, next) {
+// De superadmin (God mode: toegang tot alles) mag de scanner ook oproepen met zijn eigen login.
+export async function scannerAuth(req, res, next) {
   const header = req.headers.authorization || '';
   const [type, token] = header.split(' ');
 
-  if (!token || type !== 'Bearer' || token !== process.env.SCANNER_TOKEN) {
-    return res.status(401).json({ error: 'Ongeldig of ontbrekend token' });
+  if (token && type === 'Bearer' && token === process.env.SCANNER_TOKEN) {
+    return next();
   }
-  next();
+
+  const loginToken = getToken(req);
+  const user = loginToken ? await findUserByToken(loginToken) : null;
+  if (user && user.role === 'superadmin') {
+    req.user = user;
+    return next();
+  }
+
+  return res.status(401).json({ error: 'Ongeldig of ontbrekend token' });
 }
