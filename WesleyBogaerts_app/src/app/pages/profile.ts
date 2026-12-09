@@ -40,13 +40,15 @@ import { PasswordForm } from '../components/password-form';
   `,
   styles: [`
     .title {
-      display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between;
+      display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between;
       gap: var(--space-3) var(--space-5); margin-bottom: var(--space-5);
     }
     h1 { margin: 0; }
     .account { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-6); margin: 0; }
+    /* Label en waarde op 1 regel: Rol Superadmin */
+    .account div { display: flex; align-items: baseline; gap: var(--space-2); white-space: nowrap; }
     .account dt { font-size: var(--text-sm); font-weight: 600; }
-    .account dd { margin: 0; white-space: nowrap; }
+    .account dd { margin: 0; }
     app-own-badge-panel { display: block; margin-bottom: var(--space-5); }
     .forms { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-5); }
     @media (max-width: 767.98px) {

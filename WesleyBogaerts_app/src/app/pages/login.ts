@@ -10,14 +10,11 @@ import { Logo } from '../brand/logo';
   selector: 'app-login',
   imports: [FormField, FaIconComponent, Logo],
   template: `
-    <!-- Het scherm in 2 vlakken: links het logo met de slogan, rechts het formulier. Samen vullen ze het hele scherm. -->
+    <!-- Het scherm in 2 vlakken: links het logo, rechts het formulier. Samen vullen ze het hele scherm. -->
     <div class="screen">
       <section class="brand">
-        <!-- Logo, naam en slogan als 1 geheel: de slogan staat recht onder de naam -->
-        <div class="big-logo">
-          <app-logo />
-          <p class="slogan">Toegang onder controle</p>
-        </div>
+        <!-- Het logo met naam en slogan, groot -->
+        <div class="big-logo"><app-logo /></div>
       </section>
 
       <section class="login">
@@ -66,8 +63,6 @@ import { Logo } from '../brand/logo';
       padding: var(--space-6); background: var(--color-header); color: var(--color-surface);
     }
     .big-logo { zoom: 2; }
-    /* 40px = breedte van het beeldmerk (32px) + de ruimte ernaast (8px): zo begint de slogan waar de naam begint */
-    .slogan { margin: -4px 0 0 40px; font-size: 0.625rem; letter-spacing: 0.02em; white-space: nowrap; }
     .login {
       display: flex; flex-direction: column; justify-content: center;
       padding: var(--space-6) max(var(--space-6), calc(50% - 200px)); background: var(--color-surface);
