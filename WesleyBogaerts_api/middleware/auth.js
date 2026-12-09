@@ -1,21 +1,33 @@
 // Alle controle van wie je bent (token) en wat je mag (rol) staat in dit bestand.
 // Een route zet deze middleware voor haar eigen code, bv. router.get('/clients', auth, adminOnly, ...).
-// 401 = we weten niet wie je bent (geen of een ongeldig token).
+// 401 = we weten niet wie je bent (geen of een ongeldig token, of je account bestaat niet meer).
 // 403 = we weten wie je bent, maar je rol mag dit niet.
 import jwt from 'jsonwebtoken';
+import db from '../db.js';
 
-// Controleert de handtekening en de vervaldatum van een JWT.
-// Geeft de gebruiker uit het token terug, of null als het token niet geldig is.
-// De gebruiker (id, email, role, companyId) zit in het token zelf: hier is geen query nodig.
+// Controleert de handtekening en de vervaldatum van een JWT en zoekt daarna de gebruiker op in de database.
+// Geeft de gebruiker terug, of null als het token niet geldig is of de gebruiker niet meer bestaat.
+// In het token staat enkel het id. De rol en de company komen altijd uit de database, zoals ze nu zijn:
+// een verwijderde gebruiker komt er dus meteen niet meer in, en wie van rol of company veranderde,
+// krijgt meteen zijn nieuwe rechten. Dat kost 1 korte query per request.
 // jwt.verify gooit een fout bij een ongeldig of verlopen token. Die vangen we hier op,
 // zodat de middleware 401 kan antwoorden en het geen 500 wordt.
 async function findUserByToken(token) {
+  let payload;
   try {
-    const payload = jwt.verify(token, process.env.JWT_SECRET);
-    return payload;
+    payload = jwt.verify(token, process.env.JWT_SECRET);
   } catch (error) {
     return null;
   }
+
+  const [rows] = await db.query(
+    'SELECT id, email, role, company_id AS companyId, avatar FROM users WHERE id = ?',
+    [payload.id]
+  );
+  if (rows.length === 0) {
+    return null;
+  }
+  return rows[0];
 }
 
 // Zoekt het token in de request: eerst in de header, daarna in de cookie.
@@ -36,7 +48,8 @@ function getToken(req) {
 }
 
 // Middleware: laat enkel ingelogde gebruikers door, anders 401.
-// De gebruiker uit het token komt in req.user, zodat de volgende middleware en de route hem kennen.
+// De gebruiker (id, email, role, companyId en avatar, vers uit de database) komt in req.user,
+// zodat de volgende middleware en de route hem kennen.
 export async function auth(req, res, next) {
   const token = getToken(req);
   if (!token) {
@@ -49,6 +62,17 @@ export async function auth(req, res, next) {
   }
 
   req.user = user;   // vanaf nu weet elke route wie er ingelogd is
+  next();
+}
+
+// Middleware voor de map uploads: je kan enkel je eigen profielfoto opvragen. Zet altijd auth ervoor.
+// req.path is het deel van de URL na /uploads, bv. /user-6-1765300000000.jpg.
+// Dat moet exact de bestandsnaam zijn die bij jou in de database staat. Elke andere naam geeft 404,
+// ook als het bestand bestaat: zo verraden we niet welke foto's er zijn.
+export function ownAvatarOnly(req, res, next) {
+  if (!req.user.avatar || req.path !== '/' + req.user.avatar) {
+    return res.status(404).json({ error: 'Foto niet gevonden' });
+  }
   next();
 }
 

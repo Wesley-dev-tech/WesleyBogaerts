@@ -11,7 +11,7 @@ const router = express.Router();
 // De companies staan in routes/companies.js.
 
 // Serverruimtes met zaal en datacenter.
-// Een client krijgt altijd enkel de ruimtes van zijn eigen company (uit het token).
+// Een client krijgt altijd enkel de ruimtes van zijn eigen company (die van req.user).
 // NOC en superadmin kunnen filteren met ?companyId= (een fout getal geeft 400).
 // Security en badgeowner krijgen 403: zij geven niemand toegang tot een ruimte.
 router.get('/server-rooms', auth, allowRoles('superadmin', 'noc', 'client'), async (req, res) => {

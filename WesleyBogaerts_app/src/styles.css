@@ -217,11 +217,6 @@ input[type='date'].form-control::-webkit-calendar-picker-indicator {
   height: 100%;
 }
 
-/* De titel van een formulier loopt over de volle breedte */
-.stack > .panel-title {
-  grid-column: 1 / -1;
-}
-
 /* Meldingen maken een kader nooit groter: ze liggen over de ruimte die er al is.
    Een fout bij een veld staat in de ruimte onder dat veld (de rij-afstand is daarvoor groot genoeg),
    een melding over het hele formulier staat onderaan in de binnenmarge van het kader. */
@@ -407,73 +402,10 @@ input[type='date'].form-control::-webkit-calendar-picker-indicator {
 }
 
 
-/* Titel van een kader: icoon en woord, een lijn eronder */
-/* Titel van een kader: groot en rustig links, het icoon rechtsboven in lichtblauw */
-.panel-title {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3);
-  margin: 0 0 var(--space-3);
-  /* Een dunne lijn onder de titel scheidt de titel van de inhoud van het kader */
-  padding-bottom: var(--space-2);
-  border-bottom: 1px solid var(--color-line);
-  font-size: var(--text-panel-title);
-  font-weight: 500;
-  line-height: 1.2;
-  white-space: nowrap;
-}
-
-.panel-title .line-icon {
-  order: 2;
-  width: var(--panel-icon);
-  height: var(--panel-icon);
-  color: var(--color-line);
-}
-
-/* Gegevens in een kader, zoals de contactgegevens op een kaart van Datacenter United. Voor de structuur staan
-   de labels (vet, met een dubbelpunt) in 1 kolom en beginnen alle waarden op dezelfde verticale lijn.
-   De kolom van de labels is zo breed als het langste label; elke regel neemt die 2 kolommen over (subgrid). */
-.info-rows {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  grid-template-columns: max-content minmax(0, 1fr);
-  gap: var(--space-2);
-}
-
-.info-rows > li {
-  display: grid;
-  grid-template-columns: subgrid;
-  grid-column: 1 / -1;
-  align-items: center;
-  white-space: nowrap;
-}
-
-.info-rows .label {
-  font-weight: 700;
-  /* Vaste ruimte tussen het langste label en de waarden */
-  padding-right: var(--space-4);
-}
-
-.info-rows .label::after {
-  content: ':';
-}
-
-.info-rows .value {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  min-width: 0;
-}
-
-
 /* ===========================================================================================
    Zakelijk beheerpaneel: 1 opbouw voor elke pagina van de app.
      .page          de pagina: de delen onder elkaar met overal dezelfde ruimte ertussen
      .page-head     1 regel bovenaan: de titel van de pagina
-     .panel.toolbar 1 regel: de aantallen links, het filter en de knoppen rechts
      .panel.table-panel met .data-table en .pager: de gegevens in een strakke tabel
    De pagina en de kaders zijn licht; een kader herken je aan zijn dunne lichtblauwe rand, zonder schaduw.
    =========================================================================================== */
@@ -548,63 +480,6 @@ input[type='date'].form-control::-webkit-calendar-picker-indicator {
 .page-head h1 .line-icon {
   width: 1.75rem;
   height: 1.75rem;
-}
-
-/* De werkbalk: aantallen links, daarna het filter, de knoppen helemaal rechts. Alles op 1 regel. */
-.panel.toolbar {
-  display: flex;
-  align-items: end;
-  gap: var(--space-5);
-  padding: var(--space-3) var(--space-4);
-  overflow: visible;
-}
-
-.toolbar .figures {
-  display: flex;
-  align-items: center;
-  gap: var(--space-5);
-  align-self: center;
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  white-space: nowrap;
-}
-
-.toolbar .figures li {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-}
-
-.toolbar .figures .label {
-  font-weight: 600;
-}
-
-.toolbar .filters {
-  display: flex;
-  align-items: end;
-  gap: var(--space-3);
-  margin-left: auto;
-}
-
-.toolbar .filters .field {
-  width: 12rem;
-}
-
-.toolbar .filters .form-select,
-.toolbar .filters .form-control {
-  width: 100%;
-}
-
-.toolbar .actions {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-}
-
-/* Staat er geen filter, dan schuiven de knoppen zelf naar rechts */
-.toolbar .figures + .actions {
-  margin-left: auto;
 }
 
 /* De tegels met de aantallen boven een lijst: even brede tegels naast elkaar. In elke tegel staan het icoon,
@@ -1028,10 +903,6 @@ input[type='date'].form-control::-webkit-calendar-picker-indicator {
     overflow: visible;
   }
 
-  .panel.toolbar {
-    flex-wrap: wrap;
-  }
-
   .data-table thead {
     display: none;
   }
@@ -1171,34 +1042,6 @@ input[type='date'].form-control::-webkit-calendar-picker-indicator {
 
   .filter-row .btn {
     align-self: center;
-  }
-
-  .panel.toolbar {
-    flex-direction: column;
-    align-items: stretch;
-    gap: var(--space-3);
-  }
-
-  .toolbar .figures {
-    flex-wrap: wrap;
-    gap: var(--space-2) var(--space-4);
-  }
-
-  .toolbar .filters {
-    flex-direction: column;
-    align-items: stretch;
-    margin-left: 0;
-  }
-
-  .toolbar .filters .field {
-    width: 100%;
-  }
-
-  .toolbar .actions,
-  .toolbar .figures + .actions {
-    flex-wrap: wrap;
-    justify-content: center;
-    margin-left: 0;
   }
 }
 

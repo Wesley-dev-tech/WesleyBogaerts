@@ -10,6 +10,7 @@ import { Resend } from 'resend';
 import db from '../db.js';
 import { auth, adminOnly, allowRoles } from '../middleware/auth.js';
 import { checkEmail, checkPassword, checkPersonalData, checkCompanyId, checkBadge, badgeStatus, isId } from '../rules.js';
+import { deleteAvatarFile } from '../avatars.js';
 
 const router = express.Router();
 
@@ -27,7 +28,7 @@ const badgeownerColumns = `
   b.valid_from AS validFrom, b.valid_until AS validUntil, b.blocked`;
 
 // Een client ziet enkel de badgeowners van zijn eigen company.
-// De company komt uit het token, nooit uit de request.
+// De company is die van de ingelogde gebruiker (req.user, door auth uit de database gehaald), nooit uit de request.
 // Het extra stukje SQL is vaste tekst; de waarde gaat altijd via een ? mee (geen SQL-injectie).
 function reachFilter(user) {
   if (user.role === 'client') {
@@ -153,7 +154,7 @@ router.post('/badgeowners', auth, allowRoles('superadmin', 'noc', 'client'), asy
   // dan maken we er hier tekst van, nog voor de controle. Zo werken beide.
   const badgeNumber = typeof bodyBadgeNumber === 'number' ? String(bodyBadgeNumber) : bodyBadgeNumber;
 
-  // Een client maakt altijd badgeowners aan voor zijn eigen company (uit het token, niet uit de body)
+  // Een client maakt altijd badgeowners aan voor zijn eigen company (die van req.user, niet uit de body)
   const companyId = req.user.role === 'client' ? req.user.companyId : bodyCompanyId;
 
   // De regels uit rules.js, 1 voor 1: ?? gaat naar de volgende zolang het antwoord null is.
@@ -192,7 +193,7 @@ router.post('/badgeowners', auth, allowRoles('superadmin', 'noc', 'client'), asy
     const [userResult] = await connection.query(
       `INSERT INTO users (email, password_hash, role, first_name, last_name, phone, company_id)
        VALUES (?, ?, 'badgeowner', ?, ?, ?, ?)`,
-      [email.trim(), passwordHash, firstName.trim(), lastName.trim(), phone ? phone.trim() : null, companyId]
+      [email.trim(), passwordHash, firstName.trim(), lastName.trim(), phone.trim(), companyId]
     );
     const [badgeResult] = await connection.query(
       'INSERT INTO badges (user_id, badge_number, type, valid_from, valid_until) VALUES (?, ?, ?, ?, ?)',
@@ -281,7 +282,7 @@ router.put('/badgeowners/:id', auth, adminOnly, async (req, res) => {
     await connection.beginTransaction();
     await connection.query(
       'UPDATE users SET email = ?, first_name = ?, last_name = ?, phone = ? WHERE id = ?',
-      [email.trim(), firstName.trim(), lastName.trim(), phone ? phone.trim() : null, existing.id]
+      [email.trim(), firstName.trim(), lastName.trim(), phone.trim(), existing.id]
     );
     await connection.query(
       'UPDATE badges SET badge_number = ?, type = ?, valid_from = ?, valid_until = ?, blocked = ? WHERE id = ?',
@@ -305,16 +306,20 @@ router.put('/badgeowners/:id', auth, adminOnly, async (req, res) => {
 
 // Badgeowner verwijderen: zijn badge en toegang verdwijnen mee (ON DELETE CASCADE).
 // Enkel superadmin en noc. AND role = 'badgeowner': via deze route verwijder je nooit een client of beheerder.
-// affectedRows zegt hoeveel rijen er verwijderd zijn: 0 betekent dat er geen badgeowner met dit id is (404).
+// Eerst een SELECT: die geeft de 404 en de naam van zijn profielfoto. Na de DELETE wissen we die foto van de schijf,
+// anders blijft het bestand voor altijd in de map uploads staan.
 router.delete('/badgeowners/:id', auth, adminOnly, async (req, res) => {
   if (!isId(req.params.id)) {
     return res.status(404).json({ error: 'Badgeowner niet gevonden' });
   }
 
-  const [result] = await db.query("DELETE FROM users WHERE id = ? AND role = 'badgeowner'", [req.params.id]);
-  if (result.affectedRows === 0) {
+  const [rows] = await db.query("SELECT avatar FROM users WHERE id = ? AND role = 'badgeowner'", [req.params.id]);
+  if (rows.length === 0) {
     return res.status(404).json({ error: 'Badgeowner niet gevonden' });
   }
+
+  await db.query("DELETE FROM users WHERE id = ? AND role = 'badgeowner'", [req.params.id]);
+  deleteAvatarFile(rows[0].avatar);
   res.status(204).end();
 });
 

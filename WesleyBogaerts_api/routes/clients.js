@@ -6,6 +6,7 @@ import bcrypt from 'bcrypt';
 import db from '../db.js';
 import { auth, adminOnly } from '../middleware/auth.js';
 import { checkEmail, checkPassword, checkPersonalData, checkCompanyId, isId } from '../rules.js';
+import { deleteAvatarFile } from '../avatars.js';
 
 const router = express.Router();
 
@@ -75,7 +76,7 @@ router.post('/clients', auth, adminOnly, async (req, res) => {
     [result] = await db.query(
       `INSERT INTO users (email, password_hash, role, first_name, last_name, phone, company_id)
        VALUES (?, ?, 'client', ?, ?, ?, ?)`,
-      [email.trim(), passwordHash, firstName.trim(), lastName.trim(), phone ? phone.trim() : null, companyId]
+      [email.trim(), passwordHash, firstName.trim(), lastName.trim(), phone.trim(), companyId]
     );
   } catch (error) {
     if (error.code === 'ER_DUP_ENTRY') {
@@ -111,7 +112,7 @@ router.put('/clients/:id', auth, adminOnly, async (req, res) => {
     [result] = await db.query(
       `UPDATE users SET email = ?, first_name = ?, last_name = ?, phone = ?, company_id = ?
        WHERE id = ? AND role = 'client'`,
-      [email.trim(), firstName.trim(), lastName.trim(), phone ? phone.trim() : null, companyId, req.params.id]
+      [email.trim(), firstName.trim(), lastName.trim(), phone.trim(), companyId, req.params.id]
     );
   } catch (error) {
     if (error.code === 'ER_DUP_ENTRY') {
@@ -129,15 +130,19 @@ router.put('/clients/:id', auth, adminOnly, async (req, res) => {
 
 // Client verwijderen. 204 = gelukt, zonder inhoud.
 // 404 als er geen client met dit id is, ook als het id van een badgeowner is.
+// Eerst een SELECT: die geeft de 404 en de naam van zijn profielfoto. Na de DELETE wissen we die foto van de schijf.
 router.delete('/clients/:id', auth, adminOnly, async (req, res) => {
   if (!isId(req.params.id)) {
     return res.status(404).json({ error: 'Client niet gevonden' });
   }
 
-  const [result] = await db.query("DELETE FROM users WHERE id = ? AND role = 'client'", [req.params.id]);
-  if (result.affectedRows === 0) {
+  const [rows] = await db.query("SELECT avatar FROM users WHERE id = ? AND role = 'client'", [req.params.id]);
+  if (rows.length === 0) {
     return res.status(404).json({ error: 'Client niet gevonden' });
   }
+
+  await db.query("DELETE FROM users WHERE id = ? AND role = 'client'", [req.params.id]);
+  deleteAvatarFile(rows[0].avatar);
   res.status(204).end();
 });
 

@@ -13,7 +13,7 @@ import companyRoutes from './routes/companies.js';
 import infrastructureRoutes from './routes/infrastructure.js';
 import scannerRoutes from './routes/scanner.js';
 import contactRoutes from './routes/contact.js';
-import { auth } from './middleware/auth.js';
+import { auth, ownAvatarOnly } from './middleware/auth.js';
 
 const app = express();
 // Deze 3 lopen voor elke request, nog voor een route aan de beurt komt
@@ -21,7 +21,8 @@ app.use(express.json());              // body van requests als JSON inlezen
 app.use(cookieParser());              // cookies inlezen in req.cookies
 app.use(express.static('public'));    // docs.html en openapi.yaml serveren
 // De profielfoto's uit de map uploads. auth staat ervoor: enkel wie ingelogd is, kan een foto opvragen.
-app.use('/uploads', auth, express.static('uploads'));
+// ownAvatarOnly laat daarna enkel je eigen foto door (zie middleware/auth.js).
+app.use('/uploads', auth, ownAvatarOnly, express.static('uploads'));
 
 // De routes, per onderwerp in een eigen bestand.
 // Elke route schrijft haar volledige pad (bv. /clients/:id), daarom staat hier geen prefix.

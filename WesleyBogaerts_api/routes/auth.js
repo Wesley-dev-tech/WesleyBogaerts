@@ -1,15 +1,15 @@
 // Routes voor inloggen, uitloggen en het eigen profiel:
-// POST /login, POST /login-cookie, POST /logout, GET /me, PUT /me en PUT /me/password.
+// POST /login, POST /login-cookie, POST /logout, GET /me, PUT /me, PUT /me/password en POST /me/avatar.
 // Inloggen en uitloggen zijn publiek. De routes onder /me vragen een login (auth) en zijn er voor elke rol.
 // Het token nakijken gebeurt in middleware/auth.js, hier wordt het enkel gemaakt.
+// De bestanden van de profielfoto's (de map, de types, de controle van de inhoud) staan in avatars.js.
 import express from 'express';
 import bcrypt from 'bcrypt';
 import jwt from 'jsonwebtoken';
 import multer from 'multer';
-import fs from 'fs';
-import path from 'path';
 import db from '../db.js';
 import { auth } from '../middleware/auth.js';
+import { UPLOAD_DIR, AVATAR_TYPES, hasImageContent, deleteAvatarFile } from '../avatars.js';
 import { checkPassword, checkPersonalData, badgeStatus } from '../rules.js';
 
 const router = express.Router();
@@ -44,11 +44,12 @@ async function checkLogin(email, password) {
 const COOKIE_MAX_AGE = 30 * 24 * 60 * 60 * 1000;
 
 // Maakt een JWT voor een gebruiker. Er wordt niets in de database bewaard.
-// De rol en de company zitten in het token, zodat elke route weet wat de gebruiker mag.
+// In het token staat enkel het id: het zegt wie je bent. Wat je mag (rol en company) zoekt
+// middleware/auth.js bij elke request op in de database, zodat het altijd klopt met nu.
 // expiresIn: '1h' voor een token in het JSON-antwoord (REST Client, Swagger UI), '30d' voor de cookie van de app.
 // De handtekening met JWT_SECRET zorgt dat niemand de inhoud kan aanpassen.
 async function createToken(user, expiresIn) {
-  const payload = { id: user.id, email: user.email, role: user.role, companyId: user.company_id };
+  const payload = { id: user.id };
   const token = jwt.sign(payload, process.env.JWT_SECRET, { expiresIn: expiresIn });
   return token;
 }
@@ -165,30 +166,23 @@ router.post('/logout', (req, res) => {
   res.status(204).end();
 });
 
-// Wie ben ik? De gegevens komen uit de database, zodat ze altijd actueel zijn
-// (in het token staat wat er bij het inloggen gold). Elke rol mag dit, enkel voor zichzelf.
-// 404 als de gebruiker uit het token intussen verwijderd is.
-// Logde de gebruiker in met de cookie (de app), dan krijgt hij hier een nieuwe cookie van 30 dagen,
-// met zijn rol en company van nu.
+// Wie ben ik? De gegevens komen uit de database, zodat ze altijd actueel zijn.
+// Elke rol mag dit, enkel voor zichzelf. Een verwijderde gebruiker houdt auth al tegen met 401;
+// de 404 hieronder is er enkel voor wie net tussen auth en deze query verwijderd wordt.
+// Logde de gebruiker in met de cookie (de app), dan krijgt hij hier een nieuwe cookie van 30 dagen.
 router.get('/me', auth, async (req, res) => {
   const user = await findMe(req.user.id);
   if (!user) {
     return res.status(404).json({ error: 'Gebruiker niet gevonden' });
   }
   if (typeof req.cookies.token === 'string') {
-    await setLoginCookie(res, { id: user.id, email: user.email, role: user.role, company_id: user.companyId });
+    await setLoginCookie(res, user);
   }
   res.json(user);
 });
 
 // Profielfoto's. multer leest het formulier (multipart/form-data) en bewaart het bestand in de map uploads.
-// Die map staat in .gitignore: geuploade bestanden komen nooit in git.
-const UPLOAD_DIR = 'uploads';
-fs.mkdirSync(UPLOAD_DIR, { recursive: true });
-
-// De types die we aanvaarden, met de extensie die het bestand krijgt
-const AVATAR_TYPES = { 'image/jpeg': '.jpg', 'image/png': '.png', 'image/webp': '.webp' };
-
+// De map (UPLOAD_DIR) en de types die we aanvaarden (AVATAR_TYPES) komen uit avatars.js.
 const storage = multer.diskStorage({
   destination: (req, file, cb) => {
     cb(null, UPLOAD_DIR);
@@ -202,7 +196,8 @@ const storage = multer.diskStorage({
 const upload = multer({
   storage: storage,
   limits: { fileSize: 2 * 1024 * 1024 },   // hoogstens 2 MB, anders geeft multer een fout (400, zie server.js)
-  // Een ander type dan jpg, png of webp slaan we over: req.file is dan leeg
+  // Een ander type dan jpg, png of webp slaan we over: req.file is dan leeg.
+  // Dit is wat de browser meldt. De inhoud zelf kijkt de route hieronder na, zodra het bestand bewaard is.
   fileFilter: (req, file, cb) => {
     cb(null, file.mimetype in AVATAR_TYPES);
   },
@@ -216,17 +211,18 @@ router.post('/me/avatar', auth, upload.single('avatar'), async (req, res) => {
     return res.status(400).json({ error: 'Kies een foto (jpg, png of webp, maximaal 2 MB)' });
   }
 
-  const [rows] = await db.query('SELECT avatar FROM users WHERE id = ?', [req.user.id]);
-  if (rows.length === 0) {
-    return res.status(404).json({ error: 'Gebruiker niet gevonden' });
+  // Zegt de browser "jpg" maar is de inhoud iets anders (bv. een hernoemd script), dan gooien we het bestand
+  // meteen weer weg en antwoorden we met dezelfde 400.
+  if (!(await hasImageContent(req.file.filename, req.file.mimetype))) {
+    deleteAvatarFile(req.file.filename);
+    return res.status(400).json({ error: 'Kies een foto (jpg, png of webp, maximaal 2 MB)' });
   }
 
+  // De vorige foto staat al in req.user: auth haalde de gebruiker net op uit de database
   await db.query('UPDATE users SET avatar = ? WHERE id = ?', [req.file.filename, req.user.id]);
 
-  // De vorige foto van deze gebruiker mag weg van de schijf. Lukt dat niet, dan is dat geen fout voor de gebruiker.
-  if (rows[0].avatar) {
-    fs.unlink(path.join(UPLOAD_DIR, rows[0].avatar), () => {});
-  }
+  // De vorige foto van deze gebruiker mag weg van de schijf
+  deleteAvatarFile(req.user.avatar);
 
   const user = await findMe(req.user.id);
   res.json(user);
@@ -245,7 +241,7 @@ router.put('/me', auth, async (req, res) => {
   // Het id komt altijd uit het token, nooit uit de body
   await db.query(
     'UPDATE users SET first_name = ?, last_name = ?, phone = ? WHERE id = ?',
-    [firstName.trim(), lastName.trim(), phone ? phone.trim() : null, req.user.id]
+    [firstName.trim(), lastName.trim(), phone.trim(), req.user.id]
   );
 
   const user = await findMe(req.user.id);

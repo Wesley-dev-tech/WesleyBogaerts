@@ -8,5 +8,5 @@ node_modules/
 dist/
 .angular/
 
-# Geuploade bestanden (de app heeft geen uploads, maar de map komt nooit in git)
+# Geuploade bestanden: de profielfoto's uit POST /me/avatar komen nooit in git
 uploads/

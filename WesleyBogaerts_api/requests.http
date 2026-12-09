@@ -296,7 +296,7 @@ PUT {{base}}/clients/{{newClient.response.body.$.id}}
 Authorization: Bearer {{tokenSuperadmin}}
 Content-Type: application/json
 
-{ "email": "nieuwe.client@lindehof.test", "firstName": "Lotte", "lastName": "Hermans-Peeters", "phone": null, "companyId": 3 }
+{ "email": "nieuwe.client@lindehof.test", "firstName": "Lotte", "lastName": "Hermans-Peeters", "phone": "011 50 60 71", "companyId": 3 }
 
 ### Client aanpassen als client (verwacht: 403)
 PUT {{base}}/clients/4
@@ -1138,17 +1138,25 @@ Authorization: Bearer {{scannerToken}}
 
 
 #####################################################################
-# Contactformulier (publiek, zonder token): het bericht gaat als e-mail naar MAIL_TO
+# Contactformulier (elke rol, ingelogd): het bericht gaat als e-mail naar MAIL_TO
 #####################################################################
 
-### Contactformulier (verwacht: 200, Bericht verstuurd, en een mail naar MAIL_TO)
+### Contactformulier zonder token (verwacht: 401, Je bent niet ingelogd)
 POST {{base}}/contact
 Content-Type: application/json
 
 { "fullName": "An Peeters", "email": "an@example.com", "message": "Hallo, werkt dit?" }
 
+### Contactformulier als badgeowner (verwacht: 200, Bericht verstuurd, en een mail naar MAIL_TO)
+POST {{base}}/contact
+Authorization: Bearer {{tokenBadgeowner}}
+Content-Type: application/json
+
+{ "fullName": "Jan Smets", "email": "jan.smets@veldkamp.test", "message": "Hallo, werkt dit?" }
+
 ### Contactformulier met een lege naam (verwacht: 400, Vul een naam in)
 POST {{base}}/contact
+Authorization: Bearer {{tokenBadgeowner}}
 Content-Type: application/json
 
 { "fullName": "", "email": "an@example.com", "message": "Hallo, werkt dit?" }
@@ -1211,8 +1219,10 @@ GET {{base}}/me
 Authorization: Bearer {{tokenClient}}
 
 ### Profielfoto uploaden (verwacht: 200 en de gebruiker met het veld avatar). Zet een kleine foto.png naast dit bestand.
-POST {{baseUrl}}/me/avatar
-Authorization: Bearer {{token}}
+# Is foto.png geen echte png (bv. een hernoemd tekstbestand), dan verwacht: 400, Kies een foto.
+# @name uploadAvatar
+POST {{base}}/me/avatar
+Authorization: Bearer {{tokenClient}}
 Content-Type: multipart/form-data; boundary=grens
 
 --grens
@@ -1221,3 +1231,11 @@ Content-Type: image/png
 
 < ./foto.png
 --grens--
+
+### De eigen profielfoto opvragen (verwacht: 200 en de foto)
+GET {{base}}/uploads/{{uploadAvatar.response.body.$.avatar}}
+Authorization: Bearer {{tokenClient}}
+
+### De foto van iemand anders opvragen (verwacht: 404, Foto niet gevonden)
+GET {{base}}/uploads/{{uploadAvatar.response.body.$.avatar}}
+Authorization: Bearer {{tokenNoc}}

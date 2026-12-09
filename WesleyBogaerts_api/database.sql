@@ -62,7 +62,7 @@ CREATE TABLE users (
   role ENUM('superadmin', 'noc', 'security', 'client', 'badgeowner') NOT NULL,
   first_name VARCHAR(100) NOT NULL,
   last_name VARCHAR(100) NOT NULL,
-  phone VARCHAR(30) NULL,
+  phone VARCHAR(30) NOT NULL,        -- verplicht, net als in rules.js (checkPersonalData)
   avatar VARCHAR(255) NULL,          -- bestandsnaam van de profielfoto in de map uploads, NULL = geen foto
   company_id INT NULL,
   created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,

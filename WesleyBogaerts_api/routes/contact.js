@@ -1,8 +1,10 @@
 // Route voor het contactformulier: POST /contact stuurt het bericht als e-mail naar het vaste adres (MAIL_TO).
-// Publiek, dus zonder auth: ook iemand die niet ingelogd is, moet ons kunnen bereiken.
+// Enkel voor wie ingelogd is (auth), voor elke rol: de contactpagina staat in de app ook achter de login.
+// Zonder auth kon iedereen via de API het vaste adres volspammen en het tegoed bij Resend opgebruiken.
 // De regels voor de invoer staan in rules.js (checkContact).
 import express from 'express';
 import { Resend } from 'resend';
+import { auth } from '../middleware/auth.js';
 import { checkContact } from '../rules.js';
 
 const router = express.Router();
@@ -12,10 +14,10 @@ const router = express.Router();
 const resend = new Resend(process.env.RESEND_API_KEY);
 
 // Contactformulier: het bericht gaat naar het vaste adres uit .env (MAIL_TO).
-// Volgorde: invoer nakijken (400), de mail versturen, lukt dat niet dan 502.
+// Volgorde: login nakijken (401), invoer nakijken (400), de mail versturen, lukt dat niet dan 502.
 // Anders dan bij de melding van een nieuwe badge is de mail hier het hele doel:
 // lukt ze niet, dan moet de afzender dat weten.
-router.post('/contact', async (req, res) => {
+router.post('/contact', auth, async (req, res) => {
   const { fullName, email, message } = req.body ?? {};
 
   const inputError = checkContact(fullName, email, message);

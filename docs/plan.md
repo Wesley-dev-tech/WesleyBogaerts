@@ -122,7 +122,7 @@ All errors are JSON `{ "error": "..." }`. Logged in means: a valid JWT in the ht
 | --- | --- | --- | --- | --- | --- |
 | GET | `/badgeowners` | superadmin, noc, security, client (own company only) | none | 200 list with badge and status | 401, 403 |
 | GET | `/badgeowners/:id` | superadmin, noc, security, client (own company only) | none | 200 badgeowner with badge, status and rooms | 401, 403, 404 |
-| POST | `/badgeowners` | superadmin, noc, client | `email`, `password`, `firstName`, `lastName`, `phone`, `companyId` (ignored for a client: taken from the token), `badgeNumber`, `type`, `validFrom`, `validUntil`, `serverRoomIds` | 201 badgeowner | 400, 401, 403, 409 |
+| POST | `/badgeowners` | superadmin, noc, client | `email`, `password`, `firstName`, `lastName`, `phone`, `companyId` (ignored for a client: the API takes the company of the logged-in user), `badgeNumber`, `type`, `validFrom`, `validUntil`, `serverRoomIds` | 201 badgeowner | 400, 401, 403, 409 |
 | PUT | `/badgeowners/:id` | superadmin, noc | `email`, `firstName`, `lastName`, `phone`, `badgeNumber`, `type`, `validFrom`, `validUntil`, `blocked` | 200 badgeowner | 400, 401, 403, 404, 409 |
 | DELETE | `/badgeowners/:id` | superadmin, noc | none | 204 | 401, 403, 404 |
 | POST | `/badgeowners/:id/rooms` | superadmin, noc | `serverRoomId` | 201 list of rooms | 400, 401, 403, 404, 409 |
@@ -303,7 +303,7 @@ During the design step there was one temporary route `/paletten` to pick the col
 | Wrong e-mail or password (same message for both) | API `/login`, `/login-cookie` | 401 |
 | Role may not use this endpoint | API `adminOnly`, `allowRoles` | 403 |
 | A client or security user asks for a badgeowner outside their reach (client: other company) | API query with `AND company_id = ?` | 404 (not 403) |
-| A client always creates badgeowners for their own company (company from the token, never from the body) | API | not possible to break |
+| A client always creates badgeowners for their own company (company of the logged-in user, never from the body) | API | not possible to break |
 | Required fields, valid e-mail, password at least 8 characters | API `rules.js`, app Signal Forms | 400 |
 | Badge number is 1 to 20 letters and digits | API `rules.js`, app | 400 |
 | Type is `permanent` or `temporary` | API `rules.js`, app | 400 |

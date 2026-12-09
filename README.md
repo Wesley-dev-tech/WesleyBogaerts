@@ -80,7 +80,7 @@ Elke fout is JSON in de vorm `{ "error": "..." }`. Ingelogd betekent: een geldig
 | PUT | `/me` | ingelogd | `firstName`, `lastName`, `phone` | 200, 400, 401 |
 | PUT | `/me/password` | ingelogd | `currentPassword`, `newPassword` | 204, 400, 401 |
 | POST | `/me/avatar` | ingelogd | `multipart/form-data` met het veld `avatar` (jpg, png of webp, max 2 MB) | 200, 400, 401 |
-| GET | `/uploads/:bestand` | ingelogd | geen (de profielfoto zelf) | 200, 401, 404 |
+| GET | `/uploads/:bestand` | ingelogd, enkel je eigen foto | geen (de profielfoto zelf) | 200, 401, 404 |
 | GET | `/clients` | superadmin, noc | geen | 200, 401, 403 |
 | POST | `/clients` | superadmin, noc | `email`, `password`, `firstName`, `lastName`, `phone`, `companyId` | 201, 400, 401, 403, 409 |
 | PUT | `/clients/:id` | superadmin, noc | `email`, `firstName`, `lastName`, `phone`, `companyId` | 200, 400, 401, 403, 404, 409 |
@@ -104,13 +104,15 @@ Elke fout is JSON in de vorm `{ "error": "..." }`. Ingelogd betekent: een geldig
 | POST | `/halls/:id/server-rooms` | superadmin | `name`, `companyId` | 201, 400, 401, 403, 404, 409 |
 | DELETE | `/server-rooms/:id` | superadmin | geen (de toegangen tot die ruimte gaan mee weg) | 204, 401, 403, 404 |
 | GET | `/scanner/check?badge=&room=` | scanner-token of superadmin | geen | 200, 400, 401, 404 |
-| POST | `/contact` | iedereen | `fullName`, `email`, `message` | 200, 400, 502 |
+| POST | `/contact` | ingelogd | `fullName`, `email`, `message` | 200, 400, 401, 502 |
 
 Goed om te weten:
 
 - Een badgeowner van een andere company geeft 404 en geen 403: zo verraadt de API niet dat hij bestaat.
 - Dubbels (hetzelfde e-mailadres, badgenummer, dezelfde naam of toegang) houdt de database tegen met `UNIQUE`; de API vangt dat op en antwoordt 409.
 - Een company met gebruikers of serverruimtes kan je niet verwijderen (409).
+- In het token staat enkel het id van de gebruiker. Bij elke request zoekt de API hem op in de database: zijn rol en company zijn dus altijd die van nu, en een verwijderde gebruiker krijgt meteen 401.
+- Een profielfoto wordt ook op haar inhoud gecontroleerd (de eerste bytes van het bestand), je kan enkel je eigen foto opvragen, en de foto verdwijnt van de schijf als de gebruiker verwijderd wordt.
 
 ## 4. AI-logboek
 
