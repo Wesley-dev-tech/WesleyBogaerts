@@ -4,7 +4,8 @@ import { auth, adminOnly, allowRoles } from '../middleware/auth.js';
 
 const router = express.Router();
 
-// Companies, datacenters, zalen en serverruimtes staan in database.sql. De API leest ze enkel.
+// Companies en serverruimtes opzoeken (enkel lezen).
+// Datacenters, zalen en serverruimtes toevoegen en verwijderen doet de superadmin via routes/infrastructure.js.
 
 // Alle companies (om een client of badgeowner aan een company te koppelen)
 router.get('/companies', auth, adminOnly, async (req, res) => {
