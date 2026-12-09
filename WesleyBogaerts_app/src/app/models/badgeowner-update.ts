@@ -6,7 +6,7 @@ export interface BadgeownerUpdate {
   firstName: string;
   lastName: string;
   phone: string;
-  badgeNumber: number;
+  badgeNumber: string;
   type: BadgeType;
   validFrom: string;
   validUntil: string | null;

@@ -1,43 +1,36 @@
-import { PathKind, SchemaPath, SchemaPathRules, email, maxLength, pattern, required } from '@angular/forms/signals';
+import { PathKind, SchemaPath, SchemaPathRules, email, maxLength, required } from '@angular/forms/signals';
 import { BadgeType } from '../models/own-badge';
 
-// Gedeelde regels voor de formulieren van een badgeowner, dezelfde als in rules.js van de API.
-// Gewone functies (zoals badge-format.ts): het nieuwe formulier en de 2 wijzigformulieren gebruiken ze allemaal.
+// Gedeelde regels voor de formulieren van een badgeowner en van een client.
+// Gewone functies (zoals badge-format.ts): het nieuwe formulier en het formulier van het venster Bekijken gebruiken ze allebei.
 
 // Een tekstveld in een formulier
 type TextField = SchemaPath<string, SchemaPathRules.Supported, PathKind.Child>;
 
-// Het grootste badgenummer dat de database kan bewaren (INT UNSIGNED), dezelfde grens als in de API
-export const MAX_BADGE_NUMBER = 4294967295;
-
-// Voornaam, achternaam, e-mail en telefoon (checkEmail en checkPersonalData).
-// Enkel spaties telt niet als ingevuld: daarvoor zorgt het patroon /\S/ (minstens 1 teken dat geen spatie is).
+// Voornaam, achternaam, e-mail en telefoon (checkEmail en checkPersonalData in de API)
 export function personRules(field: { firstName: TextField; lastName: TextField; email: TextField; phone: TextField }) {
   required(field.firstName, { message: 'Vul een voornaam in' });
-  pattern(field.firstName, /\S/, { message: 'Vul een voornaam in' });
   maxLength(field.firstName, 100, { message: 'Maximaal 100 tekens' });
   required(field.lastName, { message: 'Vul een achternaam in' });
-  pattern(field.lastName, /\S/, { message: 'Vul een achternaam in' });
   maxLength(field.lastName, 100, { message: 'Maximaal 100 tekens' });
   required(field.email, { message: 'Vul een e-mailadres in' });
-  pattern(field.email, /\S/, { message: 'Vul een e-mailadres in' });
   email(field.email, { message: 'Dit is geen geldig e-mailadres' });
   maxLength(field.email, 255, { message: 'Maximaal 255 tekens' });
+  required(field.phone, { message: 'Vul een telefoon in' });
   maxLength(field.phone, 30, { message: 'Maximaal 30 tekens' });
 }
 
-// Badgenummer en startdatum (checkBadge)
+// Badgenummer en startdatum. Een badgenummer is tekst van hoogstens 20 tekens.
 export function badgeRules(field: { badgeNumber: TextField; validFrom: TextField }) {
   required(field.badgeNumber, { message: 'Vul een badgenummer in' });
-  pattern(field.badgeNumber, /^[1-9][0-9]*$/, { message: 'Enkel cijfers, niet beginnen met 0' });
-  maxLength(field.badgeNumber, 10, { message: 'Maximaal 10 cijfers' });
+  maxLength(field.badgeNumber, 20, { message: 'Maximaal 20 tekens' });
   required(field.validFrom, { message: 'Vul de startdatum in' });
 }
 
-// Een badgenummer van 10 cijfers kan nog te groot zijn: dat vergelijken we als getal
+// Een badgenummer bestaat enkel uit letters en cijfers. Een leeg veld krijgt al de fout van required.
 export function badgeNumberError(badgeNumber: string) {
-  if (/^[0-9]+$/.test(badgeNumber) && Number(badgeNumber) > MAX_BADGE_NUMBER) {
-    return 'Het badgenummer mag niet groter zijn dan ' + MAX_BADGE_NUMBER;
+  if (badgeNumber !== '' && !/^[A-Za-z0-9]+$/.test(badgeNumber)) {
+    return 'Enkel letters en cijfers';
   }
   return '';
 }

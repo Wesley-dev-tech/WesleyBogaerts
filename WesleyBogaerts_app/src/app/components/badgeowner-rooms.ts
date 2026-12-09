@@ -7,10 +7,11 @@ import { BadgeownerStore } from '../services/badgeowner-store';
 import { BadgeownerEdit } from '../services/badgeowner-edit';
 import { Lookups } from '../services/lookups';
 
-// Venster Bekijken, deel Serverruimtes: de ruimtes waar de badge toegang toe heeft, als tabel die binnen haar deel
-// schuift. NOC en superadmin kunnen erboven een serverruimte toekennen (keuzelijst met de ruimtes van de company
+// Venster Bekijken, deel Serverruimtes: de ruimtes waar de badge toegang toe heeft, als tabel met een vaste hoogte
+// (de kolomkoppen en 3 rijen) die binnen haar deel schuift, zo is het venster altijd even hoog. NOC en superadmin kunnen erboven een serverruimte toekennen (keuzelijst met de ruimtes van de company
 // waar de badge nog geen toegang toe heeft) en per rij de toegang intrekken. Security en client zien enkel de tabel.
-// Een fout komt in de melding onderaan het venster (zie badgeowner-edit.ts).
+// Een fout komt in de melding onderaan het venster (zie badgeowner-edit.ts). Het venster is al 1 formulier (Opslaan),
+// daarom is Toekennen een gewone knop en geen tweede formulier.
 @Component({
   selector: 'app-badgeowner-rooms',
   imports: [FormField, FaIconComponent],
@@ -18,26 +19,26 @@ import { Lookups } from '../services/lookups';
     @if (store.detail(); as detail) {
       <section class="dialog-section">
         <h3>Serverruimtes ({{ detail.rooms.length }})</h3>
-        @if (canManage()) {
-          <form class="grant" (submit)="grant($event)" novalidate>
+        @if (auth.canManageBadgeowners()) {
+          <div class="grant">
             <select class="form-select" aria-label="Serverruimte" [formField]="roomForm.serverRoomId">
               <option value="">Kies een serverruimte</option>
               @for (room of available(); track room.id) {
                 <option [value]="room.id">{{ room.name }} ({{ room.datacenterName }}, {{ room.hallName }})</option>
               }
             </select>
-            <button type="submit" class="btn btn-primary" [disabled]="roomForm().invalid() || busy() !== null"
+            <button type="button" class="btn btn-primary" (click)="grant()" [disabled]="roomForm().invalid() || busy() !== null"
                     [title]="busy() !== null ? 'Bezig met opslaan' : roomForm().invalid() ? 'Kies eerst een serverruimte' : ''">
               <fa-icon [icon]="faPlus" /> Toekennen
             </button>
-          </form>
+          </div>
         }
         <div class="table-scroll">
           <table class="data-table">
             <thead>
               <tr>
                 <th>Serverruimte</th><th>Zaal</th><th>Datacenter</th>
-                @if (canManage()) { <th></th> }
+                @if (auth.canManageBadgeowners()) { <th class="row-actions"></th> }
               </tr>
             </thead>
             <tbody>
@@ -46,7 +47,7 @@ import { Lookups } from '../services/lookups';
                   <td data-label="Serverruimte">{{ room.name }}</td>
                   <td data-label="Zaal">{{ room.hallName }}</td>
                   <td data-label="Datacenter">{{ room.datacenterName }}</td>
-                  @if (canManage()) {
+                  @if (auth.canManageBadgeowners()) {
                     <td class="row-actions">
                       <button type="button" class="btn btn-outline" (click)="revoke(room.id)"
                               [disabled]="busy() !== null" [title]="busy() !== null ? 'Bezig met opslaan' : ''">
@@ -56,7 +57,7 @@ import { Lookups } from '../services/lookups';
                   }
                 </tr>
               } @empty {
-                <tr><td class="empty" [attr.colspan]="canManage() ? 4 : 3">Nog geen serverruimtes</td></tr>
+                <tr><td class="empty" [attr.colspan]="auth.canManageBadgeowners() ? 4 : 3">Nog geen serverruimtes</td></tr>
               }
             </tbody>
           </table>
@@ -68,8 +69,9 @@ import { Lookups } from '../services/lookups';
     /* De keuzelijst en de knop Toekennen op 1 regel boven de tabel */
     .grant { display: flex; align-items: center; gap: var(--space-3); margin-bottom: var(--space-3); }
     .grant .form-select { width: 24rem; }
-    /* Hoogstens de kop en 6 rijen zichtbaar: daarna schuift de tabel binnen haar deel, de kop blijft staan */
-    .table-scroll { max-height: calc(7 * var(--row-height)); overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--color-line) transparent; }
+    /* De tabel is exact de kolomkoppen en 3 rijen hoog; meer ruimtes schuiven binnen de tabel. De eigen strook voor
+       de schuifbalk komt uit styles.css (.dialog-section .table-scroll). */
+    .dialog-section .table-scroll { height: calc(4 * var(--row-height)); scrollbar-width: thin; scrollbar-color: var(--color-line) transparent; }
     /* Gsm: de keuzelijst over de volle breedte, de knop eronder in het midden */
     @media (max-width: 767.98px) {
       .grant { flex-wrap: wrap; justify-content: center; }
@@ -83,8 +85,7 @@ export class BadgeownerRooms implements OnInit {
   private lookups = inject(Lookups);
   faDoorClosed = faDoorClosed;
   faPlus = faPlus;
-  // Enkel NOC en superadmin mogen serverruimtes toekennen en intrekken
-  canManage = inject(Auth).canManageBadgeowners;
+  auth = inject(Auth);   // enkel NOC en superadmin mogen serverruimtes toekennen en intrekken
 
   // Enkel de ruimtes van de company waar de badge nog geen toegang toe heeft
   available = computed(() => {
@@ -103,7 +104,7 @@ export class BadgeownerRooms implements OnInit {
   // De ruimtes van de company laden voor de keuzelijst (enkel wie mag toekennen)
   async ngOnInit() {
     const detail = this.store.detail();
-    if (detail === null || !this.canManage()) {
+    if (detail === null || !this.auth.canManageBadgeowners()) {
       return;
     }
     try {
@@ -114,8 +115,7 @@ export class BadgeownerRooms implements OnInit {
   }
 
   // De gekozen serverruimte toekennen aan de badge
-  async grant(event: Event) {
-    event.preventDefault();
+  async grant() {
     const detail = this.store.detail();
     if (detail === null || this.roomForm().invalid()) {
       return;

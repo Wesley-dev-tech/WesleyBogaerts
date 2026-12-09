@@ -12,9 +12,9 @@ export class BadgeownerFilter {
   status = signal<BadgeStatus | ''>('');
   company = signal('');
   page = signal(1);
-  // De foutmelding van het laden van de lijst: de pagina zet ze, het kader van de lijst toont ze
+  // De foutmelding van het laden van de lijst: de pagina meldt ze met fail, het kader van de lijst toont ze
   errorMessage = signal('');
-  // Zoveel rijen passen er op het scherm; de pagina rekent dit uit
+  // Zoveel rijen passen er op het scherm; de pagina meet dit en geeft het door met setFitSize
   fitSize = signal(10);
   // Het aantal rijen per pagina dat de gebruiker kiest bij de paginering; 0 betekent automatisch
   chosenSize = signal(0);
@@ -79,6 +79,26 @@ export class BadgeownerFilter {
   setCompany(value: string) {
     this.company.set(value);
     this.page.set(1);
+  }
+
+  // Naar een andere pagina van de lijst gaan
+  goTo(page: number) {
+    this.page.set(page);
+  }
+
+  // Onthouden hoeveel rijen er op het scherm passen
+  setFitSize(rows: number) {
+    this.fitSize.set(rows);
+  }
+
+  // De fout van het laden tonen in het kader van de lijst
+  fail(text: string) {
+    this.errorMessage.set(text);
+  }
+
+  // De fout van het laden weghalen
+  clearError() {
+    this.errorMessage.set('');
   }
 
   // Na het uitloggen begint de volgende gebruiker zonder filters

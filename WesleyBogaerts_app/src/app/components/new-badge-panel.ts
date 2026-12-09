@@ -20,14 +20,14 @@ import { NewBadgeownerDraft } from '../services/new-badgeowner-draft';
       @if (!auth.hasRole('client')) {
         <div class="field wide">
           <label class="form-label" for="companyId">Company</label>
-          <select id="companyId" class="form-select" [formField]="badgeownerForm.companyId" (change)="changeCompany()">
+          <select id="companyId" class="form-select" [formField]="draft.badgeownerForm.companyId" (change)="changeCompany()">
             <option value="">Kies een company</option>
             @for (company of lookups.companies(); track company.id) {
               <option [value]="company.id">{{ company.name }}</option>
             }
           </select>
-          @if (badgeownerForm.companyId().touched() && badgeownerForm.companyId().invalid()) {
-            @for (error of badgeownerForm.companyId().errors(); track error.kind) {
+          @if (draft.badgeownerForm.companyId().touched() && draft.badgeownerForm.companyId().invalid()) {
+            @for (error of draft.badgeownerForm.companyId().errors(); track error.kind) {
               <p class="field-error"><fa-icon [icon]="faCircleExclamation" /> {{ error.message }}</p>
             }
           }
@@ -36,19 +36,19 @@ import { NewBadgeownerDraft } from '../services/new-badgeowner-draft';
 
       <div class="field" [class.end]="!auth.hasRole('client')">
         <label class="form-label" for="badgeNumber">Badgenummer</label>
-        <input id="badgeNumber" class="form-control" inputmode="numeric" autocomplete="off" [formField]="badgeownerForm.badgeNumber" />
-        @if (badgeownerForm.badgeNumber().touched() && badgeownerForm.badgeNumber().invalid()) {
-          @for (error of badgeownerForm.badgeNumber().errors(); track error.kind) {
+        <input id="badgeNumber" class="form-control" autocomplete="off" [formField]="draft.badgeownerForm.badgeNumber" />
+        @if (draft.badgeownerForm.badgeNumber().touched() && draft.badgeownerForm.badgeNumber().invalid()) {
+          @for (error of draft.badgeownerForm.badgeNumber().errors(); track error.kind) {
             <p class="field-error"><fa-icon [icon]="faCircleExclamation" /> {{ error.message }}</p>
           }
-        } @else if (badgeownerForm.badgeNumber().touched() && draft.numberError()) {
+        } @else if (draft.badgeownerForm.badgeNumber().touched() && draft.numberError()) {
           <p class="field-error"><fa-icon [icon]="faCircleExclamation" /> {{ draft.numberError() }}</p>
         }
       </div>
 
       <div class="field">
         <label class="form-label" for="type">Soort</label>
-        <select id="type" class="form-select" [formField]="badgeownerForm.type">
+        <select id="type" class="form-select" [formField]="draft.badgeownerForm.type">
           <option value="permanent">Langdurig</option>
           <option value="temporary">Tijdelijk</option>
         </select>
@@ -56,9 +56,9 @@ import { NewBadgeownerDraft } from '../services/new-badgeowner-draft';
 
       <div class="field">
         <label class="form-label" for="validFrom">Geldig van</label>
-        <app-date-picker><input id="validFrom" class="form-control" type="date" [formField]="badgeownerForm.validFrom" /></app-date-picker>
-        @if (badgeownerForm.validFrom().touched() && badgeownerForm.validFrom().invalid()) {
-          @for (error of badgeownerForm.validFrom().errors(); track error.kind) {
+        <app-date-picker><input id="validFrom" class="form-control" type="date" [formField]="draft.badgeownerForm.validFrom" /></app-date-picker>
+        @if (draft.badgeownerForm.validFrom().touched() && draft.badgeownerForm.validFrom().invalid()) {
+          @for (error of draft.badgeownerForm.validFrom().errors(); track error.kind) {
             <p class="field-error"><fa-icon [icon]="faCircleExclamation" /> {{ error.message }}</p>
           }
         }
@@ -68,8 +68,8 @@ import { NewBadgeownerDraft } from '../services/new-badgeowner-draft';
       <div class="field end">
         <label class="form-label" for="validUntil">Geldig tot</label>
         @if (draft.model().type === 'temporary') {
-          <app-date-picker><input id="validUntil" class="form-control" type="date" [formField]="badgeownerForm.validUntil" /></app-date-picker>
-          @if (badgeownerForm.validUntil().touched() && draft.untilError()) {
+          <app-date-picker><input id="validUntil" class="form-control" type="date" [formField]="draft.badgeownerForm.validUntil" /></app-date-picker>
+          @if (draft.badgeownerForm.validUntil().touched() && draft.untilError()) {
             <p class="field-error"><fa-icon [icon]="faCircleExclamation" /> {{ draft.untilError() }}</p>
           }
         } @else {
@@ -80,26 +80,22 @@ import { NewBadgeownerDraft } from '../services/new-badgeowner-draft';
     </section>
   `,
   styles: [`
-    /* De velden naast elkaar. Onder elk veld is er een vaste ruimte voor de fout: het venster wordt nooit groter. */
-    .fields { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 var(--space-4); }
-    .field { position: relative; padding-bottom: var(--space-5); }
+    /* De kolommen van de velden. De vaste ruimte voor een veldfout komt uit styles.css (.dialog .fields);
+       ook onder de laatste rij houden we die ruimte vrij, zo wordt het venster nooit groter. */
+    .dialog-section .fields { grid-template-columns: repeat(3, minmax(0, 1fr)); padding-bottom: var(--field-gap); }
     .field .form-select { width: 100%; }
-    .field-error {
-      position: absolute; left: 0; bottom: 0; height: var(--space-5); margin: 0;
-      font-size: 0.75rem; line-height: 1; white-space: nowrap;
-    }
     /* In de laatste kolom staat de fout rechts uitgelijnd, zo steekt ze nooit buiten het venster */
     .end .field-error { left: auto; right: 0; }
     /* Een client heeft 4 velden naast elkaar; de kolommen met de langste fouten zijn het breedst */
-    .fields.four { grid-template-columns: minmax(0, 1.25fr) minmax(0, 0.85fr) minmax(0, 1fr) minmax(0, 1.25fr); }
+    .dialog-section .fields.four { grid-template-columns: minmax(0, 1.25fr) minmax(0, 0.85fr) minmax(0, 1fr) minmax(0, 1.25fr); }
     .wide { grid-column: span 2; }
     /* Tablet: 2 kolommen, zodat elke fout onder haar eigen veld past */
     @media (min-width: 768px) and (max-width: 1023.98px) {
-      .fields.four { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .dialog-section .fields.four { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     }
     /* Gsm: de velden onder elkaar */
     @media (max-width: 767.98px) {
-      .fields, .fields.four { grid-template-columns: minmax(0, 1fr); }
+      .dialog-section .fields, .dialog-section .fields.four { grid-template-columns: minmax(0, 1fr); }
       .wide { grid-column: auto; }
       .end .field-error { left: 0; right: auto; }
     }
@@ -109,8 +105,6 @@ export class NewBadgePanel implements OnInit {
   auth = inject(Auth);
   draft = inject(NewBadgeownerDraft);
   lookups = inject(Lookups);
-
-  badgeownerForm = this.draft.badgeownerForm;
 
   faCircleExclamation = faCircleExclamation;
 
@@ -122,7 +116,7 @@ export class NewBadgePanel implements OnInit {
     try {
       await this.lookups.loadCompanies();
     } catch (error) {
-      this.draft.errorMessage.set((error as Error).message);
+      this.draft.fail((error as Error).message);
     }
   }
 
@@ -130,9 +124,9 @@ export class NewBadgePanel implements OnInit {
   async changeCompany() {
     try {
       await this.draft.loadRooms();
-      this.draft.errorMessage.set('');
+      this.draft.clearError();
     } catch (error) {
-      this.draft.errorMessage.set((error as Error).message);
+      this.draft.fail((error as Error).message);
     }
   }
 }

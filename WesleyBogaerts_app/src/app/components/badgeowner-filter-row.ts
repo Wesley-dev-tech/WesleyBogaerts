@@ -1,15 +1,20 @@
-import { Component, computed, inject } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { FaIconComponent } from '@fortawesome/angular-fontawesome';
-import { faXmark } from '@fortawesome/free-solid-svg-icons';
+import { faFilter, faXmark } from '@fortawesome/free-solid-svg-icons';
 import { BadgeownerFilter } from '../services/badgeowner-filter';
 
 // De rij met de filters in het kader van de lijst: zoeken op naam, badgenummer en company,
 // kiezen op status en (als je er meer dan 1 ziet) op company, en de knop om alle filters te wissen.
+// Op een gsm klappen de filters open en dicht met de knop Filters (de stijl staat in styles.css).
 @Component({
   selector: 'app-badgeowner-filter-row',
   imports: [FaIconComponent],
   template: `
-    <div class="filter-row">
+    <button type="button" class="btn btn-outline filter-toggle" (click)="toggleFilters()"
+            [attr.aria-expanded]="filtersOpen()" aria-controls="badgeowner-filters">
+      <fa-icon [icon]="faFilter" /> Filters @if (activeCount() > 0) { ({{ activeCount() }}) }
+    </button>
+    <div id="badgeowner-filters" class="filter-row" [class.open]="filtersOpen()">
       <div class="field search">
         <label class="form-label" for="filter-search">Zoeken</label>
         <input #search id="filter-search" type="search" class="form-control" autocomplete="off"
@@ -54,8 +59,19 @@ export class BadgeownerFilterRow {
   filter = inject(BadgeownerFilter);
 
   statuses = ['Actief', 'Nog niet geldig', 'Verlopen', 'Geblokkeerd'];
+  faFilter = faFilter;
   faXmark = faXmark;
 
+  filtersOpen = signal(false);   // gsm: true als de filters opengeklapt zijn
+
+  // Het aantal filters dat aan staat (0 tot 3), voor de tekst van de knop Filters
+  activeCount = computed(() => [this.filter.search(), this.filter.status(), this.filter.company()].filter(value => value !== '').length);
+
   // true: er staat minstens 1 filter aan
-  active = computed(() => this.filter.search() !== '' || this.filter.status() !== '' || this.filter.company() !== '');
+  active = computed(() => this.activeCount() > 0);
+
+  // Gsm: de filters open- of dichtklappen
+  toggleFilters() {
+    this.filtersOpen.update(value => !value);
+  }
 }

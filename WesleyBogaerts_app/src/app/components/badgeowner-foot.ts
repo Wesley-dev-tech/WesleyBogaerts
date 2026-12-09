@@ -5,9 +5,9 @@ import { faBan, faCircleCheck, faCircleExclamation, faFloppyDisk, faTrash, faUnl
 import { BadgeownerStore } from '../services/badgeowner-store';
 import { BadgeownerEdit } from '../services/badgeowner-edit';
 
-// Venster Bekijken, de voet (enkel voor NOC en superadmin): links de melding op een vaste plaats, rechts de knoppen
+// Venster Bekijken, de voet (enkel voor NOC en superadmin): de melding op een vaste plaats boven de knoppen
 // Blokkeren of Deblokkeren, Verwijderen en Opslaan. Verwijderen vraagt eerst een bevestiging op dezelfde plaats.
-// Opslaan bewaart de delen Persoon en Badge samen in 1 keer.
+// Opslaan verstuurt het formulier van het venster (save in badgeowner-dialog.ts): Persoon en Badge samen in 1 keer.
 @Component({
   selector: 'app-badgeowner-foot',
   imports: [FaIconComponent],
@@ -16,32 +16,32 @@ import { BadgeownerEdit } from '../services/badgeowner-edit';
       <footer class="dialog-foot">
         <p class="message" role="status" [class.error]="edit.failed() && !confirming()">
           @if (confirming()) {
-            <fa-icon [icon]="faTrash" /> Deze badgeowner verwijderen?
+            <span><fa-icon [icon]="faTrash" /> Deze badgeowner verwijderen?</span>
           } @else if (edit.message()) {
-            <fa-icon [icon]="edit.failed() ? faCircleExclamation : faCircleCheck" /> {{ edit.message() }}
+            <span><fa-icon [icon]="edit.failed() ? faCircleExclamation : faCircleCheck" /> {{ edit.message() }}</span>
           }
         </p>
         @if (confirming()) {
           <button type="button" class="btn btn-danger-outline" (click)="remove()"
-                  [disabled]="sending()" [title]="sending() ? 'Bezig met verwijderen' : ''">
+                  [disabled]="edit.sending()" [title]="edit.sending() ? 'Bezig met verwijderen' : ''">
             <fa-icon [icon]="faTrash" /> Ja, verwijderen
           </button>
-          <button type="button" class="btn btn-outline" (click)="confirming.set(false)"
-                  [disabled]="sending()" [title]="sending() ? 'Bezig met verwijderen' : ''">
+          <button type="button" class="btn btn-outline" (click)="cancelConfirm()"
+                  [disabled]="edit.sending()" [title]="edit.sending() ? 'Bezig met verwijderen' : ''">
             <fa-icon [icon]="faXmark" /> Annuleren
           </button>
         } @else {
           <button type="button" class="btn btn-danger-outline" (click)="toggleBlocked()"
-                  [disabled]="sending()" [title]="sending() ? 'Bezig met opslaan' : ''">
+                  [disabled]="edit.sending()" [title]="edit.sending() ? 'Bezig met opslaan' : ''">
             <fa-icon [icon]="detail.blocked === 1 ? faUnlock : faBan" />
             @if (detail.blocked === 1) { Deblokkeren } @else { Blokkeren }
           </button>
-          <button type="button" class="btn btn-danger-outline" (click)="confirming.set(true)"
-                  [disabled]="sending()" [title]="sending() ? 'Bezig met opslaan' : ''">
+          <button type="button" class="btn btn-danger-outline" (click)="askConfirm()"
+                  [disabled]="edit.sending()" [title]="edit.sending() ? 'Bezig met opslaan' : ''">
             <fa-icon [icon]="faTrash" /> Verwijderen
           </button>
-          <button type="button" class="btn btn-primary" (click)="save()" [disabled]="edit.invalid() || sending()"
-                  [title]="sending() ? 'Bezig met opslaan' : edit.invalid() ? 'Vul alle velden van Persoon en Badge correct in' : ''">
+          <button type="submit" class="btn btn-primary" [disabled]="edit.invalid() || edit.sending()"
+                  [title]="edit.sending() ? 'Bezig met opslaan' : edit.invalid() ? 'Vul alle velden van Persoon en Badge correct in' : ''">
             <fa-icon [icon]="faFloppyDisk" /> Opslaan
           </button>
         }
@@ -49,15 +49,8 @@ import { BadgeownerEdit } from '../services/badgeowner-edit';
     }
   `,
   styles: [`
-    /* De melding heeft een vaste plaats en een vaste hoogte: de voet wordt nooit groter als ze verschijnt */
-    .dialog-foot .message {
-      display: flex; align-items: center; gap: var(--space-2); min-height: var(--space-5); margin: 0 auto 0 0;
-    }
+    /* De vaste plaats van de melding boven de knoppen komt uit styles.css (.dialog-foot .message); hier enkel de kleur van een fout */
     .message.error { color: var(--color-danger); }
-    /* Gsm: de melding op een eigen regel in het midden, boven de knoppen */
-    @media (max-width: 767.98px) {
-      .dialog-foot .message { justify-content: center; margin: 0; }
-    }
   `]
 })
 export class BadgeownerFoot {
@@ -74,29 +67,15 @@ export class BadgeownerFoot {
   faXmark = faXmark;
 
   confirming = signal(false);   // true: de vraag "Deze badgeowner verwijderen?" staat er
-  sending = signal(false);      // true: er loopt een vraag naar de server, de knoppen staan uit
 
-  // Persoon en Badge samen opslaan. De API wil altijd alles: geblokkeerd blijft zoals het nu op de server staat.
-  async save() {
-    const detail = this.store.detail();
-    if (detail === null || this.edit.invalid()) {
-      return;
-    }
-    const values = this.edit.model();
-    this.sending.set(true);
-    this.edit.say('');
-    try {
-      await this.store.update(detail.id, {
-        email: values.email.trim(), firstName: values.firstName.trim(), lastName: values.lastName.trim(),
-        phone: values.phone.trim(), badgeNumber: Number(values.badgeNumber), type: values.type,
-        validFrom: values.validFrom, validUntil: values.type === 'temporary' ? values.validUntil : null,
-        blocked: detail.blocked === 1
-      });
-      this.edit.say('Opgeslagen');
-    } catch (error) {
-      this.edit.fail((error as Error).message);   // bv. "Dit badgenummer is al in gebruik"
-    }
-    this.sending.set(false);
+  // De knop Verwijderen: eerst de vraag tonen
+  askConfirm() {
+    this.confirming.set(true);
+  }
+
+  // De knop Annuleren: de vraag weer weghalen
+  cancelConfirm() {
+    this.confirming.set(false);
   }
 
   // Blokkeren of deblokkeren: dezelfde gegevens als nu op de server, enkel blocked omgedraaid
@@ -105,8 +84,7 @@ export class BadgeownerFoot {
     if (detail === null) {
       return;
     }
-    this.sending.set(true);
-    this.edit.say('');
+    this.edit.startSending();
     try {
       await this.store.update(detail.id, {
         email: detail.email, firstName: detail.firstName, lastName: detail.lastName, phone: detail.phone ?? '',
@@ -117,7 +95,7 @@ export class BadgeownerFoot {
     } catch (error) {
       this.edit.fail((error as Error).message);
     }
-    this.sending.set(false);
+    this.edit.stopSending();
   }
 
   // Verwijderen na de bevestiging; daarna sluit het venster en staat de badgeowner niet meer in de lijst
@@ -126,7 +104,7 @@ export class BadgeownerFoot {
     if (detail === null) {
       return;
     }
-    this.sending.set(true);
+    this.edit.startSending();
     try {
       await this.store.remove(detail.id);
       this.router.navigate(['/badgeowners']);
@@ -134,6 +112,6 @@ export class BadgeownerFoot {
       this.confirming.set(false);
       this.edit.fail((error as Error).message);
     }
-    this.sending.set(false);
+    this.edit.stopSending();
   }
 }

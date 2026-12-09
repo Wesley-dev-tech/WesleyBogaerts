@@ -14,40 +14,40 @@ import { BadgeownerEdit } from '../services/badgeowner-edit';
   template: `
     <section class="dialog-section">
       <h3>Persoon</h3>
-      @if (canManage()) {
+      @if (auth.canManageBadgeowners()) {
         <div class="fields">
           <div class="field">
             <label class="form-label" for="firstName">Voornaam</label>
-            <input id="firstName" class="form-control" autocomplete="off" [formField]="editForm.firstName" />
-            @if (editForm.firstName().touched() && editForm.firstName().invalid()) {
-              @for (error of editForm.firstName().errors(); track error.kind) {
+            <input id="firstName" class="form-control" autocomplete="off" [formField]="edit.editForm.firstName" />
+            @if (edit.editForm.firstName().touched() && edit.editForm.firstName().invalid()) {
+              @for (error of edit.editForm.firstName().errors(); track error.kind) {
                 <p class="field-error"><fa-icon [icon]="faCircleExclamation" /> {{ error.message }}</p>
               }
             }
           </div>
           <div class="field">
             <label class="form-label" for="lastName">Achternaam</label>
-            <input id="lastName" class="form-control" autocomplete="off" [formField]="editForm.lastName" />
-            @if (editForm.lastName().touched() && editForm.lastName().invalid()) {
-              @for (error of editForm.lastName().errors(); track error.kind) {
+            <input id="lastName" class="form-control" autocomplete="off" [formField]="edit.editForm.lastName" />
+            @if (edit.editForm.lastName().touched() && edit.editForm.lastName().invalid()) {
+              @for (error of edit.editForm.lastName().errors(); track error.kind) {
                 <p class="field-error"><fa-icon [icon]="faCircleExclamation" /> {{ error.message }}</p>
               }
             }
           </div>
           <div class="field">
             <label class="form-label" for="phone">Telefoon</label>
-            <input id="phone" class="form-control" type="tel" autocomplete="off" [formField]="editForm.phone" />
-            @if (editForm.phone().touched() && editForm.phone().invalid()) {
-              @for (error of editForm.phone().errors(); track error.kind) {
+            <input id="phone" class="form-control" type="tel" autocomplete="off" [formField]="edit.editForm.phone" />
+            @if (edit.editForm.phone().touched() && edit.editForm.phone().invalid()) {
+              @for (error of edit.editForm.phone().errors(); track error.kind) {
                 <p class="field-error"><fa-icon [icon]="faCircleExclamation" /> {{ error.message }}</p>
               }
             }
           </div>
           <div class="field end">
             <label class="form-label" for="email">E-mail</label>
-            <input id="email" class="form-control" type="email" autocomplete="off" [formField]="editForm.email" />
-            @if (editForm.email().touched() && editForm.email().invalid()) {
-              @for (error of editForm.email().errors(); track error.kind) {
+            <input id="email" class="form-control" type="email" autocomplete="off" [formField]="edit.editForm.email" />
+            @if (edit.editForm.email().touched() && edit.editForm.email().invalid()) {
+              @for (error of edit.editForm.email().errors(); track error.kind) {
                 <p class="field-error"><fa-icon [icon]="faCircleExclamation" /> {{ error.message }}</p>
               }
             }
@@ -64,31 +64,24 @@ import { BadgeownerEdit } from '../services/badgeowner-edit';
     </section>
   `,
   styles: [`
-    /* De velden naast elkaar. Onder elk veld is er een vaste ruimte voor de fout: het venster wordt nooit groter. */
-    .fields { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(0, 1.5fr); gap: 0 var(--space-4); }
-    .field { position: relative; padding-bottom: var(--space-5); }
+    /* De kolommen van de velden. De vaste ruimte voor een veldfout komt uit styles.css (.dialog .fields);
+       ook onder de laatste rij houden we die ruimte vrij, zo wordt het venster nooit groter. */
+    .dialog-section .fields { grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(0, 1.5fr); padding-bottom: var(--field-gap); }
     .field .form-select { width: 100%; }
-    .field-error {
-      position: absolute; left: 0; bottom: 0; height: var(--space-5); margin: 0;
-      font-size: 0.75rem; line-height: 1; white-space: nowrap;
-    }
     /* In de laatste kolom staat de fout rechts uitgelijnd, zo steekt ze nooit buiten het venster */
     .end .field-error { left: auto; right: 0; }
     .form-label { display: block; }
     /* Gsm: de velden onder elkaar */
     @media (max-width: 767.98px) {
-      .fields { grid-template-columns: minmax(0, 1fr); }
-      .wide { grid-column: auto; }
+      .dialog-section .fields { grid-template-columns: minmax(0, 1fr); }
       .end .field-error { left: 0; right: auto; }
     }
   `]
 })
 export class BadgeownerPersonForm {
+  auth = inject(Auth);   // enkel NOC en superadmin mogen wijzigen (canManageBadgeowners)
   store = inject(BadgeownerStore);
-  editForm = inject(BadgeownerEdit).editForm;
+  edit = inject(BadgeownerEdit);
 
   faCircleExclamation = faCircleExclamation;
-
-  // Enkel NOC en superadmin mogen wijzigen
-  canManage = inject(Auth).canManageBadgeowners;
 }

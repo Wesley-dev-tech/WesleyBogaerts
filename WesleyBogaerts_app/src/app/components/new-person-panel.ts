@@ -15,9 +15,9 @@ import { NewBadgeownerDraft } from '../services/new-badgeowner-draft';
 
       <div class="field">
         <label class="form-label" for="firstName">Voornaam</label>
-        <input id="firstName" class="form-control" autocomplete="off" [formField]="badgeownerForm.firstName" />
-        @if (badgeownerForm.firstName().touched() && badgeownerForm.firstName().invalid()) {
-          @for (error of badgeownerForm.firstName().errors(); track error.kind) {
+        <input id="firstName" class="form-control" autocomplete="off" [formField]="draft.badgeownerForm.firstName" />
+        @if (draft.badgeownerForm.firstName().touched() && draft.badgeownerForm.firstName().invalid()) {
+          @for (error of draft.badgeownerForm.firstName().errors(); track error.kind) {
             <p class="field-error"><fa-icon [icon]="faCircleExclamation" /> {{ error.message }}</p>
           }
         }
@@ -25,9 +25,9 @@ import { NewBadgeownerDraft } from '../services/new-badgeowner-draft';
 
       <div class="field">
         <label class="form-label" for="lastName">Achternaam</label>
-        <input id="lastName" class="form-control" autocomplete="off" [formField]="badgeownerForm.lastName" />
-        @if (badgeownerForm.lastName().touched() && badgeownerForm.lastName().invalid()) {
-          @for (error of badgeownerForm.lastName().errors(); track error.kind) {
+        <input id="lastName" class="form-control" autocomplete="off" [formField]="draft.badgeownerForm.lastName" />
+        @if (draft.badgeownerForm.lastName().touched() && draft.badgeownerForm.lastName().invalid()) {
+          @for (error of draft.badgeownerForm.lastName().errors(); track error.kind) {
             <p class="field-error"><fa-icon [icon]="faCircleExclamation" /> {{ error.message }}</p>
           }
         }
@@ -35,9 +35,9 @@ import { NewBadgeownerDraft } from '../services/new-badgeowner-draft';
 
       <div class="field">
         <label class="form-label" for="phone">Telefoon</label>
-        <input id="phone" class="form-control" type="tel" autocomplete="off" [formField]="badgeownerForm.phone" />
-        @if (badgeownerForm.phone().touched() && badgeownerForm.phone().invalid()) {
-          @for (error of badgeownerForm.phone().errors(); track error.kind) {
+        <input id="phone" class="form-control" type="tel" autocomplete="off" [formField]="draft.badgeownerForm.phone" />
+        @if (draft.badgeownerForm.phone().touched() && draft.badgeownerForm.phone().invalid()) {
+          @for (error of draft.badgeownerForm.phone().errors(); track error.kind) {
             <p class="field-error"><fa-icon [icon]="faCircleExclamation" /> {{ error.message }}</p>
           }
         }
@@ -45,9 +45,9 @@ import { NewBadgeownerDraft } from '../services/new-badgeowner-draft';
 
       <div class="field wide">
         <label class="form-label" for="email">E-mail</label>
-        <input id="email" class="form-control" type="email" autocomplete="off" [formField]="badgeownerForm.email" />
-        @if (badgeownerForm.email().touched() && badgeownerForm.email().invalid()) {
-          @for (error of badgeownerForm.email().errors(); track error.kind) {
+        <input id="email" class="form-control" type="email" autocomplete="off" [formField]="draft.badgeownerForm.email" />
+        @if (draft.badgeownerForm.email().touched() && draft.badgeownerForm.email().invalid()) {
+          @for (error of draft.badgeownerForm.email().errors(); track error.kind) {
             <p class="field-error"><fa-icon [icon]="faCircleExclamation" /> {{ error.message }}</p>
           }
         }
@@ -57,16 +57,16 @@ import { NewBadgeownerDraft } from '../services/new-badgeowner-draft';
         <label class="form-label" for="password">Wachtwoord</label>
         <div class="password-field">
           <input id="password" class="form-control" [type]="showPassword() ? 'text' : 'password'"
-                 autocomplete="new-password" [formField]="badgeownerForm.password" />
+                 autocomplete="new-password" [formField]="draft.badgeownerForm.password" />
           <button type="button" class="eye" [attr.aria-pressed]="showPassword()"
                   [title]="showPassword() ? 'Verberg wachtwoord' : 'Toon wachtwoord'"
                   [attr.aria-label]="showPassword() ? 'Verberg wachtwoord' : 'Toon wachtwoord'"
-                  (click)="showPassword.set(!showPassword())">
+                  (click)="togglePassword()">
             <fa-icon [icon]="showPassword() ? faEyeSlash : faEye" />
           </button>
         </div>
-        @if (badgeownerForm.password().touched() && badgeownerForm.password().invalid()) {
-          @for (error of badgeownerForm.password().errors(); track error.kind) {
+        @if (draft.badgeownerForm.password().touched() && draft.badgeownerForm.password().invalid()) {
+          @for (error of draft.badgeownerForm.password().errors(); track error.kind) {
             <p class="field-error"><fa-icon [icon]="faCircleExclamation" /> {{ error.message }}</p>
           }
         }
@@ -75,33 +75,32 @@ import { NewBadgeownerDraft } from '../services/new-badgeowner-draft';
     </section>
   `,
   styles: [`
-    /* De velden naast elkaar. Onder elk veld is er een vaste ruimte voor de fout: het venster wordt nooit groter. */
-    .fields { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 var(--space-4); }
-    .field { position: relative; padding-bottom: var(--space-5); }
+    /* De kolommen van de velden. De vaste ruimte voor een veldfout komt uit styles.css (.dialog .fields);
+       ook onder de laatste rij houden we die ruimte vrij, zo wordt het venster nooit groter. */
+    .dialog-section .fields { grid-template-columns: repeat(3, minmax(0, 1fr)); padding-bottom: var(--field-gap); }
     .field .form-select { width: 100%; }
-    .field-error {
-      position: absolute; left: 0; bottom: 0; height: var(--space-5); margin: 0;
-      font-size: 0.75rem; line-height: 1; white-space: nowrap;
-    }
     /* In de laatste kolom staat de fout rechts uitgelijnd, zo steekt ze nooit buiten het venster */
     .end .field-error { left: auto; right: 0; }
     .wide { grid-column: span 2; }
     /* Gsm: de velden onder elkaar */
     @media (max-width: 767.98px) {
-      .fields { grid-template-columns: minmax(0, 1fr); }
+      .dialog-section .fields { grid-template-columns: minmax(0, 1fr); }
       .wide { grid-column: auto; }
       .end .field-error { left: 0; right: auto; }
     }
   `]
 })
 export class NewPersonPanel {
-  private draft = inject(NewBadgeownerDraft);
-
-  badgeownerForm = this.draft.badgeownerForm;
+  draft = inject(NewBadgeownerDraft);
 
   faCircleExclamation = faCircleExclamation;
   faEye = faEye;
   faEyeSlash = faEyeSlash;
 
   showPassword = signal(false);   // true: het wachtwoord staat als gewone tekst in het veld
+
+  // Het oogje: het wachtwoord tonen of weer verbergen
+  togglePassword() {
+    this.showPassword.update(value => !value);
+  }
 }

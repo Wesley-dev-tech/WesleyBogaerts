@@ -6,7 +6,6 @@ import { badgeNumberError, badgeRules, personRules, untilError } from './badge-r
 import { BadgeType } from '../models/own-badge';
 import { DraftModel } from '../models/draft-model';
 
-
 // Het formulier "Nieuwe badgeowner" bestaat uit 3 kaders (3 componenten) die samen 1 formulier vormen:
 // ze delen het model, de regels, de gekozen serverruimtes en de foutmelding via deze service.
 @Service()
@@ -26,7 +25,7 @@ export class NewBadgeownerDraft {
     badgeRules(field);
   });
 
-  // De regels die meer dan 1 veld of een getal vergelijken (zie badge-rules.ts)
+  // De regels die een patroon nakijken of meer dan 1 veld vergelijken (zie badge-rules.ts)
   numberError = computed(() => badgeNumberError(this.model().badgeNumber));
   untilError = computed(() => untilError(this.model().type, this.model().validFrom, this.model().validUntil));
 
@@ -46,7 +45,7 @@ export class NewBadgeownerDraft {
     };
   }
 
-  // Alles leegmaken: bij het openen van de pagina, na het aanmaken en bij het uitloggen
+  // Alles leegmaken: bij het openen van het venster, na het aanmaken en bij het uitloggen
   reset() {
     this.badgeownerForm().reset(this.emptyDraft());
     this.selectedRoomIds.set([]);
@@ -65,6 +64,27 @@ export class NewBadgeownerDraft {
       return;
     }
     await this.lookups.loadRooms(this.auth.hasRole('client') ? null : Number(companyId));
+  }
+
+  // Het versturen begint: de knop Aanmaken gaat uit en de oude fout verdwijnt
+  startSending() {
+    this.sending.set(true);
+    this.errorMessage.set('');
+  }
+
+  // Het versturen is klaar: de knop Aanmaken mag weer aan
+  stopSending() {
+    this.sending.set(false);
+  }
+
+  // Een foutmelding tonen in de voet van het venster
+  fail(text: string) {
+    this.errorMessage.set(text);
+  }
+
+  // De foutmelding weghalen
+  clearError() {
+    this.errorMessage.set('');
   }
 
   // Een checkbox aan- of uitvinken: staat de ruimte al in de lijst, dan gaat ze eruit, anders komt ze erbij

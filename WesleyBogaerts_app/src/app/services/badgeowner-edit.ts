@@ -20,7 +20,7 @@ export class BadgeownerEdit {
     badgeRules(field);
   });
 
-  // De regels die meer dan 1 veld of een getal vergelijken
+  // De regels die een patroon nakijken of meer dan 1 veld vergelijken
   numberError = computed(() => badgeNumberError(this.model().badgeNumber));
   untilError = computed(() => untilError(this.model().type, this.model().validFrom, this.model().validUntil));
 
@@ -29,13 +29,14 @@ export class BadgeownerEdit {
 
   message = signal('');     // de melding links in de voet van het venster
   failed = signal(false);   // true: de melding is een fout
+  sending = signal(false);  // true: er loopt een vraag naar de server, de knoppen in de voet staan uit
 
   // Het formulier vullen met de gegevens van de server. Dat gebeurt 1 keer, bij het openen van het venster,
   // zodat de polling de invoer van de gebruiker nooit overschrijft.
   fill(detail: BadgeownerDetail) {
     this.editForm().reset({
       firstName: detail.firstName, lastName: detail.lastName, email: detail.email, phone: detail.phone ?? '',
-      password: '', companyId: '', badgeNumber: String(detail.badgeNumber), type: detail.type,
+      password: '', companyId: '', badgeNumber: detail.badgeNumber, type: detail.type,
       validFrom: detail.validFrom, validUntil: detail.validUntil ?? ''
     });
     this.say('');
@@ -51,5 +52,16 @@ export class BadgeownerEdit {
   fail(text: string) {
     this.message.set(text);
     this.failed.set(true);
+  }
+
+  // Er vertrekt een vraag naar de server: de knoppen gaan uit en de oude melding verdwijnt
+  startSending() {
+    this.sending.set(true);
+    this.say('');
+  }
+
+  // Het antwoord van de server is er: de knoppen mogen weer aan
+  stopSending() {
+    this.sending.set(false);
   }
 }

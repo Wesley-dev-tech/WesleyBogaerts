@@ -16,31 +16,31 @@ import { formatDate, typeName } from '../services/badge-format';
   template: `
     <section class="dialog-section">
       <h3>Badge</h3>
-      @if (canManage()) {
+      @if (auth.canManageBadgeowners()) {
         <div class="fields">
           <div class="field">
             <label class="form-label" for="badgeNumber">Badgenummer</label>
-            <input id="badgeNumber" class="form-control" inputmode="numeric" autocomplete="off" [formField]="editForm.badgeNumber" />
-            @if (editForm.badgeNumber().touched() && editForm.badgeNumber().invalid()) {
-              @for (error of editForm.badgeNumber().errors(); track error.kind) {
+            <input id="badgeNumber" class="form-control" autocomplete="off" [formField]="edit.editForm.badgeNumber" />
+            @if (edit.editForm.badgeNumber().touched() && edit.editForm.badgeNumber().invalid()) {
+              @for (error of edit.editForm.badgeNumber().errors(); track error.kind) {
                 <p class="field-error"><fa-icon [icon]="faCircleExclamation" /> {{ error.message }}</p>
               }
-            } @else if (editForm.badgeNumber().touched() && edit.numberError()) {
+            } @else if (edit.editForm.badgeNumber().touched() && edit.numberError()) {
               <p class="field-error"><fa-icon [icon]="faCircleExclamation" /> {{ edit.numberError() }}</p>
             }
           </div>
           <div class="field">
             <label class="form-label" for="type">Soort</label>
-            <select id="type" class="form-select" [formField]="editForm.type">
+            <select id="type" class="form-select" [formField]="edit.editForm.type">
               <option value="permanent">Langdurig</option>
               <option value="temporary">Tijdelijk</option>
             </select>
           </div>
           <div class="field">
             <label class="form-label" for="validFrom">Geldig van</label>
-            <app-date-picker><input id="validFrom" class="form-control" type="date" [formField]="editForm.validFrom" /></app-date-picker>
-            @if (editForm.validFrom().touched() && editForm.validFrom().invalid()) {
-              @for (error of editForm.validFrom().errors(); track error.kind) {
+            <app-date-picker><input id="validFrom" class="form-control" type="date" [formField]="edit.editForm.validFrom" /></app-date-picker>
+            @if (edit.editForm.validFrom().touched() && edit.editForm.validFrom().invalid()) {
+              @for (error of edit.editForm.validFrom().errors(); track error.kind) {
                 <p class="field-error"><fa-icon [icon]="faCircleExclamation" /> {{ error.message }}</p>
               }
             }
@@ -49,8 +49,8 @@ import { formatDate, typeName } from '../services/badge-format';
           <div class="field end">
             <label class="form-label" for="validUntil">Geldig tot</label>
             @if (edit.model().type === 'temporary') {
-              <app-date-picker><input id="validUntil" class="form-control" type="date" [formField]="editForm.validUntil" /></app-date-picker>
-              @if (editForm.validUntil().touched() && edit.untilError()) {
+              <app-date-picker><input id="validUntil" class="form-control" type="date" [formField]="edit.editForm.validUntil" /></app-date-picker>
+              @if (edit.editForm.validUntil().touched() && edit.untilError()) {
                 <p class="field-error"><fa-icon [icon]="faCircleExclamation" /> {{ edit.untilError() }}</p>
               }
             } @else {
@@ -69,39 +69,32 @@ import { formatDate, typeName } from '../services/badge-format';
     </section>
   `,
   styles: [`
-    /* De velden naast elkaar; de kolommen met de langste fouten (badgenummer, geldig tot) zijn het breedst.
-       Onder elk veld is er een vaste ruimte voor de fout: het venster wordt nooit groter. */
-    .fields { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 0.85fr) minmax(0, 1fr) minmax(0, 1.25fr); gap: 0 var(--space-4); }
-    .field { position: relative; padding-bottom: var(--space-5); }
+    /* De kolommen van de velden; die met de langste fouten (badgenummer, geldig tot) zijn het breedst.
+       De vaste ruimte voor een veldfout komt uit styles.css (.dialog .fields); ook onder de laatste rij
+       houden we die ruimte vrij, zo wordt het venster nooit groter. */
+    .dialog-section .fields { grid-template-columns: minmax(0, 1.25fr) minmax(0, 0.85fr) minmax(0, 1fr) minmax(0, 1.25fr); padding-bottom: var(--field-gap); }
     .field .form-select { width: 100%; }
-    .field-error {
-      position: absolute; left: 0; bottom: 0; height: var(--space-5); margin: 0;
-      font-size: 0.75rem; line-height: 1; white-space: nowrap;
-    }
     /* In de laatste kolom staat de fout rechts uitgelijnd, zo steekt ze nooit buiten het venster */
     .end .field-error { left: auto; right: 0; }
     .form-label { display: block; }
     /* Tablet: 2 kolommen, zodat elke fout onder haar eigen veld past */
     @media (min-width: 768px) and (max-width: 1023.98px) {
-      .fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .dialog-section .fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     }
     /* Gsm: de velden onder elkaar */
     @media (max-width: 767.98px) {
-      .fields { grid-template-columns: minmax(0, 1fr); }
+      .dialog-section .fields { grid-template-columns: minmax(0, 1fr); }
       .end .field-error { left: 0; right: auto; }
     }
   `]
 })
 export class BadgeownerBadgeForm {
+  auth = inject(Auth);   // enkel NOC en superadmin mogen wijzigen (canManageBadgeowners)
   store = inject(BadgeownerStore);
   edit = inject(BadgeownerEdit);
-  editForm = this.edit.editForm;
 
   faCircleExclamation = faCircleExclamation;
   // De gedeelde functies uit badge-format.ts, zodat de template ze kan gebruiken
   formatDate = formatDate;
   typeName = typeName;
-
-  // Enkel NOC en superadmin mogen wijzigen
-  canManage = inject(Auth).canManageBadgeowners;
 }

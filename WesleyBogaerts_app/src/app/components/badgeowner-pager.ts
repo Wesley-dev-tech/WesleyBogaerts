@@ -21,16 +21,16 @@ import { BadgeownerFilter } from '../services/badgeowner-filter';
         </select>
       </div>
       <ul class="pager-nav">
-        <li><button type="button" class="btn btn-outline btn-page" (click)="filter.page.set(filter.currentPage() - 1)"
+        <li><button type="button" class="btn btn-outline btn-page" (click)="filter.goTo(filter.currentPage() - 1)"
                     [disabled]="filter.currentPage() === 1" aria-label="Vorige pagina"
                     [title]="filter.currentPage() === 1 ? 'Je bent al op de eerste pagina' : 'Vorige pagina'">
               <fa-icon [icon]="faChevronLeft" /></button></li>
         @for (page of filter.pages(); track page) {
           <li><button type="button" class="btn btn-outline btn-page" [class.current]="page === filter.currentPage()"
                       [attr.aria-current]="page === filter.currentPage() ? 'page' : null"
-                      [title]="'Naar pagina ' + page" (click)="filter.page.set(page)">{{ page }}</button></li>
+                      [title]="'Naar pagina ' + page" (click)="filter.goTo(page)">{{ page }}</button></li>
         }
-        <li><button type="button" class="btn btn-outline btn-page" (click)="filter.page.set(filter.currentPage() + 1)"
+        <li><button type="button" class="btn btn-outline btn-page" (click)="filter.goTo(filter.currentPage() + 1)"
                     [disabled]="filter.currentPage() === filter.pageCount()" aria-label="Volgende pagina"
                     [title]="filter.currentPage() === filter.pageCount() ? 'Je bent al op de laatste pagina' : 'Volgende pagina'">
               <fa-icon [icon]="faChevronRight" /></button></li>

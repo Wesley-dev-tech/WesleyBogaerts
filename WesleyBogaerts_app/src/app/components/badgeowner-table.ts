@@ -9,7 +9,7 @@ import { downloadSheet } from '../services/spreadsheet-export';
 import { BadgeownerFilterRow } from './badgeowner-filter-row';
 import { BadgeownerPager } from './badgeowner-pager';
 
-// Het kader van de lijst, dat de pagina vult tot onderaan: de kop met het aantal en de knoppen, de filters,
+// Het kader van de lijst, dat de pagina vult tot onderaan: de kop met de knoppen, de filters,
 // de tabel met de gefilterde badgeowners en onderaan de paginering.
 // Smaller dan 1200px maakt styles.css van elke rij een lijst "label: waarde" (via data-label).
 @Component({
@@ -19,11 +19,9 @@ import { BadgeownerPager } from './badgeowner-pager';
     <section class="panel table-panel fill-row">
       <div class="panel-head">
         <h2>Badgeowners</h2>
-        <!-- De foutmelding van het laden staat op de plaats van het aantal, zo groeit het kader nooit -->
+        <!-- De foutmelding van het laden staat naast de titel, zo groeit het kader nooit. Het aantal staat onderaan bij de paginering. -->
         @if (filter.errorMessage()) {
           <span class="count error"><fa-icon [icon]="faCircleExclamation" /> {{ filter.errorMessage() }}</span>
-        } @else {
-          <span class="count">{{ filter.filtered().length }} {{ filter.filtered().length === 1 ? 'badgeowner' : 'badgeowners' }}</span>
         }
         <div class="actions">
           <button type="button" class="btn btn-outline" (click)="exportSheet()" [disabled]="filter.filtered().length === 0"
@@ -71,11 +69,19 @@ import { BadgeownerPager } from './badgeowner-pager';
   styles: [`
     /* Het kader vult de hoogte van dit component (zie pages/badgeowners.ts) */
     .fill-row { flex: 1; min-height: 0; }
-    /* De melding op de plaats van het aantal: het icoon en de tekst naast elkaar */
+    /* De foutmelding naast de titel: het icoon en de tekst naast elkaar */
     .count.error { display: inline-flex; align-items: center; gap: var(--space-2); color: var(--color-danger); }
     /* Het icoon en het woord van de status naast elkaar op 1 regel */
     .status { display: inline-flex; align-items: center; gap: var(--space-2); }
     .blocked fa-icon { color: var(--color-danger); }
+    /* Gsm: de knop Filters en de filters die eronder openklappen staan onder elkaar (flexbox), met dezelfde afstand
+       als tussen de andere delen van het kader. styles.css zet de knop in het midden.
+       Een laadfout komt er op de plaats van de titel van het kader (even hoog), zo verschuift er niets. */
+    @media (max-width: 767.98px) {
+      .panel-head:has(.count.error) h2 { display: none; }
+      .count.error { min-height: calc(1.2 * var(--text-panel-title)); }
+      app-badgeowner-filter-row { display: flex; flex-direction: column; gap: var(--space-3); }
+    }
   `]
 })
 export class BadgeownerTable {
@@ -98,7 +104,7 @@ export class BadgeownerTable {
     const rows = this.filter.filtered().map(owner => ({
       Naam: owner.firstName + ' ' + owner.lastName,
       Company: owner.companyName,
-      Badge: String(owner.badgeNumber),
+      Badge: owner.badgeNumber,
       Soort: typeName(owner.type),
       'Geldig tot': formatDate(owner.validUntil),
       Status: owner.status

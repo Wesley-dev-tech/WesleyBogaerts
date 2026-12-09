@@ -8,7 +8,7 @@ export interface NewBadgeowner {
   lastName: string;
   phone: string;
   companyId: number | null;          // een client mag dit leeg laten: de API neemt zijn eigen company
-  badgeNumber: number;
+  badgeNumber: string;               // tekst: letters en cijfers
   type: BadgeType;
   validFrom: string;
   validUntil: string | null;         // enkel bij een tijdelijke badge

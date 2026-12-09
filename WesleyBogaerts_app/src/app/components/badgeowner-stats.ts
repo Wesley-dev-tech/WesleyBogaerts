@@ -17,6 +17,10 @@ import { BadgeownerFilter } from '../services/badgeowner-filter';
   `,
   styles: [`
     .blocked fa-icon { color: var(--color-danger); }
+    /* Smalle gsm: de tegels onder elkaar, anders past "Nog niet geldig" met zijn aantal niet in een halve breedte */
+    @media (max-width: 479.98px) {
+      .stats { grid-template-columns: minmax(0, 1fr); }
+    }
   `]
 })
 export class BadgeownerStats {
