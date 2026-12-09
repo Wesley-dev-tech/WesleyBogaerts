@@ -635,24 +635,28 @@ input[type='date'].form-control::-webkit-calendar-picker-indicator {
 }
 
 /* Tabbladen boven een kader (bv. op Infrastructuur): je kiest ermee welke lijst het kader eronder toont.
-   Het gekozen tabblad hangt vast aan het kader (zelfde vlak, geen lijn eronder) en heeft een koraal streep
-   bovenaan, zoals de actieve link in de kop. De andere tabbladen zijn knoppen: een lichtblauw vlak, dat
-   marineblauw wordt als je ze aanwijst. In elk tabblad staat het aantal in een bolletje. */
+   De tabbladen zijn even breed en nemen samen de hele breedte van het kader. Zoals overal in de app: een
+   lichtblauw vlak is een keuze die je kan aanklikken, marineblauw is wat gekozen is. Het gekozen tabblad heeft
+   bovenaan een koraal streep (zoals de actieve link in de kop) en loopt over in de marineblauwe lijn bovenaan
+   het kader: tabblad en lijst zijn 1 geheel. In elk tabblad staat het aantal in een bolletje. */
 .tabs {
-  display: flex;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: var(--space-2);
   flex: none;
   margin: 0;
-  padding: 0 var(--space-5);
+  padding: 0;
   list-style: none;
 }
 
 .tabs .tab {
-  display: inline-flex;
+  display: flex;
   align-items: center;
+  justify-content: center;
   gap: var(--space-2);
+  width: 100%;
   height: var(--row-height);
-  padding: 0 var(--space-5);
+  padding: 0 var(--space-3);
   font: inherit;
   font-weight: 600;
   color: var(--color-ink);
@@ -665,7 +669,8 @@ input[type='date'].form-control::-webkit-calendar-picker-indicator {
 }
 
 .tabs .tab:hover,
-.tabs .tab:focus-visible {
+.tabs .tab:focus-visible,
+.tabs .tab[aria-selected='true'] {
   color: var(--color-surface);
   background: var(--color-primary);
   border-color: var(--color-primary);
@@ -673,14 +678,6 @@ input[type='date'].form-control::-webkit-calendar-picker-indicator {
 }
 
 .tabs .tab[aria-selected='true'] {
-  position: relative;
-  z-index: 1;
-  /* 1px over de rand van het kader eronder: tabblad en kader zijn 1 geheel */
-  margin-bottom: -1px;
-  height: calc(var(--row-height) + 1px);
-  color: var(--color-ink);
-  background: var(--color-surface);
-  border-color: var(--color-line);
   box-shadow: inset 0 0.25rem 0 var(--color-accent);
   cursor: default;
 }
@@ -697,33 +694,38 @@ input[type='date'].form-control::-webkit-calendar-picker-indicator {
 }
 
 .tabs .tab:hover .tab-count,
-.tabs .tab:focus-visible .tab-count {
+.tabs .tab:focus-visible .tab-count,
+.tabs .tab[aria-selected='true'] .tab-count {
   color: var(--color-ink);
   background: var(--color-surface);
 }
 
-.tabs .tab[aria-selected='true'] .tab-count {
-  color: var(--color-surface);
-  background: var(--color-primary);
+/* Het kader onder de tabbladen sluit erop aan: rechte hoeken bovenaan en een marineblauwe lijn */
+.tabbed .panel.table-panel {
+  border-top: 2px solid var(--color-primary);
+  border-top-left-radius: 0;
+  border-top-right-radius: 0;
 }
 
 /* Gsm: de 4 tabbladen als 2 rijen van 2 even brede knoppen, los van het kader */
 @media (max-width: 767.98px) {
   .tabs {
-    display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    padding: 0;
     margin-bottom: var(--space-3);
   }
 
-  .tabs .tab,
-  .tabs .tab[aria-selected='true'] {
+  .tabs .tab {
     justify-content: space-between;
-    width: 100%;
-    height: var(--row-height);
-    margin-bottom: 0;
-    padding: 0 var(--space-3);
     border-bottom: 1px solid var(--color-line);
+    border-radius: var(--radius-md);
+  }
+
+  .tabs .tab[aria-selected='true'] {
+    border-bottom-color: var(--color-primary);
+  }
+
+  .tabbed .panel.table-panel {
+    border-top: 1px solid var(--color-line);
     border-radius: var(--radius-md);
   }
 }

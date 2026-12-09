@@ -4,7 +4,7 @@ import { faEnvelope, faIdBadge, faPaperPlane, faUser } from '@fortawesome/free-s
 
 // Het kader naast het contactformulier: in 4 korte regels wat er met een bericht gebeurt.
 // Enkel info, dus geen vlak: elke regel heeft een dunne lichtblauwe rand. De regels verdelen samen de hoogte
-// van het kader, dat even hoog is als het formulier ernaast.
+// van het kader, dat even hoog is als het formulier ernaast: 4 even hoge regels met dezelfde ruimte ertussen.
 @Component({
   selector: 'app-contact-info',
   imports: [FaIconComponent],
@@ -21,9 +21,9 @@ import { faEnvelope, faIdBadge, faPaperPlane, faUser } from '@fortawesome/free-s
   `,
   styles: [`
     .panel { height: 100%; }
-    .steps { display: flex; flex-direction: column; justify-content: space-between; gap: var(--space-3); flex: 1; margin: 0; padding: 0; list-style: none; }
+    .steps { display: flex; flex-direction: column; gap: var(--space-3); flex: 1; margin: 0; padding: 0; list-style: none; }
     .steps li {
-      display: flex; align-items: center; gap: var(--space-3); min-height: var(--row-height); padding: 0 var(--space-4);
+      display: flex; align-items: center; gap: var(--space-3); flex: 1; min-height: var(--row-height); padding: 0 var(--space-4);
       border: 1px solid var(--color-line); border-radius: var(--radius-md); font-size: var(--text-sm);
     }
   `]

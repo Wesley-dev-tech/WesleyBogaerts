@@ -116,14 +116,14 @@ Goed om te weten:
 
 ### AI-tools
 
-- Claude Code (model Claude Fable 5.2) in de terminal. Ik was de architect: ik gaf de opdracht, de regels en de cursus mee, keurde elk plan en elk scherm goed of af, en besliste over elke merge.
-- De hulpagenten (teammates) van Claude Code voor afgebakende taken: de SVG-illustratie van de loginpagina, losse pagina's, de controle van elke branch tegen de cursus, en de documentatie.
+- Ik was de architect: ik gaf de opdracht, de regels en keurde elk plan en elk scherm goed of af, en besliste over elke merge en PR.
+- Ik werkte met hulpagenten (teammates) van Claude Code voor afgebakende taken: de SVG-illustratie van de loginpagina, losse pagina's, de controle van elke branch en de documentatie.
 
 ### Mijn drie belangrijkste prompts
 
-1. De startprompt: "Je bouwt vandaag met mij mijn examenopdracht voor SyntraPXL: een Express-REST API met MySQL database in TablePlus en een Angular-app. Behandel het als een echte opdracht." Met daarbij de regels: Angular met signals en zonder RxJS, eerst een plan en pas bouwen na mijn akkoord, een branch per onderdeel met een pull request naar `develop`.
-2. "Hoe staat het in de cursus uitgelegd wat het stuk over Resend betreft en pas dit exact hetzelfde toe op deze opdracht." De mailcode moest letterlijk `resend.md` volgen.
-3. "Bekijk dit als een betalende opdracht van een datacenter. De app ziet er kinderachtig en slecht uit, dit durf ik niet opleveren aan mijn klant als dit echt zou zijn." Hiermee kreeg de hele app op elke pagina dezelfde zakelijke opbouw.
+1. **De rolverdeling en de werkwijze** (mijn startprompt): "De codebase is mijn eigendom en ik ben de architect, jij bent de master die het team aanstuurt en aan mij rapporteert en vragen stelt. Je bouwt vandaag met mij mijn examenopdracht voor SyntraPXL: een Express-REST API met MySQL database in TablePlus en een Angular-app. Behandel het als een echte opdracht. Je wijkt niet af van de opdracht en je verzint ook geen extra features als deze niet zijn gevraagd." Hierdoor kwam er eerst een plan, werd er pas gebouwd na mijn akkoord en kreeg elk onderdeel een eigen branch met een pull request.
+2. **De structuur van de database**: "In mijn database zie ik geen verschillende locaties van datacenters, dit stond wel in de opdracht. Zorg voor de correcte structuur in de tabel, 3NF is de default." Hierdoor kwamen er aparte tabellen voor datacenters, zalen en serverruimtes, met sleutels ertussen, in plaats van tekst die in elke rij herhaald wordt.
+3. **De cursus als norm voor de code**: "Je volgt strikt de syntax uit de cursus, indien dit niet overeenkomt pas je dit aan. Nergens mag er RxJS gebruikt zijn, enkel signals. In mijn codebase zorg je voor de correcte separation of concerns en duidelijke en correcte comments." Hierdoor werd de hele app nagekeken tegen de cursus: signals in plaats van RxJS, `@Service()` met `inject()`, Signal Forms, platte routes, elk component in een eigen map en commentaar bij elk bestand en elke functie.
 
 ### Waar ik de code van de AI heb aangepast of verbeterd
 
