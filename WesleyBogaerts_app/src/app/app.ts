@@ -9,11 +9,12 @@ import { Auth } from './services/auth';
   selector: 'app-root',
   imports: [RouterOutlet, RouterLink, RouterLinkActive, FaIconComponent, Logo],
   template: `
-    <header>
-      <div class="bar">
-        <a routerLink="/" class="home" aria-label="AccessDesk, naar de startpagina"><app-logo /></a>
+    <!-- De kop staat er enkel als je ingelogd bent: de loginpagina vult zelf het hele scherm -->
+    @if (auth.isLoggedIn()) {
+      <header>
+        <div class="bar">
+          <a routerLink="/" class="home" aria-label="AccessDesk, naar de startpagina"><app-logo /></a>
 
-        @if (auth.isLoggedIn()) {
           <nav>
             <a routerLink="/profile" routerLinkActive="active">
               <fa-icon [icon]="faUser" /> Mijn profiel
@@ -26,11 +27,11 @@ import { Auth } from './services/auth';
               <fa-icon [icon]="faRightFromBracket" /> Uitloggen
             </button>
           </div>
-        }
-      </div>
-    </header>
+        </div>
+      </header>
+    }
 
-    <main>
+    <main [class.full]="!auth.isLoggedIn()">
       <router-outlet />
     </main>
   `,
@@ -55,6 +56,7 @@ import { Auth } from './services/auth';
       --bs-btn-active-bg: var(--color-surface); --bs-btn-active-color: var(--color-ink); --bs-btn-active-border-color: var(--color-surface);
     }
     main { padding-block: var(--space-6); }
+    main.full { max-width: none; padding: 0; }
 
     /* Smal scherm: logo en uitloggen op de eerste rij, de links op een eigen rij eronder */
     @media (max-width: 767.98px) {

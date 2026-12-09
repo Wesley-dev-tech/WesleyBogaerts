@@ -4,12 +4,20 @@ import { form, FormField, required } from '@angular/forms/signals';
 import { FaIconComponent } from '@fortawesome/angular-fontawesome';
 import { faCircleExclamation, faEye, faEyeSlash, faRightToBracket } from '@fortawesome/free-solid-svg-icons';
 import { Auth } from '../services/auth';
+import { Logo } from '../brand/logo';
 
 @Component({
   selector: 'app-login',
-  imports: [FormField, FaIconComponent],
+  imports: [FormField, FaIconComponent, Logo],
   template: `
-    <section class="login panel">
+    <!-- Het scherm in 2 vlakken: links AccessDesk, rechts het formulier. Samen vullen ze het hele scherm. -->
+    <div class="screen">
+      <section class="brand">
+        <div class="big-logo"><app-logo /></div>
+        <p>Toegang tot de serverruimtes</p>
+      </section>
+
+      <section class="login">
       <h1>Inloggen</h1>
 
       <form (submit)="login($event)" novalidate>
@@ -45,10 +53,29 @@ import { Auth } from '../services/auth';
           </button>
         </div>
       </form>
-    </section>
+      </section>
+    </div>
   `,
   styles: [`
-    .login { max-width: 400px; margin: var(--space-6) auto 0; }
+    .screen { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); min-height: 100dvh; }
+    .brand {
+      display: flex; flex-direction: column; justify-content: center; gap: var(--space-4);
+      padding: var(--space-6); background: var(--color-header); color: var(--color-surface);
+    }
+    .big-logo { zoom: 2; }
+    .brand p { margin: 0; font-size: var(--text-lg); white-space: nowrap; }
+    .login {
+      display: flex; flex-direction: column; justify-content: center;
+      padding: var(--space-6) max(var(--space-6), calc(50% - 200px)); background: var(--color-surface);
+    }
+    /* Gsm: het formulier onderaan, het donkere vlak met AccessDesk vult de rest van het scherm */
+    @media (max-width: 767.98px) {
+      .screen { grid-template-columns: minmax(0, 1fr); grid-template-rows: 1fr auto; }
+      .brand { align-items: center; padding: var(--space-5) var(--space-4); }
+      .big-logo { zoom: 1.5; }
+      .brand p { font-size: var(--text-base); }
+      .login { justify-content: flex-start; padding: var(--space-5) var(--space-4); }
+    }
     h1 { margin-bottom: var(--space-4); }
     .field { margin-bottom: var(--space-3); }
     .form-error { margin: 0 0 var(--space-3); }
