@@ -36,6 +36,11 @@ export class Auth {
     return ROLE_NAMES[user.role];
   });
 
+  // Wat de ingelogde gebruiker met badgeowners mag, volgens de rollen uit de opdracht
+  canViewBadgeowners = computed(() => this.hasRole('superadmin', 'noc', 'security', 'client'));
+  canCreateBadgeowners = computed(() => this.hasRole('superadmin', 'noc', 'client'));
+  canManageBadgeowners = computed(() => this.hasRole('superadmin', 'noc'));   // wijzigen, blokkeren, verwijderen
+
   // Heeft de ingelogde gebruiker een van deze rollen?
   hasRole(...roles: Role[]) {
     const user = this.user();
