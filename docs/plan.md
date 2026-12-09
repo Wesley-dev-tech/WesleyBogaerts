@@ -265,7 +265,7 @@ The details go to `docs/huisstijl.md` once the palette is chosen.
 | 9 | `feature/app-badgeowners` | Store, list, detail, new badgeowner, room access |
 | 10 | `feature/app-clients` | Store, list, form |
 | 11 | `docs/antwoorden` | `antwoorden.md` (4 open questions) |
-| 12 | `docs/readme` | `README.md` |
+| 12 | `docs/readme` | `README.md` (also where to find the API documentation: Swagger UI, `openapi.yaml`, `requests.http`) |
 | 13 | `master` | Merge of `develop`, only with explicit approval |
 
 Commits: Conventional Commits (`feat(api): ...`, `fix(app): ...`, `docs: ...`), small and in build order. Before every commit: `git status`, `git diff --staged`, scan for secrets and forbidden characters. A teammate (subagent) compares every PR with the course before the PR is made.
@@ -324,3 +324,4 @@ Commits: Conventional Commits (`feat(api): ...`, `fix(app): ...`, `docs: ...`), 
 | 2026-12-09 | Plan approved | Wesley |
 | 2026-12-09 | Resend exactly as in the course: client and `resend.emails.send` in the route file, no `mail.js` (course wins over the house rule). `MAIL_FROM` is `onboarding@resend.dev`, `MAIL_TO` is the address of the Resend account. | Wesley |
 | 2026-12-09 | Superadmin has access to everything, also `GET /scanner/check`: `scannerAuth` accepts the `SCANNER_TOKEN` or a login with role superadmin | Wesley |
+| 2026-12-09 | API documentation approved. The README tells the teacher where to find it: Swagger UI on `http://localhost:3000/docs.html`, the spec on `http://localhost:3000/openapi.yaml` and `WesleyBogaerts_api/requests.http`. Still no link to it in the app. | Wesley |
