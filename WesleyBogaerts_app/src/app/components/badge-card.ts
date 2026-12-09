@@ -27,9 +27,7 @@ import { formatDate, statusIcon, typeName } from '../services/badge-format';
     }
   `,
   styles: [`
-    .card { display: flex; flex-direction: column; gap: var(--space-3); height: 100%; }
-    /* De 5 rijen zijn samen even hoog als de 3 velden en de knop van een formulier ernaast */
-    .info-rows li { height: var(--form-row-height); }
+    .card { height: 100%; }
     .blocked fa-icon { color: var(--color-danger); }
   `]
 })

@@ -1,9 +1,7 @@
 import { Component, computed, inject } from '@angular/core';
 import { Auth } from '../services/auth';
 import { ServerRoom } from '../brand/server-room';
-import { FaIconComponent } from '@fortawesome/angular-fontawesome';
-import { faEnvelope, faIdBadge, faPhone } from '@fortawesome/free-solid-svg-icons';
-import { formatDate } from '../services/badge-format';
+import { BadgeCard } from './badge-card';
 
 // Wat elke rol mag, uit de rollen van de opdracht
 const ROLE_RIGHTS = {
@@ -15,11 +13,11 @@ const ROLE_RIGHTS = {
 };
 
 // De band bovenaan Mijn profiel: een beeld van een serverruimte over de volle breedte als achtergrond.
-// Links staat de begroeting met je rol en company, rechts 1 zwevend kader: je serverruimtes (badgeowner)
-// of wat je mag doen (andere rollen).
+// Links staat de begroeting met je company (je rol staat al in de kop), rechts zwevende kaders: je badge en je serverruimtes
+// (badgeowner) of wat je mag doen (andere rollen). Elk gegeven staat maar 1 keer op de pagina.
 @Component({
   selector: 'app-profile-banner',
-  imports: [ServerRoom, FaIconComponent],
+  imports: [ServerRoom, BadgeCard],
   template: `
     <div class="banner">
       <app-server-room class="art" />
@@ -28,18 +26,13 @@ const ROLE_RIGHTS = {
         <div class="content">
           <div class="welcome">
             <h1>Welkom, {{ user.firstName }}</h1>
-            <p>{{ auth.roleName() }}@if (user.companyName) { bij {{ user.companyName }}}</p>
-            <!-- Je gegevens in het kort, zoals de contactgegevens op de kaart van een datacenter -->
-            <ul class="facts">
-              <li><fa-icon [icon]="faEnvelope" /> {{ user.email }}</li>
-              @if (user.phone) {
-                <li><fa-icon [icon]="faPhone" /> {{ user.phone }}</li>
-              }
-              @if (user.badge; as badge) {
-                <li><fa-icon [icon]="faIdBadge" /> Badge {{ badge.badgeNumber }}, {{ badge.status }}@if (badge.validUntil) {, geldig tot {{ formatDate(badge.validUntil) }}} @else {, geen einddatum}</li>
-              }
-            </ul>
+            @if (user.companyName) {
+              <p>{{ user.companyName }}</p>
+            }
           </div>
+
+          <div class="cards">
+          <app-badge-card />
 
           @if (user.badge; as badge) {
             <section class="panel">
@@ -62,6 +55,7 @@ const ROLE_RIGHTS = {
               </ul>
             </section>
           }
+          </div>
         </div>
       }
     </div>
@@ -78,29 +72,20 @@ const ROLE_RIGHTS = {
     .welcome { color: var(--color-surface); white-space: nowrap; }
     .welcome h1 { margin: 0; color: var(--color-surface); font-size: 2.5rem; font-weight: 600; line-height: 1.1; }
     .welcome p { margin: var(--space-2) 0 0; font-size: var(--text-lg); }
-    .facts { list-style: none; margin: var(--space-5) 0 0; padding: var(--space-4) 0 0; border-top: 1px solid var(--color-line); display: flex; flex-direction: column; gap: var(--space-3); }
-    .facts li { display: flex; align-items: center; gap: var(--space-3); }
-    .facts fa-icon { width: 1.25rem; color: var(--color-line); }
-    .panel { width: 28rem; max-height: 100%; }
-    .info-rows > li { grid-template-columns: 6rem minmax(0, 1fr); }
-    .info-rows li:last-child { border-bottom: 0; }
+    /* Rechts de zwevende kaders naast elkaar, even hoog */
+    .cards { display: flex; align-items: stretch; gap: var(--space-5); max-height: 100%; }
+    .cards > * { width: 22rem; }
     /* Gsm en tablet: de begroeting boven het kader, het kader over de volle breedte */
     @media (max-width: 1023.98px) {
       .content { flex-direction: column; align-items: stretch; padding: var(--space-4); }
       .welcome h1 { font-size: var(--text-2xl); }
-      .panel { width: auto; }
+      .cards { flex-direction: column; }
+      .cards > * { width: auto; }
     }
   `]
 })
 export class ProfileBanner {
   auth = inject(Auth);
-
-  faEnvelope = faEnvelope;
-  faIdBadge = faIdBadge;
-  faPhone = faPhone;
-
-  // De gedeelde functie uit badge-format.ts, zodat de template ze kan gebruiken
-  formatDate = formatDate;
 
   // Wat de ingelogde gebruiker mag, volgens zijn rol
   rights = computed(() => {
