@@ -184,6 +184,7 @@ WesleyBogaerts/
     db.js                  pool with dateStrings: true
     rules.js               all business rules (validation, status)
     avatars.js             the files of the profile photos: folder, types, content check, delete
+    queries.js             the queries that more than one route file needs (companyExists, findRooms)
     server.js              Express app, routers, error handler, app.listen
     requests.http          one example per route, also the error cases
     middleware/

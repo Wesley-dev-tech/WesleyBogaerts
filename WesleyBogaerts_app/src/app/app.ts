@@ -76,7 +76,6 @@ import { Navbar } from './components/navbar/navbar';
       --bs-btn-border-color: var(--color-surface);
     }
 
-    /* De inhoud vult de ruimte tussen de kop en de voet; is een pagina langer, dan schuift ze daartussen */
     /* De voet: 2 regels in het midden, marineblauw met lichte tekst zoals de kop. Hij heeft een vaste hoogte (--footer-height). */
     footer {
       display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--space-2);
@@ -84,6 +83,7 @@ import { Navbar } from './components/navbar/navbar';
       font-size: var(--text-sm); text-align: center; white-space: nowrap;
     }
     footer p { margin: 0; }
+    /* De inhoud vult de ruimte tussen de kop en de voet; is een pagina langer, dan schuift ze daartussen */
     main { position: relative; z-index: 1; height: calc(100dvh - var(--header-height) - var(--footer-height)); padding: var(--space-4) clamp(1.5rem, 4vw, 5rem); overflow: auto; }
     main.full { height: 100dvh; padding: 0; }
 

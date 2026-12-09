@@ -54,7 +54,7 @@ import { Auth } from '../../services/auth';
       <div class="actions">
         <button type="submit" class="btn btn-primary"
                 [disabled]="personalForm().invalid() || sending()"
-                [title]="sending() ? 'Bezig met opslaan' : personalForm().invalid() ? 'Voornaam en achternaam zijn verplicht (maximaal 100 tekens), telefoon maximaal 30 tekens' : ''">
+                [title]="sending() ? 'Bezig met opslaan' : personalForm().invalid() ? 'Voornaam en achternaam (maximaal 100 tekens) en telefoon (maximaal 30 tekens) zijn verplicht' : ''">
           <fa-icon [icon]="faFloppyDisk" />
           @if (sending()) { Bezig met opslaan } @else { Opslaan }
         </button>

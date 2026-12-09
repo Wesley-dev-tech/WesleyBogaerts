@@ -3,7 +3,7 @@ import { api } from './api';
 import { Company } from '../models/company';
 import { ServerRoom } from '../models/server-room';
 
-// De vaste lijsten uit database.sql: companies en serverruimtes (de API leest ze enkel)
+// De lijsten voor de keuzelijsten in de formulieren: de companies en de serverruimtes, opgehaald uit de API
 @Service()
 export class Lookups {
   companies = signal<Company[]>([]);

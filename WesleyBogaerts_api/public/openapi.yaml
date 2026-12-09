@@ -956,7 +956,7 @@ paths:
         Every role. The new password is checked first, then the current one.
         400: "Het wachtwoord moet minstens 8 tekens lang zijn", "Het wachtwoord mag maximaal 72 tekens lang zijn",
         "Je huidige wachtwoord is fout".
-        404: "Gebruiker niet gevonden" (the user from the token no longer exists).
+        404: "Gebruiker niet gevonden", only if the user is deleted between the check of the token and the query (a deleted user normally gets 401).
       operationId: changePassword
       requestBody:
         required: true
@@ -1011,8 +1011,6 @@ paths:
           $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthorized'
-        '404':
-          $ref: '#/components/responses/NotFound'
         '500':
           $ref: '#/components/responses/ServerError'
 

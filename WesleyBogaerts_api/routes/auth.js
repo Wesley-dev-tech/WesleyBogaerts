@@ -10,6 +10,7 @@ import multer from 'multer';
 import db from '../db.js';
 import { auth } from '../middleware/auth.js';
 import { UPLOAD_DIR, AVATAR_TYPES, hasImageContent, deleteAvatarFile } from '../avatars.js';
+import { findRooms } from '../queries.js';
 import { checkPassword, checkPersonalData, badgeStatus } from '../rules.js';
 
 const router = express.Router();
@@ -102,17 +103,8 @@ async function findMe(id) {
   }
   const badge = badges[0];
 
-  // De serverruimtes op de badge, met zaal en datacenter (zelfde query als findRooms in routes/badgeowners.js)
-  const [rooms] = await db.query(
-    `SELECT r.id, r.name, h.name AS hallName, d.name AS datacenterName
-     FROM badge_access a
-     JOIN server_rooms r ON r.id = a.server_room_id
-     JOIN halls h ON h.id = r.hall_id
-     JOIN datacenters d ON d.id = h.datacenter_id
-     WHERE a.badge_id = ?
-     ORDER BY d.name, h.name, r.name`,
-    [badge.id]
-  );
+  // De serverruimtes op de badge, met zaal en datacenter (findRooms staat in queries.js)
+  const rooms = await findRooms(badge.id);
 
   return {
     ...user,

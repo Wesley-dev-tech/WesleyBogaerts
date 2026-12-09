@@ -1,59 +1,44 @@
-# AngularApp
+# AccessDesk: de Angular-app
 
-This project was generated using [Angular CLI](https://github.com/angular/angular-cli) version 22.3.0.
+De app van de examenopdracht AccessDesk (Angular 22). Hoe je de database, de API en de app opstart, staat in de [README van de repo](../README.md). Dit bestand beschrijft enkel de app zelf.
 
-## Development server
+## Opstarten
 
-To start a local development server, run:
-
-```bash
-ng serve
+```
+npm install
+npx ng serve
 ```
 
-Once the server is running, open your browser and navigate to `http://localhost:4200/`. The application will automatically reload whenever you modify any of the source files.
+Open http://localhost:4200. De app roept de API aan via `/api`; `src/proxy.conf.json` stuurt dat door naar http://localhost:3000. De API moet dus ook draaien.
 
-## Code scaffolding
+## Opbouw van `src/app`
 
-Angular CLI includes powerful code scaffolding tools. To generate a new component, run:
+| Map | Wat erin staat |
+| --- | --- |
+| `pages/` | 1 map per pagina, 1 component per route: login, badgeowners, clients, infrastructure, my-badge, profile en contact |
+| `components/` | De delen van een pagina, elk in een eigen map: tabellen, filters, paginering, vensters en formulieren |
+| `services/` | `api.ts` (de enige plek met `fetch`), `auth.ts` (wie is ingelogd), de stores (data uit de API), de filters, de formulieren en gewone hulpfuncties |
+| `models/` | De interfaces, 1 per bestand |
+| `guards/` | `authGuard`, `guestGuard` en `roleGuard` |
 
-```bash
-ng generate component component-name
+`app.routes.ts` bevat alle routes (plat, zonder child routes) en `app.ts` is de schil met de kop, het menu en de voet.
+
+## Afspraken in de code
+
+- Enkel signals en `computed`, geen RxJS.
+- Services met `@Service()` en `inject()`.
+- Formulieren met Signal Forms: `form()`, `[formField]` en de regels `required`, `minLength`, `maxLength` en `email`. Een regel die van iets anders afhangt, is een `computed` in de service van het formulier.
+- `@if` en `@for` in de templates.
+- De regels in de app zijn er voor het gemak van de gebruiker. De API kijkt alles opnieuw na en beslist.
+
+## Stijl
+
+`src/tokens.css` bevat de kleuren en maten, `src/styles.css` de gedeelde stijl en `src/icons.css` de eigen lijn-iconen. De huisstijl staat beschreven in `docs/huisstijl.md`.
+
+## Build
+
+```
+npx ng build
 ```
 
-For a complete list of available schematics (such as `components`, `directives`, or `pipes`), run:
-
-```bash
-ng generate --help
-```
-
-## Building
-
-To build the project run:
-
-```bash
-ng build
-```
-
-This will compile your project and store the build artifacts in the `dist/` directory. By default, the production build optimizes your application for performance and speed.
-
-## Running unit tests
-
-To execute unit tests with the [Vitest](https://vitest.dev/) test runner, use the following command:
-
-```bash
-ng test
-```
-
-## Running end-to-end tests
-
-For end-to-end (e2e) testing, run:
-
-```bash
-ng e2e
-```
-
-Angular CLI does not come with an end-to-end testing framework by default. You can choose one that suits your needs.
-
-## Additional Resources
-
-For more information on using the Angular CLI, including detailed command references, visit the [Angular CLI Overview and Command Reference](https://angular.dev/tools/cli) page.
+De bestanden komen in `dist/`.

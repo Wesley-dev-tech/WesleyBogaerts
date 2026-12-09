@@ -10,8 +10,10 @@ import { checkContact } from '../rules.js';
 const router = express.Router();
 
 // Resend verstuurt de e-mail.
-// De key staat enkel in .env (RESEND_API_KEY) en dus nooit in de Angular-app
-const resend = new Resend(process.env.RESEND_API_KEY);
+// De key staat enkel in .env (RESEND_API_KEY) en dus nooit in de Angular-app.
+// Staat er geen key in .env, dan weigert Resend te starten en zou de hele API niet opstarten.
+// Daarom krijgt hij dan een plaatshouder: de API start, enkel het versturen mislukt (502).
+const resend = new Resend(process.env.RESEND_API_KEY || 're_geen_key');
 
 // Contactformulier: het bericht gaat naar het vaste adres uit .env (MAIL_TO).
 // Volgorde: login nakijken (401), invoer nakijken (400), de mail versturen, lukt dat niet dan 502.

@@ -21,7 +21,7 @@ import { ClientFormFoot } from '../client-form-foot/client-form-foot';
             (submit)="save($event)" novalidate>
         <header class="dialog-head">
           <h2 id="client-dialog-title">{{ title() }}</h2>
-          <button type="button" class="btn btn-outline" (click)="close()" [disabled]="draft.sending()"
+          <button type="button" class="btn btn-outline" (click)="draft.close()" [disabled]="draft.sending()"
                   [title]="draft.sending() ? 'Bezig met opslaan' : 'Het venster sluiten'">
             <fa-icon [icon]="faXmark" /> Sluiten
           </button>
@@ -74,7 +74,7 @@ export class ClientForm implements OnInit, OnDestroy {
   // Een pijlfunctie als veld, zodat removeEventListener dezelfde functie terugvindt: Escape sluit het venster
   private onKey = (event: KeyboardEvent) => {
     if (event.key === 'Escape') {
-      this.close();
+      this.draft.close();
     }
   };
 
@@ -86,13 +86,6 @@ export class ClientForm implements OnInit, OnDestroy {
   // Het venster verdwijnt: niet meer luisteren naar de toetsen
   ngOnDestroy() {
     document.removeEventListener('keydown', this.onKey);
-  }
-
-  // Het venster sluiten zonder op te slaan; tijdens het opslaan blijft het open
-  close() {
-    if (!this.draft.sending()) {
-      this.draft.startNew();
-    }
   }
 
   // Opslaan: een nieuwe client aanmaken of de gekozen client wijzigen; try/catch omdat de server nog kan weigeren

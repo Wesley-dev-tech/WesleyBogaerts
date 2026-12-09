@@ -430,19 +430,6 @@ input[type='date'].form-control::-webkit-calendar-picker-indicator {
   min-height: 0;
 }
 
-/* Het laatste kader van een pagina loopt altijd tot onderaan het scherm, net zoals het kader van een lijst:
-   zo is elke pagina gevuld en blijft er onder de kaders geen losse lege strook over.
-   Het kader zit in een component; is de inhoud langer dan het scherm, dan schuift ze binnen het kader. */
-.page.fill > .fit-row {
-  flex: 1 1 auto;
-  min-height: 0;
-}
-
-.page.fill > .fit-row > .panel {
-  flex: 1;
-  min-height: 0;
-}
-
 /* De regel bovenaan elke pagina, zoals in Blokplek: de titel van de pagina,
    gewoon op de achtergrond van de pagina, zonder kader. */
 .page-head {
@@ -1185,29 +1172,6 @@ input[type='date'].form-control::-webkit-calendar-picker-indicator {
   scrollbar-gutter: stable;
 }
 
-/* Een deel met een eigen knop (bv. in Mijn profiel): onder de velden staat de melding links en de knop rechts
-   op 1 regel. De melding heeft altijd haar plaats, ook als ze leeg is. */
-.dialog .section-foot {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  margin-top: var(--field-gap);
-  white-space: nowrap;
-}
-
-.dialog .section-foot .message {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  min-height: 1.25rem;
-  margin: 0 auto 0 0;
-  font-size: var(--text-sm);
-}
-
-.dialog .section-foot .message.error {
-  color: var(--color-danger);
-}
-
 /* De titel van een deel: klein, in hoofdletters, met de koraalkleurige lijn eronder zoals de koppen van een tabel */
 .dialog-section h3 {
   margin: 0 0 var(--space-3);
@@ -1263,18 +1227,9 @@ input[type='date'].form-control::-webkit-calendar-picker-indicator {
     padding-inline: var(--space-3);
   }
 
-  /* De velden onder elkaar; in een deel met een eigen knop staat de melding boven de knop, in het midden */
+  /* De velden onder elkaar */
   .dialog .fields {
     grid-template-columns: minmax(0, 1fr);
-  }
-
-  .dialog .section-foot {
-    flex-direction: column;
-    gap: var(--space-2);
-  }
-
-  .dialog .section-foot .message {
-    margin: 0;
   }
 
 

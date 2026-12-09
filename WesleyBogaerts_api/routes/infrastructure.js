@@ -4,6 +4,7 @@ import express from 'express';
 import db from '../db.js';
 import { auth, allowRoles } from '../middleware/auth.js';
 import { checkDatacenter, checkName, checkCompanyId, isId } from '../rules.js';
+import { companyExists } from '../queries.js';
 
 const router = express.Router();
 
@@ -170,8 +171,7 @@ router.post('/halls/:id/server-rooms', auth, allowRoles('superadmin'), async (re
   if (halls.length === 0) {
     return res.status(404).json({ error: 'Zaal niet gevonden' });
   }
-  const [companies] = await db.query('SELECT id FROM companies WHERE id = ?', [companyId]);
-  if (companies.length === 0) {
+  if (!(await companyExists(companyId))) {
     return res.status(400).json({ error: 'Deze company bestaat niet' });
   }
 

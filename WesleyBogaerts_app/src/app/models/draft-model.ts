@@ -1,7 +1,7 @@
 import { BadgeType } from './own-badge';
 
 // De velden van het formulier, als tekst zoals de invoervelden ze geven
-// (badgenummer en company worden pas bij het opslaan een getal)
+// (enkel company wordt bij het opslaan een getal; het badgenummer blijft tekst)
 export interface DraftModel {
   firstName: string;
   lastName: string;

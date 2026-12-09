@@ -58,7 +58,7 @@ export class ProfilePhoto {
   sending = signal(false);
 
   // Er is een bestand gekozen: nakijken of het niet te groot is en het dan naar de server sturen.
-  // De server kijkt het type en de grootte ook na, vandaar try/catch voor zijn foutmelding.
+  // De server kijkt het type, de grootte en de inhoud van het bestand na, vandaar try/catch voor zijn foutmelding.
   async upload(event: Event) {
     const input = event.target as HTMLInputElement;
     if (input.files === null || input.files.length === 0) {

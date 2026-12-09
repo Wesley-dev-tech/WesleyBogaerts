@@ -18,7 +18,7 @@ import { ClientDraft } from '../../services/client-draft';
           <span><fa-icon [icon]="faCircleExclamation" /> {{ draft.errorMessage() }}</span>
         }
       </p>
-      <button type="button" class="btn btn-outline" (click)="close()" [disabled]="draft.sending()"
+      <button type="button" class="btn btn-outline" (click)="draft.close()" [disabled]="draft.sending()"
               [title]="draft.sending() ? 'Bezig met opslaan' : 'Het venster sluiten zonder op te slaan'">
         <fa-icon [icon]="faXmark" /> Annuleren
       </button>
@@ -45,16 +45,9 @@ export class ClientFormFoot {
   faUserPlus = faUserPlus;
   faXmark = faXmark;
 
-  // Het venster sluiten zonder op te slaan; tijdens het opslaan blijft het open
-  close() {
-    if (!this.draft.sending()) {
-      this.draft.startNew();
-    }
-  }
-
   // Waarom de knop uit staat: wat verplicht is, met het wachtwoord erbij voor een nieuwe client
   requiredText = computed(() => {
-    const fields = 'Voornaam, achternaam, een geldig e-mailadres en een company';
+    const fields = 'Voornaam, achternaam, een geldig e-mailadres, telefoon en een company';
     return this.draft.editing() === null ? fields + ' en een wachtwoord van minstens 8 tekens zijn verplicht' : fields + ' zijn verplicht';
   });
 }

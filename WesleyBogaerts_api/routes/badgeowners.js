@@ -11,12 +11,15 @@ import db from '../db.js';
 import { auth, adminOnly, allowRoles } from '../middleware/auth.js';
 import { checkEmail, checkPassword, checkPersonalData, checkCompanyId, checkBadge, badgeStatus, isId } from '../rules.js';
 import { deleteAvatarFile } from '../avatars.js';
+import { companyExists, findRooms } from '../queries.js';
 
 const router = express.Router();
 
 // Resend verstuurt de e-mail naar de NOC (zie POST /badgeowners).
-// De key staat enkel in .env (RESEND_API_KEY) en dus nooit in de Angular-app
-const resend = new Resend(process.env.RESEND_API_KEY);
+// De key staat enkel in .env (RESEND_API_KEY) en dus nooit in de Angular-app.
+// Zonder key krijgt Resend een plaatshouder, anders start de API niet (zie routes/contact.js):
+// de badgeowner wordt dan gewoon aangemaakt, enkel de mail mislukt.
+const resend = new Resend(process.env.RESEND_API_KEY || 're_geen_key');
 
 // De kolommen van een badgeowner met zijn badge en company.
 // Ze staan hier 1 keer en worden gebruikt in de lijst en in findBadgeowner.
@@ -73,21 +76,6 @@ async function findBadgeowner(id, user) {
     return null;
   }
   return withStatus(rows[0]);
-}
-
-// De serverruimtes die een badge opent, met zaal en datacenter
-async function findRooms(badgeId) {
-  const [rows] = await db.query(
-    `SELECT r.id, r.name, h.name AS hallName, d.name AS datacenterName
-     FROM badge_access a
-     JOIN server_rooms r ON r.id = a.server_room_id
-     JOIN halls h ON h.id = r.hall_id
-     JOIN datacenters d ON d.id = h.datacenter_id
-     WHERE a.badge_id = ?
-     ORDER BY d.name, h.name, r.name`,
-    [badgeId]
-  );
-  return rows;
 }
 
 // Is elke serverruimte in de lijst een ruimte van deze company?
@@ -168,10 +156,9 @@ router.post('/badgeowners', auth, allowRoles('superadmin', 'noc', 'client'), asy
   if (!Array.isArray(serverRoomIds) || !serverRoomIds.every(id => Number.isInteger(id))) {
     return res.status(400).json({ error: 'serverRoomIds moet een lijst met id\'s zijn' });
   }
-  // Eerst een SELECT: bestaat de company niet, dan geven we zelf een duidelijke melding.
+  // Bestaat de company niet, dan geven we zelf een duidelijke melding (companyExists staat in queries.js).
   // 400 en geen 404, want de company staat in de body: het is foute invoer.
-  const [companies] = await db.query('SELECT id FROM companies WHERE id = ?', [companyId]);
-  if (companies.length === 0) {
+  if (!(await companyExists(companyId))) {
     return res.status(400).json({ error: 'Deze company bestaat niet' });
   }
   if (!(await roomsBelongToCompany(serverRoomIds, companyId))) {

@@ -1,6 +1,6 @@
 // Startpunt van de API. Dit bestand zet enkel de app op:
 // middleware aanzetten, de routes koppelen, fouten opvangen en de server starten.
-// Hier staat geen SQL en geen controle van rollen: de query's staan in routes/,
+// Hier staat geen SQL en geen controle van rollen: de query's staan in routes/ (en de gedeelde in queries.js),
 // de controle van token en rol in middleware/auth.js en de regels voor de invoer in rules.js.
 // De waarden uit .env (poort, database, JWT_SECRET) leest Node zelf in met --env-file (zie package.json).
 import express from 'express';

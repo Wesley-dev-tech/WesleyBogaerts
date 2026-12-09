@@ -68,6 +68,13 @@ export class ClientDraft {
     this.open.set(true);
   }
 
+  // Het venster sluiten zonder op te slaan (Sluiten, Annuleren en Escape); tijdens het opslaan blijft het open
+  close() {
+    if (!this.sending()) {
+      this.startNew();
+    }
+  }
+
   // Het opslaan begint: de knoppen gaan uit en de vorige melding verdwijnt
   startSaving() {
     this.sending.set(true);

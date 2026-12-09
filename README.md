@@ -36,7 +36,7 @@ Kopieer `.env.example` naar `.env` en vul de waarden in. Bij elke sleutel staat 
 | `MAIL_FROM` | `onboarding@resend.dev` |
 | `MAIL_TO` | het e-mailadres van je Resend-account |
 
-Zonder Resend-gegevens werkt alles, behalve de 2 mails (de melding aan de NOC als een client een badgeowner aanmaakt, en het contactformulier).
+Zonder Resend-gegevens start de API gewoon en werkt alles, behalve de 2 mails: de melding aan de NOC als een client een badgeowner aanmaakt (de badgeowner wordt wel aangemaakt), en het contactformulier (dat antwoordt dan 502).
 
 ```
 npm run dev

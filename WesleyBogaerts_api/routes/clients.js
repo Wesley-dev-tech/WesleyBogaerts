@@ -7,18 +7,12 @@ import db from '../db.js';
 import { auth, adminOnly } from '../middleware/auth.js';
 import { checkEmail, checkPassword, checkPersonalData, checkCompanyId, isId } from '../rules.js';
 import { deleteAvatarFile } from '../avatars.js';
+import { companyExists } from '../queries.js';
 
 const router = express.Router();
 
 // Clients beheren mag enkel de NOC admin (en de superadmin): auth en adminOnly op elke route.
 // Zonder login krijg je 401, met een andere rol 403.
-
-// Bestaat deze company? Eerst een SELECT, zodat we zelf een duidelijke 400 kunnen geven
-// in plaats van een fout van de foreign key (dat zou een 500 worden).
-async function companyExists(companyId) {
-  const [rows] = await db.query('SELECT id FROM companies WHERE id = ?', [companyId]);
-  return rows.length > 0;
-}
 
 // Haalt 1 client op, of null als er geen client met dit id is.
 // Gebruikt na het aanmaken en het aanpassen, om de bewaarde client terug te sturen met de naam van zijn company.
