@@ -7,12 +7,11 @@ import { BadgeownerStore } from '../../services/badgeowner-store';
 import { BadgeownerEdit } from '../../services/badgeowner-edit';
 import { Lookups } from '../../services/lookups';
 
-// Venster Bekijken, deel Serverruimtes: de ruimtes waar de badge toegang toe heeft, als tabel met een vaste hoogte
-// (de kolomkoppen en 3 rijen) die binnen haar deel schuift, zo is het venster altijd even hoog.
-// NOC en superadmin kunnen erboven een serverruimte toekennen (keuzelijst met de ruimtes van de company
-// waar de badge nog geen toegang toe heeft) en per rij de toegang intrekken. Security en client zien enkel de tabel.
-// Een fout komt in de melding onderaan het venster (zie badgeowner-edit.ts). Het venster is al 1 formulier (Opslaan),
-// daarom is Toekennen een gewone knop en geen tweede formulier.
+// Venster Bekijken, deel Serverruimtes: de ruimtes op de badge als tabel met een vaste hoogte (de kolomkoppen
+// en 3 rijen) die binnen haar deel schuift, zo is het venster altijd even hoog. NOC en superadmin kunnen erboven
+// een serverruimte toekennen (keuzelijst met de ruimtes van de company die nog niet op de badge staan) en per rij
+// de toegang intrekken. Security en client zien enkel de tabel. Een fout komt in de melding onderaan het venster
+// (zie badgeowner-edit.ts). Het venster is al 1 formulier, daarom is Toekennen een gewone knop en geen formulier.
 @Component({
   selector: 'app-badgeowner-rooms',
   imports: [FormField, FaIconComponent],
