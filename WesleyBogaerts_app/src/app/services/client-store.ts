@@ -9,6 +9,9 @@ import { ClientUpdate } from '../models/client-update';
 export class ClientStore {
   clients = signal<Client[]>([]);
 
+  // De melding als het laden van de lijst mislukt: de pagina zet ze, de kop van het kader toont ze
+  loadError = signal('');
+
   // De lijst ophalen voor de polling. Ze komt nog niet in de signal:
   // de pagina beslist of het antwoord nog nodig is (nog ingelogd).
   async fetchAll(): Promise<Client[]> {
@@ -35,5 +38,6 @@ export class ClientStore {
   // Na het uitloggen mag de volgende gebruiker deze clients niet meer zien
   clear() {
     this.clients.set([]);
+    this.loadError.set('');
   }
 }

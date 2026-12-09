@@ -4,12 +4,12 @@ import { FaIconComponent } from '@fortawesome/angular-fontawesome';
 import { faCircleExclamation, faEye, faEyeSlash } from '@fortawesome/free-solid-svg-icons';
 import { ClientDraft } from '../services/client-draft';
 
-// Het startwachtwoord van een nieuwe client, met een oogje om het te tonen (zoals bij een nieuwe badgeowner)
+// Het wachtwoord van een nieuwe client, met een oogje om het te tonen (zoals bij een nieuwe badgeowner)
 @Component({
   selector: 'app-client-password-field',
   imports: [FormField, FaIconComponent],
   template: `
-    <label class="form-label" for="client-password">Startwachtwoord</label>
+    <label class="form-label" for="client-password">Wachtwoord</label>
     <div class="password-field">
       <input id="client-password" class="form-control" [type]="showPassword() ? 'text' : 'password'"
              autocomplete="new-password" [formField]="clientForm.password" />
@@ -21,7 +21,7 @@ import { ClientDraft } from '../services/client-draft';
       </button>
     </div>
     @if (clientForm.password().touched() && clientForm.password().invalid()) {
-      @for (error of clientForm.password().errors(); track error.kind) {
+      @for (error of clientForm.password().errors().slice(0, 1); track error.kind) {
         <p class="field-error"><fa-icon [icon]="faCircleExclamation" /> {{ error.message }}</p>
       }
     }

@@ -1,38 +1,45 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, inject, signal } from '@angular/core';
 import { FaIconComponent } from '@fortawesome/angular-fontawesome';
-import { faChevronLeft, faChevronRight, faCircleExclamation, faPen, faTrash, faXmark } from '@fortawesome/free-solid-svg-icons';
+import { faCircleExclamation, faPen, faTrash, faXmark } from '@fortawesome/free-solid-svg-icons';
 import { ClientStore } from '../services/client-store';
 import { ClientDraft } from '../services/client-draft';
+import { ClientFilter } from '../services/client-filter';
+import { ClientHead } from './client-head';
+import { ClientFilterRow } from './client-filter-row';
+import { ClientPager } from './client-pager';
 import { Client } from '../models/client';
 
-const PER_PAGE = 10;
-
-// De tabel met clients, 10 per pagina, zoals de tabel met badgeowners. Onder 1200px wordt elke rij een blok met labels.
-// Elke rij heeft dezelfde knoppen: aanpassen (in het formulier erboven) en verwijderen (na een bevestiging).
+// Het kader met de clients: de kop, de filters, de tabel (zoveel rijen als er op het scherm passen) en de paginering.
+// Elke rij heeft dezelfde knoppen: aanpassen (in het formulier boven de tabel) en verwijderen (na een bevestiging in de rij zelf).
+// Smaller dan 1200px maakt styles.css van elke rij een lijst "label: waarde" (via data-label).
 @Component({
   selector: 'app-client-table',
-  imports: [FaIconComponent],
+  imports: [FaIconComponent, ClientHead, ClientFilterRow, ClientPager],
   template: `
-    <section class="panel list">
-      <h2 class="panel-title"><span class="line-icon line-icon-users" aria-hidden="true"></span> Overzicht</h2>
+    <section class="panel table-panel fill-row">
+      <app-client-head />
+      <app-client-filter-row />
 
-      @if (errorMessage()) {
-        <p class="form-error"><fa-icon [icon]="faCircleExclamation" /> {{ errorMessage() }}</p>
-      }
-
-      <div class="rows">
-        <table>
+      <div class="table-scroll">
+        <table class="data-table">
           <thead>
-            <tr><th>Naam</th><th>E-mail</th><th>Telefoon</th><th>Company</th><th></th></tr>
+            <tr><th>Naam</th><th>E-mail</th><th>Telefoon</th><th>Company</th><th class="row-actions"></th></tr>
           </thead>
           <tbody>
-            @for (client of visibleRows(); track client.id) {
+            @for (client of filter.visible(); track client.id) {
               <tr>
                 <td data-label="Naam">{{ client.firstName }} {{ client.lastName }}</td>
-                <td data-label="E-mail">{{ client.email }}</td>
-                <td data-label="Telefoon">{{ client.phone || 'Niet ingevuld' }}</td>
-                <td data-label="Company">{{ client.companyName }}</td>
-                <td class="action">
+                <!-- Mislukt het verwijderen, dan staat de melding op de plaats van de gegevens: de rij blijft even hoog -->
+                @if (failedId() === client.id) {
+                  <td class="row-error" colspan="3" data-label="Fout">
+                    <span class="form-error"><fa-icon [icon]="faCircleExclamation" /> {{ errorMessage() }}</span>
+                  </td>
+                } @else {
+                  <td data-label="E-mail">{{ client.email }}</td>
+                  <td data-label="Telefoon">{{ client.phone || 'Niet ingevuld' }}</td>
+                  <td data-label="Company">{{ client.companyName }}</td>
+                }
+                <td class="row-actions">
                   @if (confirmingId() === client.id) {
                     <button type="button" class="btn btn-outline" (click)="remove(client)"
                             [disabled]="removing()" [title]="removing() ? 'Bezig met verwijderen' : ''">
@@ -48,109 +55,71 @@ const PER_PAGE = 10;
                             [title]="draft.editing()?.id === client.id ? 'Deze client staat al in het formulier' : ''">
                       <fa-icon [icon]="faPen" /> Aanpassen
                     </button>
-                    <button type="button" class="btn btn-outline" (click)="confirmingId.set(client.id)">
+                    <button type="button" class="btn btn-outline" (click)="confirm(client)">
                       <fa-icon [icon]="faTrash" /> Verwijderen
                     </button>
                   }
                 </td>
               </tr>
+            } @empty {
+              <tr><td class="empty" colspan="5">Geen clients gevonden</td></tr>
             }
           </tbody>
         </table>
       </div>
 
-      <div class="pager">
-        <button type="button" class="btn btn-outline" (click)="page.set(currentPage() - 1)"
-                [disabled]="currentPage() === 1"
-                [title]="currentPage() === 1 ? 'Je bent al op de eerste pagina' : 'Naar de vorige pagina'">
-          <fa-icon [icon]="faChevronLeft" /> Vorige
-        </button>
-        <span>{{ currentPage() }} van {{ pageCount() }}</span>
-        <button type="button" class="btn btn-outline" (click)="page.set(currentPage() + 1)"
-                [disabled]="currentPage() === pageCount()"
-                [title]="currentPage() === pageCount() ? 'Je bent al op de laatste pagina' : 'Naar de volgende pagina'">
-          Volgende <fa-icon [icon]="faChevronRight" />
-        </button>
-      </div>
+      <app-client-pager />
     </section>
   `,
   styles: [`
-    /* Het kader vult de hoogte: titel bovenaan, paginering onderaan, de rijen schuiven ertussen */
-    .list { display: flex; flex-direction: column; height: 100%; }
-    .form-error { white-space: nowrap; }
-    .rows { flex: 1; min-height: 0; overflow: auto; }
-    table { width: 100%; border-collapse: collapse; }
-    th { font-weight: 700; text-align: left; border-bottom: 1px solid var(--color-line); }
-    th, td { padding: var(--space-2) var(--space-3); white-space: nowrap; vertical-align: middle; }
-    th:first-child, td:first-child { padding-left: 0; }
-    th:last-child, td:last-child { padding-right: 0; }
-    tbody tr + tr { border-top: 1px solid var(--color-line); }
-    .action { text-align: right; }
-    .action .btn + .btn { margin-left: var(--space-3); }
-    .pager {
-      display: flex; align-items: center; justify-content: flex-end; gap: var(--space-3);
-      padding-top: var(--space-4); white-space: nowrap;
-    }
-
-    /* Onder 1200px: elke rij een blok met elke waarde achter zijn label, de blokken naast elkaar als het past */
+    /* Het kader vult de hoogte van dit component (zie pages/clients.ts), de paginering staat onderaan */
+    .fill-row { flex: 1; min-height: 0; }
+    /* De kop, de filters en de paginering zijn zo hoog als hun inhoud: de tabel krijgt de rest */
+    app-client-head, app-client-filter-row, app-client-pager { display: block; flex: none; }
+    /* De kolom met de knoppen is altijd even breed, ook als de 2 knoppen van de bevestiging er staan:
+       zo verspringen de andere kolommen niet */
+    .data-table .row-actions { width: 21rem; }
+    .row-error .form-error { margin: 0; }
     @media (max-width: 1199.98px) {
-      thead { display: none; }
-      table, tr, td { display: block; }
-      tbody { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(18rem, 100%), 1fr)); column-gap: var(--space-6); }
-      tbody tr + tr { border-top: 0; }
-      tr { padding: var(--space-3) 0; border-top: 1px solid var(--color-line); }
-      th, td { padding: var(--space-1) 0; }
-      td { display: flex; align-items: center; gap: var(--space-2); }
-      td[data-label]::before { content: attr(data-label) ':'; font-weight: 700; }
-      .action { gap: var(--space-3); padding-top: var(--space-2); }
-      .action .btn + .btn { margin-left: 0; }
-    }
-    /* Gsm: knoppen in het midden */
-    @media (max-width: 767.98px) {
-      .action, .pager { justify-content: center; }
+      .data-table .row-actions { width: auto; }
+      /* De melding is even hoog als de 3 regels gegevens die ze vervangt */
+      .row-error { min-height: calc(4.5 * var(--text-sm) + 2 * var(--space-1)); }
     }
   `]
 })
 export class ClientTable {
   private store = inject(ClientStore);
   draft = inject(ClientDraft);
-
-  page = signal(1);
-
-  // Het aantal pagina's, minstens 1
-  pageCount = computed(() => Math.max(1, Math.ceil(this.store.clients().length / PER_PAGE)));
-
-  // Wordt de lijst korter door het pollen, dan tonen we de laatste pagina die nog bestaat
-  currentPage = computed(() => Math.min(this.page(), this.pageCount()));
-
-  visibleRows = computed(() => {
-    const start = (this.currentPage() - 1) * PER_PAGE;
-    return this.store.clients().slice(start, start + PER_PAGE);
-  });
+  filter = inject(ClientFilter);
 
   confirmingId = signal<number | null>(null);   // de client waarvoor nu de bevestiging staat
+  failedId = signal<number | null>(null);       // de client waarbij het verwijderen mislukte
   removing = signal(false);
   errorMessage = signal('');
 
-  faChevronLeft = faChevronLeft;
-  faChevronRight = faChevronRight;
   faCircleExclamation = faCircleExclamation;
   faPen = faPen;
   faTrash = faTrash;
   faXmark = faXmark;
 
+  confirm(client: Client) {
+    this.failedId.set(null);
+    this.confirmingId.set(client.id);
+  }
+
   async remove(client: Client) {
     this.removing.set(true);
-    this.errorMessage.set('');
+    this.failedId.set(null);
 
     try {
       await this.store.remove(client.id);
-      // Stond deze client in het formulier, dan wordt het formulier weer leeg
+      // Stond deze client in het formulier, dan gaat het formulier dicht
       if (this.draft.editing()?.id === client.id) {
         this.draft.startNew();
       }
     } catch (error) {
       this.errorMessage.set((error as Error).message);
+      this.failedId.set(client.id);
     }
 
     this.confirmingId.set(null);

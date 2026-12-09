@@ -1,63 +1,45 @@
-import { Component, OnDestroy, OnInit, inject, signal } from '@angular/core';
+import { Component, OnDestroy, OnInit, inject } from '@angular/core';
 import { Router } from '@angular/router';
-import { FaIconComponent } from '@fortawesome/angular-fontawesome';
-import { faCircleExclamation, faUserPlus } from '@fortawesome/free-solid-svg-icons';
 import { Auth } from '../services/auth';
 import { ClientStore } from '../services/client-store';
 import { ClientDraft } from '../services/client-draft';
+import { Lookups } from '../services/lookups';
 import { ClientForm } from '../components/client-form';
 import { ClientTable } from '../components/client-table';
+import { WelcomePanel } from '../components/welcome-panel';
 
-// Clients beheren (NOC en superadmin): bovenaan het formulier voor een nieuwe of gekozen client,
-// daaronder de tabel die de rest van de hoogte vult. De lijst wordt elke 5 seconden opnieuw opgehaald.
+// Clients beheren (NOC en superadmin), zoals de lijst met badgeowners: bovenaan de titel en de begroeting,
+// daaronder 1 kader met de kop, de filters, de tabel en de paginering.
+// Het formulier (nieuwe client of aanpassen) is een eigen kader boven dat kader, enkel als het open staat.
+// De lijst wordt elke 5 seconden opnieuw opgehaald.
 @Component({
   selector: 'app-clients',
-  imports: [FaIconComponent, ClientForm, ClientTable],
+  imports: [ClientForm, ClientTable, WelcomePanel],
   template: `
-    <div class="page">
-      <div class="title">
-        <h1>Clients</h1>
-        <button type="button" class="btn btn-primary" (click)="draft.startNew()" [disabled]="draft.editing() === null"
-                [title]="draft.editing() === null ? 'Het formulier staat al klaar voor een nieuwe client' : ''">
-          <fa-icon [icon]="faUserPlus" /> Nieuwe client
-        </button>
-      </div>
+    <div class="page fill">
+      <header class="page-head">
+        <h1><span class="line-icon line-icon-users" aria-hidden="true"></span> Clients</h1>
+        <app-welcome-panel />
+      </header>
 
-      <div class="content">
-        @if (errorMessage()) {
-          <div class="panel error">
-            <p class="form-error"><fa-icon [icon]="faCircleExclamation" /> {{ errorMessage() }}</p>
-          </div>
-        }
+      @if (draft.open()) {
         <app-client-form />
-        <app-client-table />
-      </div>
+      }
+
+      <app-client-table />
     </div>
   `,
   styles: [`
-    /* Titel bovenaan, het formulier zo hoog als het nodig heeft, de tabel vult de rest van de hoogte */
-    .title { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
-    h1 { white-space: nowrap; }
-    .content { display: flex; flex-direction: column; gap: var(--space-5); min-height: 0; }
-    .error { flex: none; padding: var(--space-4) var(--space-6); }
-    .error p { margin: 0; }
-    app-client-form { display: block; flex: none; }
-    app-client-table { display: block; flex: 1; min-height: 0; }
-    /* Gsm: titel en knop onder elkaar in het midden */
-    @media (max-width: 767.98px) {
-      .title { flex-direction: column; }
-    }
+    /* Het kader met de tabel neemt de rest van het scherm: het loopt tot onderaan, de paginering staat onderaan in het kader */
+    app-client-table { display: flex; flex-direction: column; flex: 1; min-height: 0; }
   `]
 })
 export class Clients implements OnInit, OnDestroy {
   private auth = inject(Auth);
   private store = inject(ClientStore);
-  private router = inject(Router);
   draft = inject(ClientDraft);
-
-  errorMessage = signal('');
-  faCircleExclamation = faCircleExclamation;
-  faUserPlus = faUserPlus;
+  private lookups = inject(Lookups);
+  private router = inject(Router);
 
   private timer: ReturnType<typeof setInterval> | undefined;
   private refreshing = false;   // true: er loopt al een vraag naar de server, een nieuwe slaan we over
@@ -69,15 +51,31 @@ export class Clients implements OnInit, OnDestroy {
     }
   };
 
-  ngOnInit() {
+  // Verandert het venster van grootte, dan passen er meer of minder rijen op het scherm
+  private onResize = () => {
+    this.draft.fitRows();
+  };
+
+  async ngOnInit() {
+    this.draft.startNew();   // de pagina begint zonder formulier
+    this.draft.fitRows();    // zoveel rijen als er op het scherm passen, gemeten na het tekenen
+    window.addEventListener('resize', this.onResize);
     this.refresh();
     this.timer = setInterval(() => this.refresh(), 5000);
     document.addEventListener('visibilitychange', this.onVisible);
+
+    // De companies voor de keuzelijst in het formulier
+    try {
+      await this.lookups.loadCompanies();
+    } catch (error) {
+      this.store.loadError.set((error as Error).message);
+    }
   }
 
   ngOnDestroy() {
     clearInterval(this.timer);
     document.removeEventListener('visibilitychange', this.onVisible);
+    window.removeEventListener('resize', this.onResize);
   }
 
   // Haalt de lijst op en past enkel de signal aan. Het formulier blijft zoals het is.
@@ -92,7 +90,7 @@ export class Clients implements OnInit, OnDestroy {
       const clients = await this.store.fetchAll();
       if (this.auth.isLoggedIn()) {
         this.store.clients.set(clients);
-        this.errorMessage.set('');
+        this.store.loadError.set('');
       }
     } catch (error) {
       await this.handleError(error as Error);
@@ -108,6 +106,6 @@ export class Clients implements OnInit, OnDestroy {
       this.router.navigate(['/login']);
       return;
     }
-    this.errorMessage.set(error.message);
+    this.store.loadError.set(error.message);
   }
 }
