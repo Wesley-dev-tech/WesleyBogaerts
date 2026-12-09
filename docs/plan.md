@@ -330,3 +330,4 @@ Commits: Conventional Commits (`feat(api): ...`, `fix(app): ...`, `docs: ...`), 
 | 2026-12-09 | Palette A from coolors.co (`2b2d42-8d99ae-edf2f4-ef233c-d90429`), used soberly: color only where it means something, after rejecting dark, warm and very colorful proposals | Wesley |
 | 2026-12-09 | The UI follows the structure of Wesley's other apps (angular_app_bib): light header with a thin line, active link underlined, one centered content column, thin panels, tables with bold column titles and square icon buttons | Wesley |
 | 2026-12-09 | Own house style (`docs/huisstijl.md`), own logo and own favicon | Wesley |
+| 2026-12-09 | Every password field gets a small eye icon inside the field to show or hide the password. It is the only icon without a word next to it; its `title` and `aria-label` say Toon wachtwoord or Verberg wachtwoord | Wesley |

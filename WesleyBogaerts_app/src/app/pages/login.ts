@@ -2,7 +2,7 @@ import { Component, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { form, FormField, required } from '@angular/forms/signals';
 import { FaIconComponent } from '@fortawesome/angular-fontawesome';
-import { faCircleExclamation, faRightToBracket } from '@fortawesome/free-solid-svg-icons';
+import { faCircleExclamation, faEye, faEyeSlash, faRightToBracket } from '@fortawesome/free-solid-svg-icons';
 import { Auth } from '../services/auth';
 
 @Component({
@@ -20,7 +20,16 @@ import { Auth } from '../services/auth';
 
         <div class="field">
           <label class="form-label" for="password">Wachtwoord</label>
-          <input id="password" class="form-control" type="password" autocomplete="current-password" [formField]="loginForm.password" />
+          <div class="password-field">
+            <input id="password" class="form-control" [type]="showPassword() ? 'text' : 'password'"
+                   autocomplete="current-password" [formField]="loginForm.password" />
+            <button type="button" class="eye" [attr.aria-pressed]="showPassword()"
+                    [title]="showPassword() ? 'Verberg wachtwoord' : 'Toon wachtwoord'"
+                    [attr.aria-label]="showPassword() ? 'Verberg wachtwoord' : 'Toon wachtwoord'"
+                    (click)="showPassword.set(!showPassword())">
+              <fa-icon [icon]="showPassword() ? faEyeSlash : faEye" />
+            </button>
+          </div>
         </div>
 
         @if (errorMessage()) {
@@ -51,6 +60,8 @@ export class Login {
 
   faCircleExclamation = faCircleExclamation;
   faRightToBracket = faRightToBracket;
+  faEye = faEye;
+  faEyeSlash = faEyeSlash;
 
   loginModel = signal({ email: '', password: '' });
 
@@ -61,6 +72,7 @@ export class Login {
 
   errorMessage = signal('');
   sending = signal(false);   // true zolang we op de server wachten
+  showPassword = signal(false);   // true: het wachtwoord staat als gewone tekst in het veld
 
   async login(event: Event) {
     event.preventDefault();

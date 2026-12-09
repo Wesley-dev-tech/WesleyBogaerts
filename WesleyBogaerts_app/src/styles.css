@@ -197,3 +197,29 @@ a { color: var(--color-ink); text-underline-offset: 2px; }
 .form-control:-webkit-autofill:focus {
   box-shadow: 0 0 0 100px var(--color-bg) inset, var(--focus-ring);
 }
+
+/* Wachtwoordveld met een klein oogje rechts in het veld om het wachtwoord te tonen of te verbergen */
+.password-field {
+  position: relative;
+}
+
+.password-field .form-control {
+  padding-right: 40px;
+}
+
+.password-field .eye {
+  position: absolute;
+  top: 50%;
+  right: 4px;
+  transform: translateY(-50%);
+  width: 32px;
+  height: 28px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--color-ink);
+  cursor: pointer;
+}

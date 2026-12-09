@@ -1,7 +1,7 @@
 import { Component, inject, signal } from '@angular/core';
 import { form, FormField, required, minLength, maxLength } from '@angular/forms/signals';
 import { FaIconComponent } from '@fortawesome/angular-fontawesome';
-import { faCircleCheck, faCircleExclamation, faKey } from '@fortawesome/free-solid-svg-icons';
+import { faCircleCheck, faCircleExclamation, faEye, faEyeSlash, faKey } from '@fortawesome/free-solid-svg-icons';
 import { Auth } from '../services/auth';
 
 // Formulier om het eigen wachtwoord te wijzigen
@@ -14,8 +14,16 @@ import { Auth } from '../services/auth';
 
       <div class="field">
         <label class="form-label" for="currentPassword">Huidig wachtwoord</label>
-        <input id="currentPassword" class="form-control" type="password" autocomplete="current-password"
-               [formField]="passwordForm.currentPassword" />
+        <div class="password-field">
+          <input id="currentPassword" class="form-control" [type]="showCurrent() ? 'text' : 'password'"
+                 autocomplete="current-password" [formField]="passwordForm.currentPassword" />
+          <button type="button" class="eye" [attr.aria-pressed]="showCurrent()"
+                  [title]="showCurrent() ? 'Verberg wachtwoord' : 'Toon wachtwoord'"
+                  [attr.aria-label]="showCurrent() ? 'Verberg wachtwoord' : 'Toon wachtwoord'"
+                  (click)="showCurrent.set(!showCurrent())">
+            <fa-icon [icon]="showCurrent() ? faEyeSlash : faEye" />
+          </button>
+        </div>
         @if (passwordForm.currentPassword().touched() && passwordForm.currentPassword().invalid()) {
           @for (error of passwordForm.currentPassword().errors(); track error.kind) {
             <p class="field-error"><fa-icon [icon]="faCircleExclamation" /> {{ error.message }}</p>
@@ -25,8 +33,16 @@ import { Auth } from '../services/auth';
 
       <div class="field">
         <label class="form-label" for="newPassword">Nieuw wachtwoord</label>
-        <input id="newPassword" class="form-control" type="password" autocomplete="new-password"
-               [formField]="passwordForm.newPassword" />
+        <div class="password-field">
+          <input id="newPassword" class="form-control" [type]="showNew() ? 'text' : 'password'"
+                 autocomplete="new-password" [formField]="passwordForm.newPassword" />
+          <button type="button" class="eye" [attr.aria-pressed]="showNew()"
+                  [title]="showNew() ? 'Verberg wachtwoord' : 'Toon wachtwoord'"
+                  [attr.aria-label]="showNew() ? 'Verberg wachtwoord' : 'Toon wachtwoord'"
+                  (click)="showNew.set(!showNew())">
+            <fa-icon [icon]="showNew() ? faEyeSlash : faEye" />
+          </button>
+        </div>
         @if (passwordForm.newPassword().touched() && passwordForm.newPassword().invalid()) {
           @for (error of passwordForm.newPassword().errors(); track error.kind) {
             <p class="field-error"><fa-icon [icon]="faCircleExclamation" /> {{ error.message }}</p>
@@ -58,6 +74,8 @@ export class PasswordForm {
   faCircleCheck = faCircleCheck;
   faCircleExclamation = faCircleExclamation;
   faKey = faKey;
+  faEye = faEye;
+  faEyeSlash = faEyeSlash;
 
   passwordModel = signal({ currentPassword: '', newPassword: '' });
 
@@ -72,6 +90,8 @@ export class PasswordForm {
   errorMessage = signal('');
   saved = signal(false);
   sending = signal(false);
+  showCurrent = signal(false);   // true: het wachtwoord staat als gewone tekst in het veld
+  showNew = signal(false);
 
   async save(event: Event) {
     event.preventDefault();
