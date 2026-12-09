@@ -99,6 +99,11 @@ router.delete('/datacenters/:id', auth, allowRoles('superadmin'), async (req, re
 
 // Nieuwe zaal in een datacenter (nog zonder serverruimtes)
 router.post('/datacenters/:id/halls', auth, allowRoles('superadmin'), async (req, res) => {
+  // Een id dat geen geldig getal is, bestaat niet
+  if (!isId(req.params.id)) {
+    return res.status(404).json({ error: 'Datacenter niet gevonden' });
+  }
+
   const { name } = req.body ?? {};
 
   const error = checkName(name);
@@ -155,6 +160,11 @@ router.delete('/halls/:id', auth, allowRoles('superadmin'), async (req, res) => 
 
 // Nieuwe serverruimte in een zaal, voor 1 company
 router.post('/halls/:id/server-rooms', auth, allowRoles('superadmin'), async (req, res) => {
+  // Een id dat geen geldig getal is, bestaat niet
+  if (!isId(req.params.id)) {
+    return res.status(404).json({ error: 'Zaal niet gevonden' });
+  }
+
   const { name, companyId } = req.body ?? {};
 
   const error = checkName(name) ?? checkCompanyId(companyId);

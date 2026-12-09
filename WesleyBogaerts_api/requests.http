@@ -210,7 +210,7 @@ Authorization: Bearer {{tokenClient}}
 GET {{base}}/clients
 Authorization: Bearer {{tokenSecurity}}
 
-### Alle clients als noc (verwacht: 200, 8 clients van 7 companies)
+### Alle clients als noc (verwacht: 200, 8 clients van 6 companies)
 GET {{base}}/clients
 Authorization: Bearer {{tokenNoc}}
 
