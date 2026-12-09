@@ -43,8 +43,8 @@ import { formatDate, statusIcon, typeName } from '../services/badge-format';
     .card > .panel-title { margin-bottom: var(--field-gap); }
     .card .info-rows { gap: 0.6rem; }
     .card > .rooms { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--color-line) transparent; }
-    /* Tussentitel in het kader, met een dunne lijn erboven */
-    .sub { margin: var(--space-4) 0 var(--space-2); padding-top: var(--space-3); border-top: 1px solid var(--color-line); font-size: var(--text-lg); font-weight: 500; }
+    /* Tussentitel in het kader, met een dunne lijn erboven: even veel ruimte boven als onder de lijn */
+    .sub { margin: var(--space-4) 0 var(--space-3); padding-top: var(--space-4); border-top: 1px solid var(--color-line); font-size: var(--text-lg); font-weight: 500; }
     .blocked fa-icon { color: var(--color-danger); }
   `]
 })
