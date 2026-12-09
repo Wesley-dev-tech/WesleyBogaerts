@@ -980,8 +980,13 @@ input[type='date'].form-control::-webkit-calendar-picker-indicator {
   margin: 0;
 }
 
+/* De keuzelijst is even hoog als de knoppen van de paginering en net breed genoeg voor het langste woord */
 .pager .page-size .form-select {
-  width: 9.5rem;
+  width: 8.5rem;
+  height: var(--button-height);
+  padding-block: 0;
+  padding-left: var(--space-2);
+  font-size: var(--text-sm);
 }
 
 .pager .pager-nav {
