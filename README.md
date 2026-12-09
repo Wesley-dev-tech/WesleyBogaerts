@@ -144,6 +144,10 @@ WesleyBogaerts_app/src/
 - The illustrations, the logo and the icons are own SVG drawings: nothing was downloaded.
 - Infrastructure (companies, datacenters, halls, server rooms) is in the test data; the superadmin can add and remove datacenters, halls and server rooms.
 
+## Known limitation
+
+The company of a client is stored in the JWT. When the NOC moves a client to another company, that client keeps seeing the badgeowners of the old company until the token expires (at most 1 hour) or until the client logs in again.
+
 ## AI log
 
 ### Tools
