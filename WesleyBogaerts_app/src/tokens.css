@@ -59,6 +59,12 @@
   /* Een kader lijkt te zweven: een zachte schaduw in marineblauw, schuin rechts eronder */
   --shadow-float: 0.625rem 0.625rem 0.625rem rgb(19 41 75 / 0.3);
 
+  /* Ruimte tussen 2 velden in een formulier: groot genoeg om een foutmelding in het midden te tonen */
+  --field-gap: 1.5rem;
+
+  /* Binnenmarge van een kader */
+  --panel-padding: 1.5rem;
+
   /* Het icoon rechtsboven in een kader en de grootte van de titel */
   --panel-icon: 2.5rem;
   --text-panel-title: 1.5rem;

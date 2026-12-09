@@ -21,7 +21,11 @@ import { Auth } from './services/auth';
         </nav>
 
         <div class="user">
-          <span class="who">{{ auth.fullName() }}, {{ auth.roleName() }}</span>
+          <span class="who">
+            <span class="line-icon line-icon-user" aria-hidden="true"></span>
+            <span class="name">{{ auth.fullName() }}</span>
+            <span class="role">{{ auth.roleName() }}</span>
+          </span>
           <button type="button" class="btn btn-outline" (click)="logout()">
             <fa-icon [icon]="faRightFromBracket" /> Uitloggen
           </button>
@@ -52,7 +56,15 @@ import { Auth } from './services/auth';
     }
     nav a.active { border-bottom-color: var(--color-accent); }
     .user { display: flex; align-items: center; gap: var(--space-4); margin-left: auto; }
-    .who { font-size: var(--text-sm); white-space: nowrap; }
+    /* Wie er ingelogd is: icoon, naam in het vet en de rol in lichtblauw achter een dunne lijn,
+       even hoog als de knop ernaast en verticaal in het midden */
+    .who {
+      display: inline-flex; align-items: center; gap: var(--space-2);
+      height: var(--button-height); font-size: var(--button-font-size); white-space: nowrap;
+    }
+    .who .line-icon { width: 1.25rem; height: 1.25rem; color: var(--color-line); }
+    .who .name { font-weight: 600; }
+    .who .role { padding-left: var(--space-2); border-left: 1px solid var(--color-line); color: var(--color-line); }
     /* Uitloggen: dezelfde marineblauwe knop, met een lichte rand zodat hij zichtbaar is op de marineblauwe kop */
     .user .btn-outline {
       --bs-btn-border-color: var(--color-surface);

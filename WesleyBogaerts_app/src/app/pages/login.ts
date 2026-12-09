@@ -66,11 +66,18 @@ import { ServerRoom } from '../brand/server-room';
       padding: var(--space-6); background: var(--color-header); color: var(--color-surface);
     }
     .art { position: absolute; inset: 0; display: block; }
-    /* Het logo op een licht zwevend kader, zoals de kaarten in de app: het springt zo uit het donkere beeld */
+    /* Het logo als een zwevend kader zoals in de app, maar donker: marineblauw vlak, een lichtblauwe rand
+       met een fijn randje erbinnen en een diepe schaduw. Zo springt het uit het beeld zonder licht vlak.
+       Beeldmerk en Desk in lichtblauw, de slogan in koraal. */
     .big-logo {
-      position: relative; zoom: 2; padding: var(--space-3) var(--space-4);
-      background: var(--color-surface); color: var(--color-ink);
-      border: 1px solid var(--color-line); box-shadow: var(--shadow-float);
+      position: relative; zoom: 2.2; padding: var(--space-4) var(--space-5);
+      color: var(--color-surface); background: var(--color-header);
+      border: 2px solid var(--color-line); border-radius: var(--radius-md);
+      outline: 1px solid var(--color-line); outline-offset: -0.3rem;
+      box-shadow: 0 0 0 0.4rem rgb(19 41 75 / 0.6), 0.5rem 0.5rem 1.5rem rgb(0 0 0 / 0.45);
+      --logo-mark-color: var(--color-line);
+      --logo-desk-color: var(--color-line);
+      --logo-slogan-color: var(--color-accent);
     }
     .login {
       display: flex; flex-direction: column; justify-content: center;

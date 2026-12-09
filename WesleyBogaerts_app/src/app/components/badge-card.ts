@@ -3,7 +3,7 @@ import { FaIconComponent } from '@fortawesome/angular-fontawesome';
 import { Auth } from '../services/auth';
 import { formatDate, statusIcon, typeName } from '../services/badge-format';
 
-// Mijn badge: de gegevens van de eigen badge van een badgeowner, als rijen van een tabel
+// Mijn badge: de gegevens van de eigen badge van een badgeowner en de serverruimtes die hij opent
 @Component({
   selector: 'app-badge-card',
   imports: [FaIconComponent],
@@ -23,11 +23,28 @@ import { formatDate, statusIcon, typeName } from '../services/badge-format';
             </span>
           </li>
         </ul>
+        <h3 class="sub">Serverruimtes</h3>
+        <ul class="info-rows rooms">
+          @for (room of badge.rooms; track room.id) {
+            <li><span class="label">{{ room.name }}</span><span class="value">{{ room.datacenterName }}, {{ room.hallName }}</span></li>
+          } @empty {
+            <li><span class="value">Je badge opent nog geen serverruimtes</span></li>
+          }
+        </ul>
       </section>
     }
   `,
   styles: [`
-    .card { height: 100%; }
+    /* Het kader is vast: titel en badgegegevens blijven staan, enkel de lijst van serverruimtes
+       schuift binnen het kader als er meer ruimtes zijn dan er passen */
+    .card { height: 100%; display: flex; flex-direction: column; }
+    .card > * { flex: none; }
+    /* Zelfde ruimte onder de titel als in de formulieren ernaast, en wat meer lucht tussen de rijen */
+    .card > .panel-title { margin-bottom: var(--field-gap); }
+    .card .info-rows { gap: 0.6rem; }
+    .card > .rooms { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--color-line) transparent; }
+    /* Tussentitel in het kader, met een dunne lijn erboven */
+    .sub { margin: var(--space-4) 0 var(--space-2); padding-top: var(--space-3); border-top: 1px solid var(--color-line); font-size: var(--text-lg); font-weight: 500; }
     .blocked fa-icon { color: var(--color-danger); }
   `]
 })
