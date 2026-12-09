@@ -39,6 +39,12 @@ Content-Type: application/json
 
 {}
 
+### Login met een body die geen geldige JSON is (verwacht: 400, De body is geen geldige JSON)
+POST {{base}}/login
+Content-Type: application/json
+
+{ "email": "superadmin@datacenter.test", "password": }
+
 ### Login superadmin (verwacht: 200 met een token)
 # @name loginSuperadmin
 POST {{base}}/login
@@ -403,6 +409,82 @@ Authorization: Bearer {{tokenBadgeowner}}
 
 
 #####################################################################
+# Companies aanmaken en verwijderen (enkel superadmin)
+# We maken een company aan en verwijderen ze daarna weer,
+# zodat je dit deel altijd opnieuw kan uitvoeren.
+#####################################################################
+
+### Company aanmaken ZONDER token (verwacht: 401)
+POST {{base}}/companies
+Content-Type: application/json
+
+{ "name": "Kempen Cloud" }
+
+### Company aanmaken als noc (verwacht: 403, enkel de superadmin)
+POST {{base}}/companies
+Authorization: Bearer {{tokenNoc}}
+Content-Type: application/json
+
+{ "name": "Kempen Cloud" }
+
+### Company aanmaken zonder naam (verwacht: 400, Vul een naam in)
+POST {{base}}/companies
+Authorization: Bearer {{tokenSuperadmin}}
+Content-Type: application/json
+
+{}
+
+### Company aanmaken met enkel spaties als naam (verwacht: 400, Vul een naam in)
+POST {{base}}/companies
+Authorization: Bearer {{tokenSuperadmin}}
+Content-Type: application/json
+
+{ "name": "   " }
+
+### Company aanmaken met een bestaande naam (verwacht: 409, Er bestaat al een company met deze naam)
+POST {{base}}/companies
+Authorization: Bearer {{tokenSuperadmin}}
+Content-Type: application/json
+
+{ "name": "veldkamp hosting" }
+
+### Company aanmaken als superadmin (verwacht: 201, met id en name)
+# @name newCompany
+POST {{base}}/companies
+Authorization: Bearer {{tokenSuperadmin}}
+Content-Type: application/json
+
+{ "name": "Kempen Cloud" }
+
+### Company verwijderen ZONDER token (verwacht: 401)
+DELETE {{base}}/companies/{{newCompany.response.body.$.id}}
+
+### Company verwijderen als noc (verwacht: 403)
+DELETE {{base}}/companies/{{newCompany.response.body.$.id}}
+Authorization: Bearer {{tokenNoc}}
+
+### Company verwijderen (verwacht: 204)
+DELETE {{base}}/companies/{{newCompany.response.body.$.id}}
+Authorization: Bearer {{tokenSuperadmin}}
+
+### Dezelfde company nog eens verwijderen (verwacht: 404, Company niet gevonden)
+DELETE {{base}}/companies/{{newCompany.response.body.$.id}}
+Authorization: Bearer {{tokenSuperadmin}}
+
+### Company met een id dat niet bestaat (verwacht: 404, Company niet gevonden)
+DELETE {{base}}/companies/999
+Authorization: Bearer {{tokenSuperadmin}}
+
+### Company met een id dat met een getal begint (verwacht: 404, Company niet gevonden)
+DELETE {{base}}/companies/1abc
+Authorization: Bearer {{tokenSuperadmin}}
+
+### Veldkamp Hosting verwijderen: er hangen nog clients, badgeowners en serverruimtes aan (verwacht: 409, Deze company heeft nog gebruikers en serverruimtes)
+DELETE {{base}}/companies/1
+Authorization: Bearer {{tokenSuperadmin}}
+
+
+#####################################################################
 # Infrastructuur: datacenters, zalen en serverruimtes (enkel superadmin)
 # We maken een datacenter, een zaal en een serverruimte aan en ruimen
 # ze daarna weer op, zodat je dit deel altijd opnieuw kan uitvoeren.
@@ -615,6 +697,18 @@ Authorization: Bearer {{tokenSuperadmin}}
 DELETE {{base}}/datacenters/abc
 Authorization: Bearer {{tokenSuperadmin}}
 
+### Datacenter met een id dat met een getal begint (verwacht: 404, Datacenter niet gevonden)
+DELETE {{base}}/datacenters/1abc
+Authorization: Bearer {{tokenSuperadmin}}
+
+### Zaal met een id dat met een getal begint (verwacht: 404, Zaal niet gevonden)
+DELETE {{base}}/halls/1abc
+Authorization: Bearer {{tokenSuperadmin}}
+
+### Serverruimte met een id dat met een getal begint (verwacht: 404, Serverruimte niet gevonden)
+DELETE {{base}}/server-rooms/1abc
+Authorization: Bearer {{tokenSuperadmin}}
+
 ### Ruimte 1 verwijderen: Jan Smets en Nora Willems hebben er toegang toe (verwacht: 409)
 DELETE {{base}}/server-rooms/1
 Authorization: Bearer {{tokenSuperadmin}}
@@ -685,6 +779,10 @@ Authorization: Bearer {{tokenBadgeowner}}
 
 ### Onbestaande badgeowner (verwacht: 404)
 GET {{base}}/badgeowners/999
+Authorization: Bearer {{tokenNoc}}
+
+### Badgeowner met een id dat met een getal begint (verwacht: 404, MySQL zou 6abc anders als 6 lezen)
+GET {{base}}/badgeowners/6abc
 Authorization: Bearer {{tokenNoc}}
 
 ### Een client opvragen via /badgeowners (verwacht: 404, id 4 is geen badgeowner)
@@ -875,6 +973,13 @@ Content-Type: application/json
 
 { "email": "niemand@veldkamp.test", "firstName": "Niemand", "lastName": "Hier", "badgeNumber": 299999, "type": "permanent", "validFrom": "2026-12-09", "blocked": false }
 
+### Badgeowner aanpassen met een id dat met een getal begint (verwacht: 404, Badgeowner niet gevonden)
+PUT {{base}}/badgeowners/6abc
+Authorization: Bearer {{tokenNoc}}
+Content-Type: application/json
+
+{ "email": "niemand@veldkamp.test", "firstName": "Niemand", "lastName": "Hier", "badgeNumber": 299999, "type": "permanent", "validFrom": "2026-12-09", "blocked": false }
+
 ### Badgeowner aanpassen met een bestaand badgenummer (verwacht: 409, Dit badgenummer is al in gebruik)
 PUT {{base}}/badgeowners/{{newBadgeowner.response.body.$.id}}
 Authorization: Bearer {{tokenNoc}}
@@ -930,6 +1035,13 @@ Content-Type: application/json
 
 ### Toegang geven aan een onbestaande badgeowner (verwacht: 404)
 POST {{base}}/badgeowners/999/rooms
+Authorization: Bearer {{tokenNoc}}
+Content-Type: application/json
+
+{ "serverRoomId": 3 }
+
+### Toegang geven met een id dat met een getal begint (verwacht: 404, Badgeowner niet gevonden)
+POST {{base}}/badgeowners/6abc/rooms
 Authorization: Bearer {{tokenNoc}}
 Content-Type: application/json
 
@@ -1062,6 +1174,17 @@ Authorization: Bearer {{scannerToken}}
 ### Onbekende route (verwacht: 404, Deze route bestaat niet)
 GET {{base}}/bestaat-niet
 
+### Kapotte code in de URL (verwacht: 400, De request is niet geldig)
+GET {{base}}/badgeowners/%zz
+Authorization: Bearer {{tokenNoc}}
+
+### Charset dat de API niet kent (verwacht: 415, Dit charset wordt niet ondersteund)
+# Een body groter dan 100 kB geeft op dezelfde manier 413 (De body is te groot).
+POST {{base}}/login
+Content-Type: application/json; charset=klingon
+
+{ "email": "superadmin@datacenter.test", "password": "Datacenter2026" }
+
 
 #####################################################################
 # Inloggen met een cookie en uitloggen
@@ -1074,6 +1197,12 @@ POST {{base}}/login-cookie
 Content-Type: application/json
 
 { "email": "client@veldkamp.test", "password": "fout-wachtwoord" }
+
+### Login met cookie en een body die geen geldige JSON is (verwacht: 400, De body is geen geldige JSON)
+POST {{base}}/login-cookie
+Content-Type: application/json
+
+{ "email": "client@veldkamp.test", "password": }
 
 ### Login met cookie als client (verwacht: 200, Ingelogd, en een cookie token)
 POST {{base}}/login-cookie

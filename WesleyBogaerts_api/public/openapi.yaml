@@ -21,6 +21,12 @@ info:
     General responses that can occur on every route: 400 with { "error": "De body is geen geldige JSON" }
     if the body is not valid JSON, 404 with { "error": "Deze route bestaat niet" } for an unknown route
     and 500 with { "error": "Er liep iets mis op de server" } for a server error.
+    Other client errors found by Express keep their own status: 413 with { "error": "De body is te groot" }
+    for a body larger than 100 kB, 415 with { "error": "Dit charset wordt niet ondersteund" } for an unknown
+    charset in Content-Type and 400 with { "error": "De request is niet geldig" } for a broken URL encoding
+    (for example /badgeowners/%zz).
+    An id in the URL that is not a positive integer (for example abc or 6abc) does not exist:
+    the route answers with its own 404.
 
 servers:
   - url: http://localhost:3000
@@ -40,7 +46,7 @@ tags:
   - name: Lookups
     description: Looking up companies and server rooms (read only)
   - name: Infrastructure
-    description: Managing datacenters, halls and server rooms (superadmin only)
+    description: Managing companies, datacenters, halls and server rooms (superadmin only)
   - name: Scanners
     description: The access scanners at the doors of the server rooms
 
@@ -102,6 +108,14 @@ components:
       schema:
         type: integer
         example: 8
+    CompanyId:
+      name: id
+      in: path
+      required: true
+      description: The id of the company
+      schema:
+        type: integer
+        example: 8
 
   responses:
     Unauthorized:
@@ -148,6 +162,8 @@ components:
               value: { error: 'Datacenter niet gevonden' }
             hall:
               value: { error: 'Zaal niet gevonden' }
+            company:
+              value: { error: 'Company niet gevonden' }
     BadRequest:
       description: Invalid input. The exact messages per route are listed in the description of the route.
       content:
@@ -232,6 +248,14 @@ components:
               value: { error: 'Deze zaal heeft nog serverruimtes. Verwijder eerst de serverruimtes.' }
             serverRoomHasAccess:
               value: { error: 'Er hebben nog badges toegang tot deze serverruimte. Trek eerst die toegang in.' }
+            companyName:
+              value: { error: 'Er bestaat al een company met deze naam' }
+            companyHasUsersAndServerRooms:
+              value: { error: 'Deze company heeft nog gebruikers en serverruimtes. Verwijder eerst de clients, de badgeowners en de serverruimtes van deze company.' }
+            companyHasUsers:
+              value: { error: 'Deze company heeft nog gebruikers. Verwijder eerst de clients en de badgeowners van deze company.' }
+            companyHasServerRooms:
+              value: { error: 'Deze company heeft nog serverruimtes. Verwijder eerst de serverruimtes van deze company.' }
     LoginFailed:
       description: Email or password is wrong (also if one of them is missing)
       content:
@@ -753,6 +777,15 @@ components:
           type: string
           maxLength: 100
           example: Leuven
+    NewCompany:
+      type: object
+      required: [name]
+      properties:
+        name:
+          type: string
+          maxLength: 100
+          description: Unique (not case sensitive). Spaces at the start and end are removed.
+          example: Kempen Cloud
     NewHall:
       type: object
       required: [name]
@@ -793,6 +826,9 @@ paths:
     post:
       tags: [Users]
       summary: Log in, the token is in the response
+      description: |
+        400: "De body is geen geldige JSON".
+        401: "E-mail of wachtwoord is fout" (also if email or password is missing).
       operationId: login
       security: []   # public, no token needed
       requestBody:
@@ -808,6 +844,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Token'
+        '400':
+          $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/LoginFailed'
         '500':
@@ -819,6 +857,8 @@ paths:
       summary: Log in, the token is in an httpOnly cookie
       description: |
         Sets the cookie token (httpOnly, sameSite strict, valid for 1 hour). This is how the Angular app logs in.
+        400: "De body is geen geldige JSON".
+        401: "E-mail of wachtwoord is fout" (also if email or password is missing).
       operationId: loginCookie
       security: []   # public, no token needed
       requestBody:
@@ -841,6 +881,8 @@ paths:
                 $ref: '#/components/schemas/Message'
               example:
                 message: Ingelogd
+        '400':
+          $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/LoginFailed'
         '500':
@@ -1129,7 +1171,7 @@ paths:
       summary: 1 badge owner with their badge, status and server rooms
       description: |
         superadmin, noc, security and client.
-        404: "Badgeowner niet gevonden". A client that requests a badge owner of another company
+        404: "Badgeowner niet gevonden" (also if the id is not a positive integer, for example abc or 6abc). A client that requests a badge owner of another company
         also gets 404, so the API does not reveal that this badge owner exists.
       operationId: getBadgeowner
       responses:
@@ -1159,7 +1201,7 @@ paths:
         "Vul een geldige startdatum in", "Een tijdelijke badge heeft een einddatum",
         "De einddatum mag niet voor de startdatum liggen", "Een langdurige badge heeft geen einddatum",
         "blocked moet true of false zijn".
-        404: "Badgeowner niet gevonden".
+        404: "Badgeowner niet gevonden" (also if the id is not a positive integer, for example abc or 6abc, that check comes first).
         409: "Dit e-mailadres is al in gebruik", "Dit badgenummer is al in gebruik".
       operationId: updateBadgeowner
       requestBody:
@@ -1216,7 +1258,7 @@ paths:
         Superadmin and noc only.
         400: "Kies een serverruimte" (serverRoomId is not an integer),
         "Kies enkel serverruimtes van de eigen company" (also for a server room that does not exist).
-        404: "Badgeowner niet gevonden".
+        404: "Badgeowner niet gevonden" (also if the id is not a positive integer, for example abc or 6abc, that check comes first).
         409: "Deze badge heeft al toegang tot deze serverruimte".
       operationId: addBadgeownerRoom
       requestBody:
@@ -1294,6 +1336,67 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '403':
           $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+    post:
+      tags: [Infrastructure]
+      summary: Create a new company (without users and server rooms)
+      description: |
+        Superadmin only.
+        400: "Vul een naam in (maximaal 100 tekens)".
+        409: "Er bestaat al een company met deze naam".
+      operationId: createCompany
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NewCompany'
+      responses:
+        '201':
+          description: Company created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Company'
+              example:
+                id: 8
+                name: Kempen Cloud
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/ServerError'
+
+  /companies/{id}:
+    parameters:
+      - $ref: '#/components/parameters/CompanyId'
+    delete:
+      tags: [Infrastructure]
+      summary: Delete a company that has no users and no server rooms
+      description: |
+        Superadmin only. Delete the clients, the badge owners and the server rooms of the company first.
+        404: "Company niet gevonden" (also if the id is not a positive integer).
+        409: "Deze company heeft nog gebruikers en serverruimtes. Verwijder eerst de clients, de badgeowners en de serverruimtes van deze company.",
+        "Deze company heeft nog gebruikers. Verwijder eerst de clients en de badgeowners van deze company.",
+        "Deze company heeft nog serverruimtes. Verwijder eerst de serverruimtes van deze company.".
+      operationId: deleteCompany
+      responses:
+        '204':
+          description: Company deleted (no content)
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
         '500':
           $ref: '#/components/responses/ServerError'
 

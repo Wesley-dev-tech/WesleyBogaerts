@@ -1,17 +1,12 @@
 import express from 'express';
 import db from '../db.js';
-import { auth, adminOnly, allowRoles } from '../middleware/auth.js';
+import { auth, allowRoles } from '../middleware/auth.js';
 
 const router = express.Router();
 
-// Companies en serverruimtes opzoeken (enkel lezen).
+// Serverruimtes opzoeken (enkel lezen).
 // Datacenters, zalen en serverruimtes toevoegen en verwijderen doet de superadmin via routes/infrastructure.js.
-
-// Alle companies (om een client of badgeowner aan een company te koppelen)
-router.get('/companies', auth, adminOnly, async (req, res) => {
-  const [rows] = await db.query('SELECT id, name FROM companies ORDER BY name');
-  res.json(rows);
-});
+// De companies staan in routes/companies.js.
 
 // Serverruimtes met zaal en datacenter.
 // Een client krijgt altijd enkel de ruimtes van zijn eigen company (uit het token).
