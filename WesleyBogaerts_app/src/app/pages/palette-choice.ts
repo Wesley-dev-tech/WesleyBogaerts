@@ -93,16 +93,17 @@ export class PaletteChoice {
   faClock = faClock;
   faCalendarXmark = faCalendarXmark;
 
-  // 4 paletten van coolors.co met elk 5 kleuren, telkens met een lichte achtergrond
+  // 4 paletten van coolors.co met elk 5 kleuren, met een lichte achtergrond,
+  // in de richting van de andere projecten (warme achtergrond, diep groen, marine, goud)
   palettes: Palette[] = [
-    { name: 'Palet A: blauw en rood', url: 'https://coolors.co/palette/e63946-f1faee-a8dadc-457b9d-1d3557',
-      bg: '#f1faee', surface: '#a8dadc', ink: '#1d3557', soft: '#457b9d', accent: '#e63946' },
-    { name: 'Palet B: antraciet en rood', url: 'https://coolors.co/palette/2b2d42-8d99ae-edf2f4-ef233c-d90429',
-      bg: '#edf2f4', surface: '#8d99ae', ink: '#2b2d42', soft: '#2b2d42', accent: '#d90429' },
-    { name: 'Palet C: staalblauw en oranjerood', url: 'https://coolors.co/palette/3d5a80-98c1d9-e0fbfc-ee6c4d-293241',
-      bg: '#e0fbfc', surface: '#98c1d9', ink: '#293241', soft: '#3d5a80', accent: '#ee6c4d' },
-    { name: 'Palet D: marine en platina', url: 'https://coolors.co/palette/0d1b2a-1b263b-415a77-778da9-e0e1dd',
-      bg: '#e0e1dd', surface: '#778da9', ink: '#0d1b2a', soft: '#415a77', accent: '#1b263b' },
+    { name: 'Palet A: marine op gebroken wit', url: 'https://coolors.co/palette/0d1321-1d2d44-3e5c76-748cab-f0ebd8',
+      bg: '#f0ebd8', surface: '#748cab', ink: '#0d1321', soft: '#3e5c76', accent: '#1d2d44' },
+    { name: 'Palet B: marine en goud', url: 'https://coolors.co/palette/2b4162-385f71-f5f0f6-d7b377-8f754f',
+      bg: '#f5f0f6', surface: '#d7b377', ink: '#2b4162', soft: '#385f71', accent: '#8f754f' },
+    { name: 'Palet C: bosgroen en salie', url: 'https://coolors.co/palette/dad7cd-a3b18a-588157-3a5a40-344e41',
+      bg: '#dad7cd', surface: '#a3b18a', ink: '#344e41', soft: '#3a5a40', accent: '#588157' },
+    { name: 'Palet D: zwartblauw en petrol', url: 'https://coolors.co/palette/0b2027-40798c-70a9a1-cfd7c7-f6f1d1',
+      bg: '#f6f1d1', surface: '#cfd7c7', ink: '#0b2027', soft: '#40798c', accent: '#70a9a1' },
   ];
 
   // De 5 kleuren van een palet, zoals op coolors.co
