@@ -1,0 +1,62 @@
+import { Service, signal } from '@angular/core';
+import { form, hidden, maxLength, minLength, required } from '@angular/forms/signals';
+import { personRules } from './badge-rules';
+import { Client } from '../models/client';
+
+// De velden van het formulier, als tekst zoals de invoervelden ze geven (company wordt pas bij het opslaan een getal)
+interface ClientModel {
+  firstName: string;
+  lastName: string;
+  email: string;
+  phone: string;
+  companyId: string;
+  password: string;   // enkel bij een nieuwe client
+}
+
+// Het formulier op de pagina Clients: een nieuwe client toevoegen of een bestaande aanpassen.
+// De tabel kiest de client die in het formulier komt, daarom staat het formulier in deze service.
+@Service()
+export class ClientDraft {
+  model = signal<ClientModel>(this.emptyModel());
+
+  // De client die nu in het formulier staat, null: een nieuwe client
+  editing = signal<Client | null>(null);
+
+  // Dezelfde regels als checkEmail, checkPassword, checkPersonalData en checkCompanyId in de API.
+  // Bij het aanpassen is het wachtwoord verborgen: dan telt het niet mee (PUT /clients/:id kent geen wachtwoord).
+  clientForm = form(this.model, (field) => {
+    personRules(field);
+    required(field.companyId, { message: 'Kies een company' });
+    hidden(field.password, { when: () => this.editing() !== null });
+    required(field.password, { message: 'Kies een startwachtwoord' });
+    minLength(field.password, 8, { message: 'Minstens 8 tekens' });
+    maxLength(field.password, 72, { message: 'Maximaal 72 tekens' });
+  });
+
+  errorMessage = signal('');
+  savedMessage = signal('');
+  sending = signal(false);
+
+  private emptyModel(): ClientModel {
+    return { firstName: '', lastName: '', email: '', phone: '', companyId: '', password: '' };
+  }
+
+  // Leeg formulier voor een nieuwe client: bij het openen van de pagina, na het toevoegen en bij het uitloggen
+  startNew() {
+    this.editing.set(null);
+    this.clientForm().reset(this.emptyModel());
+    this.errorMessage.set('');
+    this.savedMessage.set('');
+  }
+
+  // De gegevens van een bestaande client in het formulier zetten
+  startEdit(client: Client) {
+    this.editing.set(client);
+    this.clientForm().reset({
+      firstName: client.firstName, lastName: client.lastName, email: client.email,
+      phone: client.phone ?? '', companyId: String(client.companyId), password: ''
+    });
+    this.errorMessage.set('');
+    this.savedMessage.set('');
+  }
+}

@@ -41,6 +41,10 @@ export class Auth {
   canCreateBadgeowners = computed(() => this.hasRole('superadmin', 'noc', 'client'));
   canManageBadgeowners = computed(() => this.hasRole('superadmin', 'noc'));   // wijzigen, blokkeren, verwijderen
 
+  // NOC beheert clients; datacenters, zalen en serverruimtes beheert enkel de superadmin
+  canManageClients = computed(() => this.hasRole('superadmin', 'noc'));
+  canManageInfrastructure = computed(() => this.hasRole('superadmin'));
+
   // Heeft de ingelogde gebruiker een van deze rollen?
   hasRole(...roles: Role[]) {
     const user = this.user();

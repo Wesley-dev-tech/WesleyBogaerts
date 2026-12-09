@@ -1,0 +1,39 @@
+import { Service, signal } from '@angular/core';
+import { api, sendJson } from './api';
+import { Client } from '../models/client';
+import { NewClient } from '../models/new-client';
+import { ClientUpdate } from '../models/client-update';
+
+// De clients uit de API (enkel NOC en superadmin). Zoals BadgeownerStore: eerst de server, dan de signal.
+@Service()
+export class ClientStore {
+  clients = signal<Client[]>([]);
+
+  // De lijst ophalen voor de polling. Ze komt nog niet in de signal:
+  // de pagina beslist of het antwoord nog nodig is (nog ingelogd).
+  async fetchAll(): Promise<Client[]> {
+    return await api('/clients');
+  }
+
+  async create(data: NewClient) {
+    const created: Client = await sendJson('POST', '/clients', data);
+    this.clients.update(list => [...list, created]);
+    return created;
+  }
+
+  async update(id: number, data: ClientUpdate) {
+    const updated: Client = await sendJson('PUT', '/clients/' + id, data);
+    this.clients.update(list => list.map(item => item.id === updated.id ? updated : item));
+    return updated;
+  }
+
+  async remove(id: number) {
+    await api('/clients/' + id, { method: 'DELETE' });
+    this.clients.update(list => list.filter(item => item.id !== id));
+  }
+
+  // Na het uitloggen mag de volgende gebruiker deze clients niet meer zien
+  clear() {
+    this.clients.set([]);
+  }
+}
