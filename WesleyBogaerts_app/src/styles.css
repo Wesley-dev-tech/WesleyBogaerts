@@ -184,3 +184,16 @@ a { color: var(--color-ink); text-underline-offset: 2px; }
     text-align: center;
   }
 }
+
+/* Velden die de browser zelf invult, krijgen geen eigen lichtblauwe kleur maar blijven in het palet */
+.form-control:-webkit-autofill,
+.form-control:-webkit-autofill:hover,
+.form-control:-webkit-autofill:focus {
+  -webkit-text-fill-color: var(--color-ink);
+  box-shadow: 0 0 0 100px var(--color-bg) inset;
+  transition: background-color 9999s;
+}
+
+.form-control:-webkit-autofill:focus {
+  box-shadow: 0 0 0 100px var(--color-bg) inset, var(--focus-ring);
+}
