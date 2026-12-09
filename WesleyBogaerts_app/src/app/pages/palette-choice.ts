@@ -3,18 +3,16 @@ import { FaIconComponent } from '@fortawesome/angular-fontawesome';
 import { faIdBadge, faEye, faBan, faCircleCheck, faClock, faCalendarXmark } from '@fortawesome/free-solid-svg-icons';
 
 // Tijdelijke pagina om het kleurenpalet te kiezen. Verdwijnt zodra het palet gekozen is.
+// Elk palet volgt dezelfde rollen: lichte achtergrond, donkere tekst en knoppen,
+// een tweede vlak, een zachte tekstkleur en een accent (enkel randen en iconen).
 interface Palette {
   name: string;
   url: string;
   bg: string;
   surface: string;
-  primary: string;
-  muted: string;
-  text: string;
-  onPrimary: string;
-  onMuted: string;
-  alert: string;
-  onAlert: string;
+  ink: string;
+  soft: string;
+  accent: string;
 }
 
 @Component({
@@ -23,42 +21,44 @@ interface Palette {
   template: `
     <div class="grid">
       @for (p of palettes; track p.name) {
-        <section class="palette" [style.background]="p.bg" [style.color]="p.text" [style.border-color]="p.muted">
+        <section class="palette" [style.background]="p.bg" [style.color]="p.ink" [style.border-color]="p.surface">
           <h2>{{ p.name }}</h2>
           <div class="swatches">
             @for (c of colors(p); track c) {
               <div class="swatch">
-                <span class="chip" [style.background]="c" [style.border-color]="p.muted"></span>
-                <code [style.color]="p.text">{{ c }}</code>
+                <span class="chip" [style.background]="c" [style.border-color]="p.soft"></span>
+                <code [style.color]="p.ink">{{ c }}</code>
               </div>
             }
           </div>
 
-          <nav [style.background]="p.surface">
-            <span class="brand"><fa-icon [icon]="faIdBadge" [style.color]="p.primary" /> Toegangsbeheer</span>
+          <nav [style.background]="p.ink" [style.color]="p.bg">
+            <span class="brand"><fa-icon [icon]="faIdBadge" /> AccessDesk</span>
             <span>Badgeowners</span>
             <span>Clients</span>
           </nav>
 
-          <div class="row-item" [style.background]="p.surface">
+          <div class="row-item" [style.border-color]="p.surface">
             <span><strong>100001</strong> Jan Smets</span>
-            <span class="label" [style.background]="p.primary" [style.color]="p.onPrimary"><fa-icon [icon]="faCircleCheck" /> Actief</span>
-            <span class="label" [style.background]="p.muted" [style.border-color]="p.muted" [style.color]="p.onMuted"><fa-icon [icon]="faClock" /> Nog niet geldig</span>
-            <span class="label" [style.border-color]="p.muted"><fa-icon [icon]="faCalendarXmark" /> Verlopen</span>
-            <span class="label" [style.background]="p.alert" [style.color]="p.onAlert"><fa-icon [icon]="faBan" /> Geblokkeerd</span>
+            <span class="label" [style.background]="p.ink" [style.color]="p.bg"><fa-icon [icon]="faCircleCheck" /> Actief</span>
+            <span class="label" [style.background]="p.surface"><fa-icon [icon]="faClock" /> Nog niet geldig</span>
+            <span class="label" [style.border-color]="p.soft"><fa-icon [icon]="faCalendarXmark" /> Verlopen</span>
+            <span class="label blocked" [style.border-color]="p.accent"><fa-icon [icon]="faBan" [style.color]="p.accent" /> Geblokkeerd</span>
           </div>
 
           <div class="actions">
-            <button class="btn" [style.background]="p.primary" [style.color]="p.onPrimary"><fa-icon [icon]="faEye" /> Bekijken</button>
-            <button class="btn" [style.border]="'1px solid ' + p.alert" [style.color]="p.text"><fa-icon [icon]="faBan" /> Blokkeren</button>
+            <button class="btn" [style.background]="p.ink" [style.color]="p.bg"><fa-icon [icon]="faEye" /> Bekijken</button>
+            <button class="btn" [style.border]="'1px solid ' + p.soft" [style.color]="p.ink"><fa-icon [icon]="faBan" [style.color]="p.accent" /> Blokkeren</button>
           </div>
 
           <label class="field">
             <span>E-mailadres</span>
-            <input [style.background]="p.surface" [style.color]="p.text" [style.border-color]="p.muted" value="jan.smets@veldkamp.test" />
+            <input [style.background]="p.bg" [style.color]="p.ink" [style.border-color]="p.soft" value="jan.smets@veldkamp.test" />
           </label>
 
-          <a [href]="p.url" target="_blank" [style.color]="p.text">Bekijk op coolors.co</a>
+          <footer [style.background]="p.surface">Tweede vlak, bv. een kader of de voet van de pagina</footer>
+
+          <a [href]="p.url" target="_blank" [style.color]="p.soft">Bekijk op coolors.co</a>
         </section>
       }
     </div>
@@ -73,13 +73,15 @@ interface Palette {
     code { font-size: var(--font-size-small); }
     nav { display: flex; flex-wrap: wrap; gap: 1rem; align-items: center; padding: 0.625rem 0.875rem; border-radius: var(--radius-small); font-size: var(--font-size-small); }
     .brand { font-weight: 600; display: inline-flex; gap: 0.375rem; align-items: center; margin-right: auto; }
-    .row-item { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; padding: 0.625rem 0.875rem; border-radius: var(--radius-small); font-size: var(--font-size-small); }
+    .row-item { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; padding: 0.625rem 0.875rem; border: 1px solid; border-radius: var(--radius-small); font-size: var(--font-size-small); }
     .row-item > span:first-child { margin-right: auto; }
     .label { display: inline-flex; align-items: center; gap: 0.375rem; padding: 0.125rem 0.5rem; border-radius: var(--radius-small); border: 1px solid transparent; }
+    .blocked { border-width: 2px; }
     .actions { display: flex; gap: 0.5rem; }
     .btn { border: 0; }
     .field { display: flex; flex-direction: column; gap: 0.25rem; font-size: var(--font-size-small); }
     input { width: 100%; min-width: 0; border: 1px solid; border-radius: var(--radius-small); height: 36px; padding: 0 0.75rem; }
+    footer { padding: 0.625rem 0.875rem; border-radius: var(--radius-small); font-size: var(--font-size-small); }
     a { font-size: var(--font-size-small); }
   `]
 })
@@ -91,16 +93,16 @@ export class PaletteChoice {
   faClock = faClock;
   faCalendarXmark = faCalendarXmark;
 
-  // 4 paletten van coolors.co, elk met 5 kleuren. Per palet staat welke kleur waarvoor dient.
+  // 4 paletten van coolors.co met elk 5 kleuren, telkens met een lichte achtergrond
   palettes: Palette[] = [
-    { name: 'Palet 1: Oxford Blue', url: 'https://coolors.co/palette/0d1b2a-1b263b-415a77-778da9-e0e1dd',
-      bg: '#0d1b2a', surface: '#1b263b', primary: '#778da9', muted: '#415a77', text: '#e0e1dd', onPrimary: '#0d1b2a', onMuted: '#e0e1dd', alert: '#e0e1dd', onAlert: '#0d1b2a' },
-    { name: 'Palet 2: Prussian Blue en Imperial Red', url: 'https://coolors.co/palette/e63946-f1faee-a8dadc-457b9d-1d3557',
-      bg: '#1d3557', surface: '#457b9d', primary: '#a8dadc', muted: '#a8dadc', text: '#f1faee', onPrimary: '#1d3557', onMuted: '#1d3557', alert: '#e63946', onAlert: '#f1faee' },
-    { name: 'Palet 3: Oxford Blue en Orange Web', url: 'https://coolors.co/palette/000000-14213d-fca311-e5e5e5-ffffff',
-      bg: '#000000', surface: '#14213d', primary: '#fca311', muted: '#e5e5e5', text: '#ffffff', onPrimary: '#000000', onMuted: '#000000', alert: '#fca311', onAlert: '#000000' },
-    { name: 'Palet 4: Charcoal en Powder Blue', url: 'https://coolors.co/palette/2f4550-586f7c-b8dbd9-f4f4f9-000000',
-      bg: '#000000', surface: '#2f4550', primary: '#b8dbd9', muted: '#586f7c', text: '#f4f4f9', onPrimary: '#000000', onMuted: '#f4f4f9', alert: '#f4f4f9', onAlert: '#000000' },
+    { name: 'Palet A: blauw en rood', url: 'https://coolors.co/palette/e63946-f1faee-a8dadc-457b9d-1d3557',
+      bg: '#f1faee', surface: '#a8dadc', ink: '#1d3557', soft: '#457b9d', accent: '#e63946' },
+    { name: 'Palet B: antraciet en rood', url: 'https://coolors.co/palette/2b2d42-8d99ae-edf2f4-ef233c-d90429',
+      bg: '#edf2f4', surface: '#8d99ae', ink: '#2b2d42', soft: '#2b2d42', accent: '#d90429' },
+    { name: 'Palet C: staalblauw en oranjerood', url: 'https://coolors.co/palette/3d5a80-98c1d9-e0fbfc-ee6c4d-293241',
+      bg: '#e0fbfc', surface: '#98c1d9', ink: '#293241', soft: '#3d5a80', accent: '#ee6c4d' },
+    { name: 'Palet D: marine en platina', url: 'https://coolors.co/palette/0d1b2a-1b263b-415a77-778da9-e0e1dd',
+      bg: '#e0e1dd', surface: '#778da9', ink: '#0d1b2a', soft: '#415a77', accent: '#1b263b' },
   ];
 
   // De 5 kleuren van een palet, zoals op coolors.co

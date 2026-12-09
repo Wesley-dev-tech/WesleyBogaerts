@@ -2,11 +2,11 @@
    De 5 kleuren komen uit 1 palet van coolors.co. Andere kleuren gebruiken we niet. */
 :root {
   /* Kleuren (voorlopig, tot het palet gekozen is) */
-  --color-bg: #0d1b2a;
-  --color-surface: #1b263b;
-  --color-primary: #415a77;
-  --color-muted: #778da9;
-  --color-text: #e0e1dd;
+  --color-bg: #f1faee;
+  --color-surface: #a8dadc;
+  --color-primary: #1d3557;
+  --color-muted: #457b9d;
+  --color-text: #1d3557;
 
   /* Lettertype */
   --font-family: 'Public Sans', sans-serif;
