@@ -64,13 +64,19 @@ export class Auth {
     this.user.set(null);
   }
 
-  // Vraag de server wie er ingelogd is. Geen of een verlopen cookie? Dan is user null.
+  // Vraag de server wie er ingelogd is. Enkel als de server zelf zegt dat er niemand ingelogd is (401, of 404
+  // als de gebruiker verwijderd is), wordt user null. Is de server even niet bereikbaar (bv. hij herstart),
+  // dan blijft de gebruiker ingelogd: je wordt nooit vanzelf uitgelogd.
   async loadMe() {
     try {
-      const user = await api('/me');
-      this.user.set(user);
+      const response = await fetch('/api/me');
+      if (response.status === 401 || response.status === 404) {
+        this.user.set(null);
+      } else if (response.ok) {
+        this.user.set(await response.json());
+      }
     } catch {
-      this.user.set(null);
+      // Geen verbinding met de server: de gebruiker blijft zoals hij was
     }
   }
 
