@@ -50,7 +50,11 @@ import { rightsFor } from '../services/role-rights';
        hoogte van .table-scroll, min 1 kop). Een rij wordt nooit lager dan de gewone rijhoogte; past het dan niet,
        dan schuift de tabel binnen het kader. */
     @media (min-width: 1200px) {
-      .table-scroll { flex: 1; min-height: 0; container-type: size; }
+      .table-scroll {
+        flex: 1; min-height: 0; container-type: size;
+        /* Past het niet, dan schuift de tabel met een smalle balk in een eigen strook: hij ligt nooit over de gegevens */
+        overflow-y: auto; scrollbar-gutter: stable; scrollbar-width: thin; scrollbar-color: var(--color-line) transparent;
+      }
       .data-table tbody td { height: max(var(--row-height), calc((100cqh - var(--row-height) - 0.25rem) / var(--rows))); }
     }
     /* Smaller dan 1200px is elke rij een kaart met het recht als titel: kleiner dan de titel van een andere
@@ -72,6 +76,6 @@ export class ProfileRights {
     return user === null ? [] : rightsFor(user.role);
   });
 
-  // Hoeveel van de rechten de rol heeft, voor "5 van 7 rechten" in de kop van het kader
+  // Hoeveel van de rechten de rol heeft, voor "5 van 12 rechten" in de kop van het kader
   allowedCount = computed(() => this.rights().filter(right => right.allowed).length);
 }
