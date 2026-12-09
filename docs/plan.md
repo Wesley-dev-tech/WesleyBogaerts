@@ -10,7 +10,7 @@ A full stack application to manage access badges in a datacenter.
 | --- | --- | --- | --- |
 | REST API | `WesleyBogaerts_api` | Node.js, Express 5, MySQL (`mysql2/promise`), JWT in httpOnly cookie, bcrypt, Resend | 3000 |
 | Angular app | `WesleyBogaerts_app` | Angular 22.3, standalone components, signals, Signal Forms, `fetch`, Bootstrap 5.3 CSS, Font Awesome | 4200 |
-| Database | `database_app` (TablePlus) | MySQL on `127.0.0.1:3306`, user `root`, utf8mb4 | 3306 |
+| Database | `database_datacenter` (TablePlus) | MySQL on `127.0.0.1:3306`, user `root`, utf8mb4 | 3306 |
 
 The API serves two kinds of clients:
 
@@ -51,7 +51,7 @@ erDiagram
 | `halls` | `id`, `datacenter_id`, `name` | PK `id`, FK `datacenter_id`, `UNIQUE (datacenter_id, name)` |
 | `server_rooms` | `id`, `hall_id`, `company_id`, `name` | PK `id`, FK `hall_id`, FK `company_id`, `UNIQUE (hall_id, name)` |
 | `users` | `id`, `email`, `password_hash`, `role` ENUM, `first_name`, `last_name`, `phone` NULL, `company_id` NULL, `created_at` | PK `id`, `UNIQUE (email)`, FK `company_id` |
-| `badges` | `id`, `user_id`, `badge_number` INT, `type` ENUM(`permanent`, `temporary`), `valid_from` DATE, `valid_until` DATE NULL, `blocked` TINYINT(1), `created_at` | PK `id`, `UNIQUE (user_id)`, `UNIQUE (badge_number)`, FK `user_id` ON DELETE CASCADE |
+| `badges` | `id`, `user_id`, `badge_number` INT UNSIGNED, `type` ENUM(`permanent`, `temporary`), `valid_from` DATE, `valid_until` DATE NULL, `blocked` TINYINT(1), `created_at` | PK `id`, `UNIQUE (user_id)`, `UNIQUE (badge_number)`, FK `user_id` ON DELETE CASCADE |
 | `badge_access` | `badge_id`, `server_room_id` | PK (`badge_id`, `server_room_id`), FKs ON DELETE CASCADE |
 
 ### Changes compared to the assignment, and why
@@ -90,7 +90,7 @@ Password hashes in the seed are made with `bcrypt.hash(password, 10)`, the same 
 
 ### Single source of truth
 
-`WesleyBogaerts_api/database.sql` is the only database script. It creates the database `database_app` (utf8mb4), drops and creates all tables, inserts the seed data with fixed ids and ends with a control query in a comment. Run it in TablePlus first (Ctrl+E, paste, Run Current), or on the command line with `mysql -u root -p < database.sql`.
+`WesleyBogaerts_api/database.sql` is the only database script. It creates the database `database_datacenter` (utf8mb4), drops and creates all tables, inserts the seed data with fixed ids and ends with a control query in a comment. Run it in TablePlus first (Ctrl+E, paste, Run Current), or on the command line with `mysql -u root -p < database.sql`.
 
 ## 2. API endpoints and file structure
 
