@@ -12,7 +12,7 @@ The mark is an access badge: the slot for the lanyard, two lines of data and a r
 
 | Use | File | Colors |
 | --- | --- | --- |
-| In the app | `<app-logo />` in `WesleyBogaerts_app/src/app/brand/logo.ts` (inputs: `size`, default 32, and `showName`, default `true`) | the mark takes the text color (`currentColor`), the light is `--color-signal` |
+| In the app | `<app-logo />` in `WesleyBogaerts_app/src/app/brand/logo.ts` (32px mark with the name next to it) | the mark takes the text color (`currentColor`), the light is `--color-signal` |
 | Favicon | `WesleyBogaerts_app/public/favicon.svg` | light badge (`#edf2f4`) on an anthracite square (`#2b2d42`) with a red light (`#ef233c`) |
 
 Do not stretch the logo, do not change its colors and do not put it on a colored block.
