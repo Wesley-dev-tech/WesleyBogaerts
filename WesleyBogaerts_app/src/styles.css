@@ -635,10 +635,10 @@ input[type='date'].form-control::-webkit-calendar-picker-indicator {
 }
 
 /* Tabbladen boven een kader (bv. op Infrastructuur): je kiest ermee welke lijst het kader eronder toont.
-   De tabbladen zijn even breed en nemen samen de hele breedte van het kader. Zoals overal in de app: een
-   lichtblauw vlak is een keuze die je kan aanklikken, marineblauw is wat gekozen is. Het gekozen tabblad heeft
-   bovenaan een koraal streep (zoals de actieve link in de kop) en loopt over in de marineblauwe lijn bovenaan
-   het kader: tabblad en lijst zijn 1 geheel. In elk tabblad staat het aantal in een bolletje. */
+   De tabbladen zijn even breed en nemen samen de hele breedte van het kader. Ze hebben dezelfde stijl als de
+   kaders van de pagina: hetzelfde lichte vlak en dezelfde dunne lichtblauwe rand, dus 1 geheel. Het gekozen
+   tabblad herken je aan de koraal streep bovenaan (zoals de actieve link in de kop) en het loopt zonder lijn
+   over in het kader eronder. In elk tabblad staat het aantal in een bolletje met een dunne rand. */
 .tabs {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -661,72 +661,92 @@ input[type='date'].form-control::-webkit-calendar-picker-indicator {
   font-weight: 600;
   color: var(--color-ink);
   white-space: nowrap;
-  background: var(--color-line);
+  background: var(--color-surface);
   border: 1px solid var(--color-line);
-  border-bottom: 0;
   border-radius: var(--radius-md) var(--radius-md) 0 0;
   cursor: pointer;
 }
 
+/* Aanwijzen of met het toetsenbord kiezen: de rand wordt marineblauw */
 .tabs .tab:hover,
-.tabs .tab:focus-visible,
-.tabs .tab[aria-selected='true'] {
-  color: var(--color-surface);
-  background: var(--color-primary);
+.tabs .tab:focus-visible {
   border-color: var(--color-primary);
   outline: none;
 }
 
+/* Het gekozen tabblad: koraal streep bovenaan, geen lijn onderaan en 1px over de rand van het kader eronder */
 .tabs .tab[aria-selected='true'] {
+  position: relative;
+  z-index: 1;
+  height: calc(var(--row-height) + 1px);
+  margin-bottom: -1px;
+  font-weight: 700;
+  border-color: var(--color-line);
+  border-bottom-color: var(--color-surface);
   box-shadow: inset 0 0.25rem 0 var(--color-accent);
   cursor: default;
 }
 
 .tabs .tab-count {
   min-width: 1.75rem;
-  padding: 0.125rem var(--space-2);
+  padding: 0.0625rem var(--space-2);
   font-size: var(--text-sm);
   font-weight: 700;
   text-align: center;
-  color: var(--color-surface);
-  background: var(--color-primary);
+  border: 1px solid var(--color-line);
   border-radius: 999px;
 }
 
-.tabs .tab:hover .tab-count,
-.tabs .tab:focus-visible .tab-count,
-.tabs .tab[aria-selected='true'] .tab-count {
-  color: var(--color-ink);
-  background: var(--color-surface);
-}
-
-/* Het kader onder de tabbladen sluit erop aan: rechte hoeken bovenaan en een marineblauwe lijn */
+/* Het kader onder de tabbladen sluit erop aan: rechte hoeken bovenaan */
 .tabbed .panel.table-panel {
-  border-top: 2px solid var(--color-primary);
   border-top-left-radius: 0;
   border-top-right-radius: 0;
 }
 
-/* Gsm: de 4 tabbladen als 2 rijen van 2 even brede knoppen, los van het kader */
+/* De keuzelijst met dezelfde 4 lijsten is er enkel op gsm; vanaf 768px staan de tabbladen er */
+.tab-select {
+  display: none;
+}
+
+/* Gsm: geen tabbladen maar 1 keuzelijst, los van het kader eronder */
 @media (max-width: 767.98px) {
   .tabs {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    display: none;
+  }
+
+  .tab-select {
+    display: block;
+    width: 100%;
     margin-bottom: var(--space-3);
-  }
-
-  .tabs .tab {
-    justify-content: space-between;
-    border-bottom: 1px solid var(--color-line);
-    border-radius: var(--radius-md);
-  }
-
-  .tabs .tab[aria-selected='true'] {
-    border-bottom-color: var(--color-primary);
+    font-weight: 600;
   }
 
   .tabbed .panel.table-panel {
-    border-top: 1px solid var(--color-line);
     border-radius: var(--radius-md);
+  }
+}
+
+/* Smalle gsm (onder 380px): knoppen die naast elkaar staan, blijven op 1 regel. Ze tonen dan enkel hun
+   woord, zonder icoon, met minder ruimte ertussen. */
+@media (max-width: 379.98px) {
+  .panel-head .actions,
+  .dialog-foot {
+    flex-wrap: nowrap;
+    gap: var(--space-2);
+  }
+
+  .dialog-foot {
+    padding-inline: var(--space-2);
+  }
+
+  .panel-head .actions .btn,
+  .dialog-foot .btn {
+    padding-inline: var(--space-2);
+  }
+
+  .panel-head .actions .btn fa-icon,
+  .dialog-foot .btn fa-icon {
+    display: none;
   }
 }
 
@@ -1303,10 +1323,11 @@ input[type='date'].form-control::-webkit-calendar-picker-indicator {
   /* De schuifbalk krijgt altijd een eigen strook rechts, ook als er niets te schuiven valt:
      zo staat hij nooit voor de gegevens en verspringt de inhoud niet */
   scrollbar-gutter: stable;
-  /* Een smalle lichtblauwe balk in de eigen strook: hij ligt nooit over de gegevens */
+  /* Een smalle marineblauwe balk op een lichtblauwe baan, in de eigen strook: hij ligt nooit over de gegevens */
   scrollbar-width: thin;
-  scrollbar-color: var(--color-line) transparent;
-  padding-right: var(--space-2);
+  scrollbar-color: var(--color-primary) var(--color-line);
+  /* Een duidelijke afstand tussen de gegevens (en hun knoppen) en de balk: de balk plakt nergens tegen */
+  padding-right: var(--space-4);
 }
 
 /* Hetzelfde voor het venster zelf, als de inhoud op een laag scherm niet past */
