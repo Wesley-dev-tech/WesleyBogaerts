@@ -27,8 +27,9 @@ function cross(a: Point, b: Point, c: Point, d: Point): boolean {
   return side(a, b, c) !== side(a, b, d) && side(c, d, a) !== side(c, d, b);
 }
 // Een licht gebogen lijn van a naar b: het controlepunt ligt een deel (bend) van de lengte opzij van het midden
+const control = (a: Point, b: Point, bend: number): Point => [(a[0] + b[0]) / 2 - (b[1] - a[1]) * bend, (a[1] + b[1]) / 2 + (b[0] - a[0]) * bend];
 function curve(a: Point, b: Point, bend: number): string {
-  const mx = (a[0] + b[0]) / 2 - (b[1] - a[1]) * bend, my = (a[1] + b[1]) / 2 + (b[0] - a[0]) * bend;
+  const [mx, my] = control(a, b, bend);
   return `M${a[0].toFixed(1)} ${a[1].toFixed(1)}Q${mx.toFixed(1)} ${my.toFixed(1)} ${b[0].toFixed(1)} ${b[1].toFixed(1)}`;
 }
 
@@ -44,30 +45,32 @@ function inside([x, y]: Point, poly: Point[]): boolean {
   return hit;
 }
 
-// Het netwerk als neuronen. 11 cellichamen liggen gelijkmatig over het land, minstens 22 binnen de grens: telkens het
+// Het netwerk als neuronen. 10 cellichamen liggen gelijkmatig over het land, minstens 22 binnen de grens: telkens het
 // punt dat het verst van de vorige ligt. Naburige cellen krijgen een gebogen axon, de kortste eerst en enkel als het
-// geen ander axon kruist. Elke cel krijgt 3 tot 5 korte gebogen dendrieten weg van haar axonen, met een bolletje.
+// geen ander axon kruist en de bocht ruim binnen de grens blijft. Elke cel krijgt 3 tot 5 korte gebogen dendrieten weg van haar axonen, met een bolletje.
 function network() {
-  const shape = BELGIUM.map(geo), spots: Point[] = [], cells: Point[] = [], axons: [number, number][] = [];
+  const shape = BELGIUM.map(geo), spots: Point[] = [], cells: Point[] = [], axons: number[][] = [];
   const fits = (p: Point, m: number) => [0, 1, 2, 3, 4, 5, 6, 7].every(k => inside([p[0] + m * Math.cos(k * 0.785), p[1] + m * Math.sin(k * 0.785)], shape));
   for (let x = 0; x < 410; x += 6) for (let y = 0; y < 330; y += 6) if (fits([x, y], 22)) spots.push([x, y]);
   cells.push(spots[Math.floor(spots.length / 2)]);
-  while (cells.length < 11) cells.push(spots.reduce((a, b) => (dist(b, cells) > dist(a, cells) ? b : a)));
+  while (cells.length < 10) cells.push(spots.reduce((a, b) => (dist(b, cells) > dist(a, cells) ? b : a)));
   const pairs = cells.flatMap((a, i) => cells.map((b, j): [number, number] => [i, j]).filter(([, j]) => j > i));
   const len = ([i, j]: [number, number]) => Math.hypot(cells[i][0] - cells[j][0], cells[i][1] - cells[j][1]);
-  for (const e of pairs.sort((a, b) => len(a) - len(b))) {
-    const free = axons.every(f => f.some(n => e.includes(n)) || !cross(cells[e[0]], cells[e[1]], cells[f[0]], cells[f[1]]));
-    if (len(e) < 125 && free) axons.push(e);
+  const onCurve = ([a, b]: Point[], m: Point, t: number): Point => [0, 1].map(k => (1 - t) ** 2 * a[k] + 2 * (1 - t) * t * m[k] + t * t * b[k]) as Point;
+  for (const [i, j] of pairs.sort((a, b) => len(a) - len(b))) {
+    const free = axons.every(f => f.includes(i) || f.includes(j) || !cross(cells[i], cells[j], cells[f[0]], cells[f[1]]));
+    const bend = [-0.1, 0.1].find(b => [0.2, 0.35, 0.5, 0.65, 0.8].every(t => fits(onCurve([cells[i], cells[j]], control(cells[i], cells[j], b), t), 8)));
+    if (len([i, j]) < 125 && free && bend !== undefined) axons.push([i, j, bend]);
   }
   let dendrites = '', tips = '';
   const ends: Point[] = [];
   cells.forEach((c, i) => {
     const away = axons.filter(e => e.includes(i)).map(e => cells[e[0] === i ? e[1] : e[0]]).map(([x, y]) => Math.atan2(y - c[1], x - c[0]));
     let made = 0;
-    for (let k = 0; k < 12 && made < 5; k++) {
-      const a = i * 0.9 + k * 0.524, r = 17 + chance(i * 12 + k) * 9, tip: Point = [c[0] + r * Math.cos(a), c[1] + r * Math.sin(a)];
-      const clear = away.every(b => Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b))) > 0.6);
-      if (clear && fits(tip, 7) && dist(tip, cells.filter(q => q !== c)) > 30 && (ends.length === 0 || dist(tip, ends) > 12)) {
+    for (let k = 0; k < 24 && made < 5; k++) {
+      const a = i * 0.9 + k * 0.262, r = 17 + chance(i * 12 + k) * 9, tip: Point = [c[0] + r * Math.cos(a), c[1] + r * Math.sin(a)];
+      const clear = away.every(b => Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b))) > 0.55);
+      if (clear && fits(tip, 6) && dist(tip, cells.filter(q => q !== c)) > 30 && (ends.length === 0 || dist(tip, ends) > 12)) {
         dendrites += curve(c, tip, k % 2 ? 0.2 : -0.2);
         tips += `M${tip[0].toFixed(1)} ${tip[1].toFixed(1)}h0`;
         ends.push(tip);
@@ -78,7 +81,7 @@ function network() {
   return {
     outline: 'M' + shape.map(p => p.map(n => n.toFixed(1)).join(' ')).join('L') + 'Z', dendrites, tips,
     cells: cells.map(([x, y], i) => ({ x, y, delay: `${(-chance(i + 0.8) * 7).toFixed(2)}s` })),
-    axons: axons.map(([i, j], k) => ({ d: curve(cells[i], cells[j], k % 2 ? 0.1 : -0.1), delay: `${(-chance(k + 0.3) * 6).toFixed(2)}s` })),
+    axons: axons.map(([i, j, bend], k) => ({ d: curve(cells[i], cells[j], bend), delay: `${(-chance(k + 0.3) * 6).toFixed(2)}s` })),
   };
 }
 
