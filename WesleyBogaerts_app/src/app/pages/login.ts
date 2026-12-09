@@ -7,6 +7,9 @@ import { Auth } from '../services/auth';
 import { BadgeownerStore } from '../services/badgeowner-store';
 import { NewBadgeownerDraft } from '../services/new-badgeowner-draft';
 import { Lookups } from '../services/lookups';
+import { ClientStore } from '../services/client-store';
+import { ClientDraft } from '../services/client-draft';
+import { InfrastructureStore } from '../services/infrastructure-store';
 import { Logo } from '../brand/logo';
 import { ServerRoom } from '../brand/server-room';
 
@@ -104,6 +107,9 @@ export class Login implements OnInit {
   private badgeownerStore = inject(BadgeownerStore);
   private draft = inject(NewBadgeownerDraft);
   private lookups = inject(Lookups);
+  private clientStore = inject(ClientStore);
+  private clientDraft = inject(ClientDraft);
+  private infrastructureStore = inject(InfrastructureStore);
 
   faCircleExclamation = faCircleExclamation;
   faRightToBracket = faRightToBracket;
@@ -126,6 +132,9 @@ export class Login implements OnInit {
     this.badgeownerStore.clear();
     this.draft.reset();
     this.lookups.clear();
+    this.clientStore.clear();
+    this.clientDraft.startNew();
+    this.infrastructureStore.clear();
   }
 
   async login(event: Event) {
