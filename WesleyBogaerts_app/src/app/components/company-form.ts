@@ -31,22 +31,18 @@ import { nameRules } from '../services/infrastructure-rules';
     </form>
   `,
   styles: [`
-    /* Het formulier staat op 1 regel: elk label voor zijn veld, de knop Toevoegen helemaal rechts */
-    .add { display: flex; flex-wrap: wrap; align-items: center; column-gap: var(--space-3); row-gap: var(--space-4); height: auto; }
-    .add .field { flex: 1 1 10rem; display: flex; align-items: center; gap: var(--space-2); min-width: 0; }
-    /* Een keuzelijst krijgt meer plaats: de langste naam past er volledig in */
-    .add .field.wide { flex: 1.25 1 15.5rem; }
+    /* Naam en knop op 1 regel, links in het kader: het veld is hoogstens 24rem breed en wordt niet uitgerekt */
+    .add { display: flex; align-items: center; gap: var(--space-3); height: auto; }
+    .add .field { flex: 0 1 24rem; display: flex; align-items: center; gap: var(--space-2); min-width: 0; }
     .add .form-label { flex: none; margin: 0; white-space: nowrap; }
-    .add .form-control, .add .form-select { flex: 1; width: auto; min-width: 0; }
+    .add .form-control { flex: 1; width: auto; min-width: 0; }
     /* Een fout staat in de ruimte onder het veld */
     .add .field-error { height: var(--space-4); }
     .add .actions { flex: none; }
-    /* Smal kader (tablet en gsm): de velden onder elkaar met de labels even breed, de knop in het midden */
-    @media (max-width: 1199.98px) {
-      .add .field, .add .field.wide { flex: 1 1 100%; }
-      .add .form-label { width: 5.25rem; }
-      .add .field-error { left: calc(5.25rem + var(--space-2)); }
-      .add .actions { flex: 1 1 100%; display: flex; justify-content: center; }
+    /* Gsm: de knop op een eigen regel in het midden */
+    @media (max-width: 767.98px) {
+      .add { flex-wrap: wrap; row-gap: var(--space-4); justify-content: center; }
+      .add .field { flex: 1 1 100%; }
     }
   `]
 })

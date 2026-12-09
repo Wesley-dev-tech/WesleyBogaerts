@@ -5,76 +5,78 @@ import { InfrastructureStore } from '../services/infrastructure-store';
 import { firstSentence } from '../services/infrastructure-rules';
 import { ServerRoomForm } from './server-room-form';
 
-// Kader Serverruimtes: de serverruimtes van de zaal die open staat, elk met de company die ze huurt.
-// Bovenaan een nieuwe serverruimte toevoegen, daaronder de lijst die binnen het kader schuift.
-// Heeft een badge nog toegang tot de ruimte, dan weigert de API het verwijderen (409) en tonen we zijn melding.
+// Kader 3, Serverruimtes: de serverruimtes van de zaal die in kader 2 gekozen is; haar naam staat in de titel.
+// Elke ruimte toont de company die ze huurt. Bovenaan een nieuwe serverruimte toevoegen, daaronder de lijst die
+// binnen het kader schuift. Heeft een badge nog toegang tot de ruimte, dan weigert de API het verwijderen (409)
+// en staat haar melding in de kop.
 @Component({
   selector: 'app-server-room-panel',
   imports: [FaIconComponent, ServerRoomForm],
   template: `
     <section class="panel card">
+      <!-- De kop: de titel met rechts het aantal. Een melding (bv. 409) neemt de plaats van de kop in, het kader groeit niet. -->
       <div class="panel-head">
-        <h2>Serverruimtes</h2>
         @if (store.roomError()) {
           <p class="count form-error" [title]="store.roomError()"><fa-icon [icon]="faCircleExclamation" /> {{ short(store.roomError()) }}</p>
         } @else {
-          <span class="count">{{ rooms().length }} {{ rooms().length === 1 ? 'serverruimte' : 'serverruimtes' }}</span>
+          <h2>3. Serverruimtes{{ store.hall() ? ' in ' + store.hall()?.name : '' }}</h2>
+          <span class="count">{{ rooms().length }}</span>
         }
       </div>
       <app-server-room-form />
 
       <ul class="items">
+        @if (!store.hall()) {
+          <li class="item hint">Kies eerst een zaal</li>
+        }
         @for (room of rooms(); track room.id) {
           <li class="item">
             <span class="text">
               <span class="name">{{ room.name }}</span>
               <span class="where">{{ room.companyName }}</span>
             </span>
-            <span class="buttons">
-              <button type="button" class="btn btn-outline" (click)="remove(room.id)"
-                      [disabled]="removing()" [title]="removing() ? 'Bezig met verwijderen' : ''">
-                <fa-icon [icon]="faTrash" /> Verwijderen
-              </button>
-            </span>
+            <button type="button" class="btn btn-primary" (click)="remove(room.id)"><fa-icon [icon]="faTrash" /> Verwijderen</button>
           </li>
         }
       </ul>
     </section>
   `,
   styles: [`
-    /* Het kader vult zijn plaats in het raster: de kop en het formulier blijven staan, de lijst schuift binnen het kader */
-    .card { display: flex; flex-direction: column; gap: var(--space-4); height: 100%; padding: var(--space-4) var(--space-5); overflow: hidden; }
+    /* Het kader vult zijn plaats in de rij: de kop en het formulier blijven staan, de lijst schuift binnen het kader */
+    .card { display: flex; flex-direction: column; gap: var(--space-4); height: 100%; padding: var(--space-4); overflow: hidden; }
     .card > * { flex: none; display: block; }
     .card > .panel-head { display: flex; }
-    /* Het aantal en de melding staan op dezelfde plaats en zijn even hoog: de kop verandert nooit van maat */
-    .panel-head .count { display: flex; align-items: center; height: 1.25rem; }
-    .panel-head .form-error { gap: var(--space-1); margin-bottom: 0; font-size: 0.75rem; line-height: 1; }
+    /* Het aantal en de melding zijn even hoog: de kop verandert nooit van maat */
+    .panel-head .count { display: flex; align-items: center; height: 1.25rem; font-weight: 700; }
+    .panel-head .form-error { gap: var(--space-1); margin: 0 0 0 auto; font-size: 0.75rem; font-weight: 500; line-height: 1; }
     .card > .items {
-      --item-height: var(--row-height);
       flex: 1 1 auto; min-height: 0; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--color-line) transparent;
       list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--color-line);
     }
-    /* Elke rij is even hoog: links de naam met een kleinere regel eronder, rechts de knoppen */
+    /* Elke rij is even hoog: links de naam met een kleinere regel eronder, rechts de knop Verwijderen */
     .item {
-      display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: var(--space-2); row-gap: var(--space-1);
-      height: var(--item-height); padding-left: var(--space-2); border-left: 3px solid transparent; border-bottom: 1px solid var(--color-line);
+      display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: var(--space-3); row-gap: var(--space-1);
+      height: var(--row-height); border-bottom: 1px solid var(--color-line);
     }
-    .name, .where { display: block; line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .item.hint { display: flex; padding: 0 var(--space-2); }
+    .text { display: block; min-width: 0; padding: 0 var(--space-2); }
+    .name, .where { display: block; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .name { font-weight: 600; }
     .where { font-size: var(--text-sm); }
-    .buttons { display: flex; gap: var(--space-2); }
-    /* Tablet: de pagina is hier langer dan het scherm, de lijst toont hoogstens 4 rijen en schuift dan */
+    /* Tablet en gsm: de kaders staan onder elkaar. Vanaf een tablet toont de lijst hoogstens 4 rijen en schuift dan. */
     @media (min-width: 768px) and (max-width: 1199.98px) {
-      .card > .items { max-height: calc(4 * var(--item-height)); }
+      .card > .items { max-height: calc(4 * 6rem); }
     }
-    /* Smal kader (tablet en gsm): het aantal onder de titel, de knoppen onder de naam, alles in het midden */
+    /* De knop Verwijderen staat dan onder de naam, in het midden */
     @media (max-width: 1199.98px) {
-      .card { padding: var(--space-4); }
-      .panel-head { flex-direction: column; align-items: center; gap: var(--space-2); }
-      .panel-head .count { margin-left: 0; }
-      .card > .items { --item-height: 6.5rem; }
-      .item { grid-template-columns: minmax(0, 1fr); align-content: center; padding-right: calc(var(--space-2) + 3px); }
-      .buttons { justify-content: center; }
+      .item { grid-template-columns: minmax(0, 1fr); justify-items: center; align-content: center; height: 6rem; }
+      .item.hint { height: var(--row-height); }
+      .text, .pick { justify-self: stretch; }
+    }
+    /* Gsm: de titel en het aantal blijven op 1 regel, zodat de kop even hoog is met of zonder melding */
+    @media (max-width: 767.98px) {
+      .panel-head { flex-direction: row; }
+      .panel-head .count { margin-left: auto; }
     }
   `]
 })
@@ -84,22 +86,23 @@ export class ServerRoomPanel {
   faCircleExclamation = faCircleExclamation;
   faTrash = faTrash;
 
+  // true: er loopt al een verwijdering, een tweede klik slaan we over
   removing = signal(false);
 
   // De melding past op 1 regel: enkel de eerste zin, de volledige tekst staat in de title
   short = firstSentence;
 
-  // De serverruimtes van de zaal die open staat
+  // De serverruimtes van de zaal die gekozen is
   rooms() {
     return this.store.hall()?.rooms ?? [];
   }
 
+  // De serverruimte verwijderen. Weigert de API, dan tonen we haar melding in de kop.
   async remove(roomId: number) {
     const hall = this.store.hall();
-    if (hall === null) {
+    if (hall === null || this.removing()) {
       return;
     }
-
     this.removing.set(true);
     this.store.roomError.set('');
 

@@ -5,13 +5,13 @@ import { faCircleExclamation, faPlus } from '@fortawesome/free-solid-svg-icons';
 import { InfrastructureStore } from '../services/infrastructure-store';
 import { nameRules } from '../services/infrastructure-rules';
 
-// Een nieuwe zaal toevoegen in het datacenter dat open staat. Staat bovenaan in het kader Zalen.
+// Een nieuwe zaal toevoegen in het datacenter dat gekozen is (zijn naam staat in de titel van het kader Zalen).
 @Component({
   selector: 'app-hall-form',
   imports: [FormField, FaIconComponent],
   template: `
     <form class="stack add" (submit)="add($event)" novalidate>
-      <div class="field">
+      <div class="field first">
         <label class="form-label" for="hall-name">Naam</label>
         <input id="hall-name" class="form-control" autocomplete="off" [formField]="hallForm.name" />
         @if (hallForm.name().touched() && hallForm.name().invalid()) {
@@ -21,11 +21,6 @@ import { nameRules } from '../services/infrastructure-rules';
         }
       </div>
 
-      <!-- De zaal komt in het datacenter dat open staat: een infoveld waar je niet in kan klikken -->
-      <div class="field wide">
-        <span class="form-label">Datacenter</span>
-        <div class="form-control info-field">{{ store.datacenter()?.name ?? '' }}</div>
-      </div>
 
       <div class="actions">
         <button type="submit" class="btn btn-primary" [disabled]="hallForm().invalid() || sending() || !store.datacenter()"
@@ -37,22 +32,20 @@ import { nameRules } from '../services/infrastructure-rules';
     </form>
   `,
   styles: [`
-    /* Het formulier staat op 1 regel: elk label voor zijn veld, de knop Toevoegen helemaal rechts */
-    .add { display: flex; flex-wrap: wrap; align-items: center; column-gap: var(--space-3); row-gap: var(--space-4); height: auto; }
-    .add .field { flex: 1 1 10rem; display: flex; align-items: center; gap: var(--space-2); min-width: 0; }
-    /* Een keuzelijst krijgt meer plaats: de langste naam past er volledig in */
-    .add .field.wide { flex: 1.25 1 15.5rem; }
-    .add .form-label { flex: none; margin: 0; white-space: nowrap; }
+    /* In elk kader dezelfde opbouw: de naam op de eerste regel, op de tweede regel het tweede veld (als er een is)
+       met rechts de knop Toevoegen in haar gewone breedte. Zo beginnen de lijsten in de 3 kaders op dezelfde hoogte. */
+    .add { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: var(--space-3); row-gap: var(--space-4); height: auto; }
+    .add .field { display: flex; align-items: center; gap: var(--space-2); min-width: 0; }
+    .add .field.first { grid-column: 1 / -1; }
+    .add .form-label { flex: none; width: 4.5rem; margin: 0; white-space: nowrap; }
     .add .form-control, .add .form-select { flex: 1; width: auto; min-width: 0; }
-    /* Een fout staat in de ruimte onder het veld */
-    .add .field-error { height: var(--space-4); }
-    .add .actions { flex: none; }
-    /* Smal kader (tablet en gsm): de velden onder elkaar met de labels even breed, de knop in het midden */
+    /* Een fout staat in de ruimte onder het veld, recht onder het veld zelf */
+    .add .field-error { left: calc(4.5rem + var(--space-2)); height: var(--space-4); }
+    .add .actions { grid-column: 2; grid-row: 2; }
+    /* Tablet en gsm: de velden onder elkaar, de knop op een eigen regel in het midden */
     @media (max-width: 1199.98px) {
-      .add .field, .add .field.wide { flex: 1 1 100%; }
-      .add .form-label { width: 5.25rem; }
-      .add .field-error { left: calc(5.25rem + var(--space-2)); }
-      .add .actions { flex: 1 1 100%; display: flex; justify-content: center; }
+      .add { grid-template-columns: minmax(0, 1fr); }
+      .add .actions { grid-column: 1; grid-row: auto; justify-self: center; }
     }
   `]
 })
