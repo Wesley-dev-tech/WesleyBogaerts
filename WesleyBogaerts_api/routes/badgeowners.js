@@ -3,9 +3,12 @@ import bcrypt from 'bcrypt';
 import db from '../db.js';
 import { auth, adminOnly, allowRoles } from '../middleware/auth.js';
 import { checkEmail, checkPassword, checkPersonalData, checkCompanyId, checkBadge, badgeStatus } from '../rules.js';
-import { sendNewBadgeownerMail } from '../mail.js';
+import { Resend } from 'resend';
 
 const router = express.Router();
+
+// De key staat enkel in .env (RESEND_API_KEY) en dus nooit in de Angular-app
+const resend = new Resend(process.env.RESEND_API_KEY);
 
 // De kolommen van een badgeowner met zijn badge en company
 const badgeownerColumns = `
@@ -172,9 +175,26 @@ router.post('/badgeowners', auth, allowRoles('superadmin', 'noc', 'client'), asy
   const badgeowner = await findBadgeowner(userId, req.user);
   const rooms = await findRooms(badgeowner.badgeId);
 
-  // Maakt een client een badgeowner aan, dan krijgt de NOC een melding
+  // Maakt een client een badgeowner aan, dan krijgt de NOC (MAIL_TO) een melding.
+  // Lukt de mail niet, dan loggen we enkel de fout: de badgeowner is toch aangemaakt.
   if (req.user.role === 'client') {
-    await sendNewBadgeownerMail(badgeowner, req.user.email);
+    const { error } = await resend.emails.send({
+      from: process.env.MAIL_FROM,
+      to: process.env.MAIL_TO,        // altijd het vaste adres van de NOC, nooit een adres uit de request
+      replyTo: req.user.email,        // klik je op Beantwoorden, dan mail je de client
+      subject: 'Nieuwe badge voor ' + badgeowner.firstName + ' ' + badgeowner.lastName,
+      text: 'Company: ' + badgeowner.companyName +
+        '\nNaam: ' + badgeowner.firstName + ' ' + badgeowner.lastName +
+        '\nBadgenummer: ' + badgeowner.badgeNumber +
+        '\nSoort badge: ' + (badgeowner.type === 'temporary' ? 'tijdelijk' : 'langdurig') +
+        '\nGeldig van: ' + badgeowner.validFrom +
+        '\nGeldig tot: ' + (badgeowner.validUntil ?? 'geen einddatum') +
+        '\n\nAangemaakt door: ' + req.user.email,
+    });
+
+    if (error) {
+      console.error('Melding nieuwe badge niet verstuurd:', error.message);
+    }
   }
 
   res.status(201).json({ ...badgeowner, rooms: rooms });
