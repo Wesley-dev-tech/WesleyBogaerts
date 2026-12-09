@@ -15,6 +15,7 @@ import { InfrastructureStore } from '../services/infrastructure-store';
 import { Logo } from '../brand/logo';
 import { ServerRoom } from '../brand/server-room';
 
+// De loginpagina: links het beeld met het logo, rechts het formulier met e-mail en wachtwoord
 @Component({
   selector: 'app-login',
   imports: [FormField, FaIconComponent, Logo, ServerRoom],
@@ -143,6 +144,7 @@ export class Login implements OnInit {
     this.infrastructureStore.clear();
   }
 
+  // Inloggen: enkel als beide velden ingevuld zijn; try/catch omdat de server een fout wachtwoord weigert
   async login(event: Event) {
     event.preventDefault();
 

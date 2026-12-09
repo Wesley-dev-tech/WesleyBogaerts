@@ -72,6 +72,7 @@ function hall() {
   return parts;
 }
 
+// De component zet de berekende paden in 1 SVG; de beweging staat in de styles
 @Component({
   selector: 'app-server-room',
   template: `
