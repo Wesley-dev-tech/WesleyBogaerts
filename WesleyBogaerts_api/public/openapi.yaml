@@ -1,0 +1,1815 @@
+openapi: 3.0.3
+
+info:
+  title: Datacenter access badges API
+  version: 1.0.0
+  description: |
+    REST API for the access badges of a datacenter. Administrators (superadmin and NOC) manage
+    clients and badge owners, a client manages the badge owners of its own company, security
+    has read access and the access scanners at the doors ask whether a badge may open a server room.
+
+    Roles: superadmin, noc, security, client and badgeowner.
+
+    You can log in in 2 ways: with POST /login (the JWT is in the JSON response, use it as a
+    bearer token) or with POST /login-cookie (the JWT is in an httpOnly cookie named token).
+    A JWT from /login is valid for 1 hour; the cookie of the app is valid for 30 days and is renewed by GET /me, so a user stays logged in until he logs out. If a request contains both a header and a cookie, the header is used.
+
+    Error messages are returned in Dutch, exactly as listed below. The badge status values are
+    Dutch as well: Actief (active), Nog niet geldig (not yet valid), Verlopen (expired) and
+    Geblokkeerd (blocked).
+
+    General responses that can occur on every route: 400 with { "error": "De body is geen geldige JSON" }
+    if the body is not valid JSON, 404 with { "error": "Deze route bestaat niet" } for an unknown route
+    and 500 with { "error": "Er liep iets mis op de server" } for a server error.
+    Other client errors found by Express keep their own status: 413 with { "error": "De body is te groot" }
+    for a body larger than 100 kB, 415 with { "error": "Dit charset wordt niet ondersteund" } for an unknown
+    charset in Content-Type and 400 with { "error": "De request is niet geldig" } for a broken URL encoding
+    (for example /badgeowners/%zz).
+    An id in the URL that is not a positive integer (for example abc or 6abc) does not exist:
+    the route answers with its own 404.
+
+servers:
+  - url: http://localhost:3000
+
+# By default every endpoint is secured: with a bearer token OR with the cookie
+security:
+  - bearerAuth: []
+  - cookieAuth: []
+
+tags:
+  - name: Users
+    description: Logging in, logging out and the own profile
+  - name: Clients
+    description: Managing clients (superadmin and noc only)
+  - name: Badgeowners
+    description: Badge owners, their badge and their access to server rooms
+  - name: Lookups
+    description: Looking up companies and server rooms (read only)
+  - name: Infrastructure
+    description: Managing companies, datacenters, halls and server rooms (superadmin only)
+  - name: Scanners
+    description: The access scanners at the doors of the server rooms
+  - name: Contact
+    description: The contact form, the message is sent as an e-mail
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: Call POST /login with a test account first. Copy the value of token from the response (without quotes) and paste it here, without Bearer in front.
+    cookieAuth:
+      type: apiKey
+      in: cookie
+      name: token
+      description: Leave this empty. Call POST /login-cookie, then the browser sets the httpOnly cookie itself and sends it along with later requests.
+    scannerAuth:
+      type: http
+      scheme: bearer
+      description: The fixed token SCANNER_TOKEN from the .env file of the API (server to server), for the scanners. As superadmin you can also simply log in with bearerAuth.
+
+  parameters:
+    Id:
+      name: id
+      in: path
+      required: true
+      description: The id of the user (client or badge owner)
+      schema:
+        type: integer
+        example: 6
+    RoomId:
+      name: roomId
+      in: path
+      required: true
+      description: The id of the server room
+      schema:
+        type: integer
+        example: 3
+    DatacenterId:
+      name: id
+      in: path
+      required: true
+      description: The id of the datacenter
+      schema:
+        type: integer
+        example: 8
+    HallId:
+      name: id
+      in: path
+      required: true
+      description: The id of the hall
+      schema:
+        type: integer
+        example: 7
+    ServerRoomId:
+      name: id
+      in: path
+      required: true
+      description: The id of the server room
+      schema:
+        type: integer
+        example: 8
+    CompanyId:
+      name: id
+      in: path
+      required: true
+      description: The id of the company
+      schema:
+        type: integer
+        example: 8
+
+  responses:
+    Unauthorized:
+      description: Not logged in, or the token is invalid or expired
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          examples:
+            notLoggedIn:
+              summary: No token in the header and no cookie
+              value: { error: 'Je bent niet ingelogd' }
+            invalidToken:
+              summary: Wrong or expired token
+              value: { error: 'Ongeldig of verlopen token' }
+    Forbidden:
+      description: The role of the user is not allowed to perform this action
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            error: Je hebt geen toegang tot deze actie
+    NotFound:
+      description: Not found. The exact message per route is listed in the description of the route.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          examples:
+            user:
+              value: { error: 'Gebruiker niet gevonden' }
+            client:
+              value: { error: 'Client niet gevonden' }
+            badgeowner:
+              value: { error: 'Badgeowner niet gevonden' }
+            noAccess:
+              value: { error: 'Deze badge heeft geen toegang tot deze serverruimte' }
+            badge:
+              value: { error: 'Badge niet gevonden' }
+            serverRoom:
+              value: { error: 'Serverruimte niet gevonden' }
+            datacenter:
+              value: { error: 'Datacenter niet gevonden' }
+            hall:
+              value: { error: 'Zaal niet gevonden' }
+            company:
+              value: { error: 'Company niet gevonden' }
+    BadRequest:
+      description: Invalid input. The exact messages per route are listed in the description of the route.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          examples:
+            noEmail:
+              value: { error: 'Vul een e-mailadres in' }
+            invalidEmail:
+              value: { error: 'Dit is geen geldig e-mailadres' }
+            passwordTooShort:
+              value: { error: 'Het wachtwoord moet minstens 8 tekens lang zijn' }
+            passwordTooLong:
+              value: { error: 'Het wachtwoord mag maximaal 72 tekens lang zijn' }
+            firstName:
+              value: { error: 'Vul een voornaam in (maximaal 100 tekens)' }
+            lastName:
+              value: { error: 'Vul een achternaam in (maximaal 100 tekens)' }
+            phoneNotText:
+              value: { error: 'Het telefoonnummer moet tekst zijn' }
+            phone:
+              value: { error: 'Het telefoonnummer mag maximaal 30 tekens lang zijn' }
+            invalidJson:
+              value: { error: 'De body is geen geldige JSON' }
+            company:
+              value: { error: 'Kies een company' }
+            companyNotFound:
+              value: { error: 'Deze company bestaat niet' }
+            badgeNumber:
+              value: { error: 'Het badgenummer bestaat uit 1 tot 20 letters en cijfers' }
+            badgeType:
+              value: { error: 'Kies een langdurige of een tijdelijke badge' }
+            startDate:
+              value: { error: 'Vul een geldige startdatum in' }
+            temporaryWithoutEndDate:
+              value: { error: 'Een tijdelijke badge heeft een einddatum' }
+            endBeforeStart:
+              value: { error: 'De einddatum mag niet voor de startdatum liggen' }
+            permanentWithEndDate:
+              value: { error: 'Een langdurige badge heeft geen einddatum' }
+            serverRoomIds:
+              value: { error: "serverRoomIds moet een lijst met id's zijn" }
+            otherCompany:
+              value: { error: 'Kies enkel serverruimtes van de eigen company' }
+            blocked:
+              value: { error: 'blocked moet true of false zijn' }
+            serverRoom:
+              value: { error: 'Kies een serverruimte' }
+            currentPassword:
+              value: { error: 'Je huidige wachtwoord is fout' }
+            companyIdFilter:
+              value: { error: 'companyId moet een positief geheel getal zijn' }
+            scanner:
+              value: { error: 'badge en room zijn verplicht: badge is een badgenummer (letters en cijfers), room een positief geheel getal' }
+            name:
+              value: { error: 'Vul een naam in (maximaal 100 tekens)' }
+            city:
+              value: { error: 'Vul een stad in (maximaal 100 tekens)' }
+    Conflict:
+      description: Conflicts with existing data. The exact message per route is listed in the description of the route.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          examples:
+            email:
+              value: { error: 'Dit e-mailadres is al in gebruik' }
+            badgeNumber:
+              value: { error: 'Dit badgenummer is al in gebruik' }
+            serverRoom:
+              value: { error: 'Deze badge heeft al toegang tot deze serverruimte' }
+            datacenterName:
+              value: { error: 'Er bestaat al een datacenter met deze naam' }
+            hallName:
+              value: { error: 'Dit datacenter heeft al een zaal met deze naam' }
+            serverRoomName:
+              value: { error: 'Deze zaal heeft al een serverruimte met deze naam' }
+            companyName:
+              value: { error: 'Er bestaat al een company met deze naam' }
+            companyHasUsersAndServerRooms:
+              value: { error: 'Deze company heeft nog gebruikers en serverruimtes. Verwijder eerst de clients, de badgeowners en de serverruimtes van deze company.' }
+            companyHasUsers:
+              value: { error: 'Deze company heeft nog gebruikers. Verwijder eerst de clients en de badgeowners van deze company.' }
+            companyHasServerRooms:
+              value: { error: 'Deze company heeft nog serverruimtes. Verwijder eerst de serverruimtes van deze company.' }
+    LoginFailed:
+      description: Email or password is wrong (also if one of them is missing)
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            error: E-mail of wachtwoord is fout
+    ServerError:
+      description: Server error
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            error: Er liep iets mis op de server
+
+  schemas:
+    Credentials:
+      type: object
+      required: [email, password]
+      properties:
+        email:
+          type: string
+          example: superadmin@datacenter.test
+        password:
+          type: string
+          example: Datacenter2026
+    Token:
+      type: object
+      properties:
+        token:
+          type: string
+          description: JWT, valid for 1 hour
+          example: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
+    Message:
+      type: object
+      properties:
+        message:
+          type: string
+          example: Ingelogd
+    Error:
+      type: object
+      properties:
+        error:
+          type: string
+          example: Je bent niet ingelogd
+    User:
+      type: object
+      description: The logged-in user, without password
+      properties:
+        id:
+          type: integer
+          example: 4
+        email:
+          type: string
+          example: client@veldkamp.test
+        role:
+          type: string
+          enum: [superadmin, noc, security, client, badgeowner]
+          example: client
+        firstName:
+          type: string
+          example: Pieter
+        lastName:
+          type: string
+          example: Claes
+        phone:
+          type: string
+          nullable: true
+          example: '011 20 30 40'
+        companyId:
+          type: integer
+          nullable: true
+          description: Empty (null) for superadmin, noc and security
+          example: 1
+        companyName:
+          type: string
+          nullable: true
+          example: Veldkamp Hosting
+        badge:
+          description: Only for a badgeowner. null if the badgeowner has no badge. Other roles get no badge field.
+          nullable: true
+          allOf:
+            - $ref: '#/components/schemas/OwnBadge'
+    OwnBadge:
+      type: object
+      description: Only for a badgeowner, the own badge with its status and the server rooms it opens. Other roles get no badge field.
+      properties:
+        badgeNumber:
+          type: string
+          example: '100001'
+        type:
+          type: string
+          enum: [permanent, temporary]
+          example: permanent
+        validFrom:
+          type: string
+          format: date
+          example: '2025-03-01'
+        validUntil:
+          type: string
+          format: date
+          nullable: true
+          example: null
+        status:
+          type: string
+          enum: ['Actief', 'Nog niet geldig', 'Verlopen', 'Geblokkeerd']
+          example: Actief
+        rooms:
+          type: array
+          items:
+            $ref: '#/components/schemas/Room'
+    PersonalData:
+      type: object
+      required: [firstName, lastName]
+      properties:
+        firstName:
+          type: string
+          maxLength: 100
+          example: Jan
+        lastName:
+          type: string
+          maxLength: 100
+          example: Smets
+        phone:
+          type: string
+          nullable: true
+          maxLength: 30
+          description: Required, 1 to 30 characters.
+          example: '0470 11 22 33'
+    PasswordChange:
+      type: object
+      required: [currentPassword, newPassword]
+      properties:
+        currentPassword:
+          type: string
+          example: Datacenter2026
+        newPassword:
+          type: string
+          minLength: 8
+          maxLength: 72
+          example: Nieuwwachtwoord2026
+    Client:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 4
+        email:
+          type: string
+          example: client@veldkamp.test
+        firstName:
+          type: string
+          example: Pieter
+        lastName:
+          type: string
+          example: Claes
+        phone:
+          type: string
+          nullable: true
+          example: '011 20 30 40'
+        companyId:
+          type: integer
+          example: 1
+        companyName:
+          type: string
+          example: Veldkamp Hosting
+    NewClient:
+      type: object
+      required: [email, password, firstName, lastName, companyId]
+      properties:
+        email:
+          type: string
+          maxLength: 255
+          example: nieuwe.client@lindehof.test
+        password:
+          type: string
+          minLength: 8
+          maxLength: 72
+          example: Datacenter2026
+        firstName:
+          type: string
+          maxLength: 100
+          example: Lotte
+        lastName:
+          type: string
+          maxLength: 100
+          example: Hermans
+        phone:
+          type: string
+          nullable: true
+          maxLength: 30
+          example: '011 50 60 70'
+        companyId:
+          type: integer
+          minimum: 1
+          example: 3
+    ClientUpdate:
+      type: object
+      description: Update a client, without password
+      required: [email, firstName, lastName, companyId]
+      properties:
+        email:
+          type: string
+          maxLength: 255
+          example: client@veldkamp.test
+        firstName:
+          type: string
+          maxLength: 100
+          example: Pieter
+        lastName:
+          type: string
+          maxLength: 100
+          example: Claes
+        phone:
+          type: string
+          nullable: true
+          maxLength: 30
+          example: '011 20 30 40'
+        companyId:
+          type: integer
+          minimum: 1
+          example: 1
+    Badgeowner:
+      type: object
+      properties:
+        id:
+          type: integer
+        email:
+          type: string
+        firstName:
+          type: string
+        lastName:
+          type: string
+        phone:
+          type: string
+          nullable: true
+        companyId:
+          type: integer
+        companyName:
+          type: string
+        badgeId:
+          type: integer
+        badgeNumber:
+          type: string
+          description: Text, 1 to 20 letters and digits
+        type:
+          type: string
+          enum: [permanent, temporary]
+          description: permanent is a long-term badge, temporary is a temporary badge
+        validFrom:
+          type: string
+          format: date
+        validUntil:
+          type: string
+          format: date
+          nullable: true
+          description: Only for a temporary badge, otherwise null
+        blocked:
+          type: integer
+          enum: [0, 1]
+          description: 1 if the badge is blocked
+        status:
+          type: string
+          enum: ['Actief', 'Nog niet geldig', 'Verlopen', 'Geblokkeerd']
+          description: Calculated every time from blocked, validFrom, validUntil and today's date. The values are Dutch, namely Actief (active), Nog niet geldig (not yet valid), Verlopen (expired), Geblokkeerd (blocked).
+      example:
+        id: 6
+        email: jan.smets@veldkamp.test
+        firstName: Jan
+        lastName: Smets
+        phone: '0470 11 22 33'
+        companyId: 1
+        companyName: Veldkamp Hosting
+        badgeId: 1
+        badgeNumber: '100001'
+        type: permanent
+        validFrom: '2025-03-01'
+        validUntil: null
+        blocked: 0
+        status: Actief
+    BadgeownerDetail:
+      allOf:
+        - $ref: '#/components/schemas/Badgeowner'
+        - type: object
+          properties:
+            rooms:
+              type: array
+              description: The server rooms that the badge opens
+              items:
+                $ref: '#/components/schemas/Room'
+      example:
+        id: 6
+        email: jan.smets@veldkamp.test
+        firstName: Jan
+        lastName: Smets
+        phone: '0470 11 22 33'
+        companyId: 1
+        companyName: Veldkamp Hosting
+        badgeId: 1
+        badgeNumber: '100001'
+        type: permanent
+        validFrom: '2025-03-01'
+        validUntil: null
+        blocked: 0
+        status: Actief
+        rooms:
+          - { id: 3, name: 'Ruimte 301', hallName: 'Zaal A', datacenterName: 'DC Antwerpen' }
+          - { id: 1, name: 'Ruimte 101', hallName: 'Zaal A', datacenterName: 'DC Hasselt' }
+          - { id: 2, name: 'Ruimte 201', hallName: 'Zaal A', datacenterName: 'DC Mechelen' }
+    NewBadgeowner:
+      type: object
+      required: [email, password, firstName, lastName, badgeNumber, type, validFrom]
+      properties:
+        email:
+          type: string
+          maxLength: 255
+          example: nieuw.persoon@veldkamp.test
+        password:
+          type: string
+          minLength: 8
+          maxLength: 72
+          example: Datacenter2026
+        firstName:
+          type: string
+          maxLength: 100
+          example: Nieuw
+        lastName:
+          type: string
+          maxLength: 100
+          example: Persoon
+        phone:
+          type: string
+          nullable: true
+          maxLength: 30
+          example: '0470 99 88 77'
+        companyId:
+          type: integer
+          minimum: 1
+          description: Required for superadmin and noc. Ignored for a client, the company comes from the token.
+          example: 1
+        badgeNumber:
+          type: string
+          maxLength: 20
+          pattern: '^[A-Za-z0-9]+$'
+          description: 1 to 20 letters and digits. Stored as entered. Not case sensitive when checking for duplicates (A1 and a1 are the same number). A number sent by an older client is converted to text.
+          example: A100B7
+        type:
+          type: string
+          enum: [permanent, temporary]
+          example: temporary
+        validFrom:
+          type: string
+          format: date
+          example: '2026-12-09'
+        validUntil:
+          type: string
+          format: date
+          nullable: true
+          description: Required for temporary and not before validFrom. Must be empty (null, omitted or an empty string) for permanent.
+          example: '2027-06-30'
+        serverRoomIds:
+          type: array
+          description: Server rooms of the own company that the badge opens. May be omitted (then an empty list).
+          items:
+            type: integer
+          example: [1, 2]
+    BadgeownerUpdate:
+      type: object
+      description: Update a badge owner and badge. The password, the company and the server rooms are not changed here.
+      required: [email, firstName, lastName, badgeNumber, type, validFrom, blocked]
+      properties:
+        email:
+          type: string
+          maxLength: 255
+          example: nieuw.persoon@veldkamp.test
+        firstName:
+          type: string
+          maxLength: 100
+          example: Nieuw
+        lastName:
+          type: string
+          maxLength: 100
+          example: Persoon
+        phone:
+          type: string
+          nullable: true
+          maxLength: 30
+          example: '0470 99 88 77'
+        badgeNumber:
+          type: string
+          maxLength: 20
+          pattern: '^[A-Za-z0-9]+$'
+          description: 1 to 20 letters and digits. Stored as entered. Not case sensitive when checking for duplicates (A1 and a1 are the same number). A number sent by an older client is converted to text.
+          example: A100B7
+        type:
+          type: string
+          enum: [permanent, temporary]
+          example: temporary
+        validFrom:
+          type: string
+          format: date
+          example: '2026-12-09'
+        validUntil:
+          type: string
+          format: date
+          nullable: true
+          description: Required for temporary, empty for permanent
+          example: '2027-06-30'
+        blocked:
+          type: boolean
+          description: true blocks the badge, false unblocks it
+          example: true
+    Room:
+      type: object
+      description: A server room on a badge
+      properties:
+        id:
+          type: integer
+          example: 1
+        name:
+          type: string
+          example: Ruimte 101
+        hallName:
+          type: string
+          example: Zaal A
+        datacenterName:
+          type: string
+          example: DC Hasselt
+    ServerRoom:
+      type: object
+      description: A server room with the company that rents it
+      properties:
+        id:
+          type: integer
+          example: 1
+        name:
+          type: string
+          example: Ruimte 101
+        companyId:
+          type: integer
+          example: 1
+        hallName:
+          type: string
+          example: Zaal A
+        datacenterName:
+          type: string
+          example: DC Hasselt
+    Company:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 1
+        name:
+          type: string
+          example: Veldkamp Hosting
+    Datacenter:
+      type: object
+      description: A datacenter with its halls, and per hall the server rooms with the company that rents them
+      properties:
+        id:
+          type: integer
+          example: 7
+        name:
+          type: string
+          example: DC Machelen
+        city:
+          type: string
+          example: Machelen
+        halls:
+          type: array
+          items:
+            $ref: '#/components/schemas/Hall'
+    Hall:
+      type: object
+      description: A hall in a datacenter with its server rooms (empty list if it has none)
+      properties:
+        id:
+          type: integer
+          example: 15
+        datacenterId:
+          type: integer
+          example: 7
+        name:
+          type: string
+          example: Zaal A
+        rooms:
+          type: array
+          items:
+            $ref: '#/components/schemas/HallRoom'
+    HallRoom:
+      type: object
+      description: A server room in a hall, with the company that rents it
+      properties:
+        id:
+          type: integer
+          example: 15
+        hallId:
+          type: integer
+          example: 15
+        name:
+          type: string
+          example: Ruimte 701
+        companyId:
+          type: integer
+          example: 1
+        companyName:
+          type: string
+          example: Veldkamp Hosting
+    NewDatacenter:
+      type: object
+      required: [name, city]
+      properties:
+        name:
+          type: string
+          maxLength: 100
+          description: Unique (not case sensitive). Spaces at the start and end are removed.
+          example: DC Leuven
+        city:
+          type: string
+          maxLength: 100
+          example: Leuven
+    NewCompany:
+      type: object
+      required: [name]
+      properties:
+        name:
+          type: string
+          maxLength: 100
+          description: Unique (not case sensitive). Spaces at the start and end are removed.
+          example: Kempen Cloud
+    NewHall:
+      type: object
+      required: [name]
+      properties:
+        name:
+          type: string
+          maxLength: 100
+          description: Unique within the datacenter (not case sensitive)
+          example: Zaal A
+    NewServerRoom:
+      type: object
+      required: [name, companyId]
+      properties:
+        name:
+          type: string
+          maxLength: 100
+          description: Unique within the hall (not case sensitive)
+          example: Ruimte 801
+        companyId:
+          type: integer
+          description: The company that rents the server room
+          example: 4
+    ScannerResult:
+      type: object
+      description: Contains no name, email address or id of the badge owner
+      properties:
+        access:
+          type: boolean
+          description: true only if the status is Actief (active) and the server room is on the badge
+          example: true
+        status:
+          type: string
+          enum: ['Actief', 'Nog niet geldig', 'Verlopen', 'Geblokkeerd']
+          example: Actief
+
+paths:
+  /login:
+    post:
+      tags: [Users]
+      summary: Log in, the token is in the response
+      description: |
+        400: "De body is geen geldige JSON".
+        401: "E-mail of wachtwoord is fout" (also if email or password is missing).
+      operationId: login
+      security: []   # public, no token needed
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Credentials'
+      responses:
+        '200':
+          description: Logged in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Token'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/LoginFailed'
+        '500':
+          $ref: '#/components/responses/ServerError'
+
+  /login-cookie:
+    post:
+      tags: [Users]
+      summary: Log in, the token is in an httpOnly cookie
+      description: |
+        Sets the cookie token (httpOnly, sameSite strict, valid for 30 days and renewed by GET /me). This is how the Angular app logs in.
+        400: "De body is geen geldige JSON".
+        401: "E-mail of wachtwoord is fout" (also if email or password is missing).
+      operationId: loginCookie
+      security: []   # public, no token needed
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Credentials'
+      responses:
+        '200':
+          description: Logged in, the cookie is set
+          headers:
+            Set-Cookie:
+              description: token=...; Max-Age=2592000; Path=/; HttpOnly; SameSite=Strict
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Ingelogd
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/LoginFailed'
+        '500':
+          $ref: '#/components/responses/ServerError'
+
+  /logout:
+    post:
+      tags: [Users]
+      summary: Log out, the server clears the cookie
+      description: |
+        Clears the cookie token. A JWT that is used as a bearer token stays valid until it expires.
+      operationId: logout
+      security: []   # public, no token needed
+      responses:
+        '204':
+          description: Logged out, the cookie is cleared (no content)
+
+  /me:
+    get:
+      tags: [Users]
+      summary: Who am I? The details of the logged-in user
+      description: |
+        Every role. The data comes from the database.
+        A badgeowner also gets his own badge: number, type, validity, status and the server rooms it opens.
+        404 with "Gebruiker niet gevonden" if the user from the token no longer exists.
+      operationId: getMe
+      responses:
+        '200':
+          description: The logged-in user
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/ServerError'
+    put:
+      tags: [Users]
+      summary: Update the own personal details
+      description: |
+        Every role. The id always comes from the token.
+        A badgeowner also gets his own badge: number, type, validity, status and the server rooms it opens.
+        400: "Vul een voornaam in (maximaal 100 tekens)", "Vul een achternaam in (maximaal 100 tekens)",
+        "Het telefoonnummer moet tekst zijn", "Het telefoonnummer mag maximaal 30 tekens lang zijn".
+        404: "Gebruiker niet gevonden".
+      operationId: updateMe
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PersonalData'
+      responses:
+        '200':
+          description: The updated user
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/ServerError'
+
+  /me/password:
+    put:
+      tags: [Users]
+      summary: Change the own password
+      description: |
+        Every role. The new password is checked first, then the current one.
+        400: "Het wachtwoord moet minstens 8 tekens lang zijn", "Het wachtwoord mag maximaal 72 tekens lang zijn",
+        "Je huidige wachtwoord is fout".
+        404: "Gebruiker niet gevonden" (the user from the token no longer exists).
+      operationId: changePassword
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PasswordChange'
+      responses:
+        '204':
+          description: Password changed (no content)
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/ServerError'
+
+  /me/avatar:
+    post:
+      tags: [Users]
+      summary: Upload the own profile photo
+      description: |
+        Every role, only for the logged in user. The form field is called avatar.
+        Allowed: jpg, png or webp of at most 2 MB. The file is stored in the folder uploads under an own name
+        (user-<id>-<time>.<ext>); the database keeps only that name. The photo itself is served on
+        GET /uploads/<file>, only for logged in users.
+        400: "Kies een foto (jpg, png of webp, maximaal 2 MB)", "Kies een foto van hoogstens 2 MB".
+      operationId: uploadAvatar
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [avatar]
+              properties:
+                avatar:
+                  type: string
+                  format: binary
+      responses:
+        '200':
+          description: The user with the new photo in the field avatar
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/ServerError'
+
+  /clients:
+    get:
+      tags: [Clients]
+      summary: All clients with the name of their company
+      description: Superadmin and noc only. Sorted by company, last name and first name.
+      operationId: getClients
+      responses:
+        '200':
+          description: List of clients
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Client'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+    post:
+      tags: [Clients]
+      summary: Create a new client
+      description: |
+        Superadmin and noc only. The checks are done in this order and the first error is returned.
+        400: "Vul een e-mailadres in", "Dit is geen geldig e-mailadres",
+        "Het wachtwoord moet minstens 8 tekens lang zijn", "Het wachtwoord mag maximaal 72 tekens lang zijn",
+        "Vul een voornaam in (maximaal 100 tekens)", "Vul een achternaam in (maximaal 100 tekens)",
+        "Het telefoonnummer moet tekst zijn", "Het telefoonnummer mag maximaal 30 tekens lang zijn", "Kies een company", "Deze company bestaat niet".
+        409: "Dit e-mailadres is al in gebruik".
+      operationId: createClient
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NewClient'
+      responses:
+        '201':
+          description: Client created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Client'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/ServerError'
+
+  /clients/{id}:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    put:
+      tags: [Clients]
+      summary: Update a client (without password)
+      description: |
+        Superadmin and noc only.
+        400: "Vul een e-mailadres in", "Dit is geen geldig e-mailadres",
+        "Vul een voornaam in (maximaal 100 tekens)", "Vul een achternaam in (maximaal 100 tekens)",
+        "Het telefoonnummer moet tekst zijn", "Het telefoonnummer mag maximaal 30 tekens lang zijn", "Kies een company", "Deze company bestaat niet".
+        404: "Client niet gevonden" (also if the id belongs to a user with another role).
+        409: "Dit e-mailadres is al in gebruik".
+      operationId: updateClient
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ClientUpdate'
+      responses:
+        '200':
+          description: The updated client
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Client'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/ServerError'
+    delete:
+      tags: [Clients]
+      summary: Delete a client
+      description: |
+        Superadmin and noc only.
+        404: "Client niet gevonden" (also if the id belongs to a user with another role).
+      operationId: deleteClient
+      responses:
+        '204':
+          description: Client deleted (no content)
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/ServerError'
+
+  /badgeowners:
+    get:
+      tags: [Badgeowners]
+      summary: All badge owners with their badge and status
+      description: |
+        superadmin, noc, security and client. A client only sees the badge owners of its own company.
+        Sorted by last name and first name.
+      operationId: getBadgeowners
+      responses:
+        '200':
+          description: List of badge owners
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Badgeowner'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+    post:
+      tags: [Badgeowners]
+      summary: Create a new badge owner with a permanent or temporary badge
+      description: |
+        superadmin, noc and client. A client always creates a badge owner for its own company
+        (companyId from the body is then ignored). If a client creates a badge owner, the NOC
+        receives an email. User, badge and access are saved in 1 transaction.
+        The checks are done in this order and the first error is returned.
+        400: "Vul een e-mailadres in", "Dit is geen geldig e-mailadres",
+        "Het wachtwoord moet minstens 8 tekens lang zijn", "Het wachtwoord mag maximaal 72 tekens lang zijn",
+        "Vul een voornaam in (maximaal 100 tekens)", "Vul een achternaam in (maximaal 100 tekens)",
+        "Het telefoonnummer moet tekst zijn", "Het telefoonnummer mag maximaal 30 tekens lang zijn", "Kies een company",
+        "Het badgenummer bestaat uit 1 tot 20 letters en cijfers", "Kies een langdurige of een tijdelijke badge",
+        "Vul een geldige startdatum in", "Een tijdelijke badge heeft een einddatum",
+        "De einddatum mag niet voor de startdatum liggen", "Een langdurige badge heeft geen einddatum",
+        "serverRoomIds moet een lijst met id's zijn", "Deze company bestaat niet",
+        "Kies enkel serverruimtes van de eigen company".
+        409: "Dit e-mailadres is al in gebruik", "Dit badgenummer is al in gebruik",
+        "Deze badge heeft al toegang tot deze serverruimte" (the same id twice in serverRoomIds).
+      operationId: createBadgeowner
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NewBadgeowner'
+      responses:
+        '201':
+          description: Badge owner created, with badge, status and server rooms
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BadgeownerDetail'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/ServerError'
+
+  /badgeowners/{id}:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    get:
+      tags: [Badgeowners]
+      summary: 1 badge owner with their badge, status and server rooms
+      description: |
+        superadmin, noc, security and client.
+        404: "Badgeowner niet gevonden" (also if the id is not a positive integer, for example abc or 6abc). A client that requests a badge owner of another company
+        also gets 404, so the API does not reveal that this badge owner exists.
+      operationId: getBadgeowner
+      responses:
+        '200':
+          description: The badge owner
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BadgeownerDetail'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/ServerError'
+    put:
+      tags: [Badgeowners]
+      summary: Update a badge owner and badge, including blocking
+      description: |
+        Superadmin and noc only. The checks are done in this order and the first error is returned.
+        400: "Vul een e-mailadres in", "Dit is geen geldig e-mailadres",
+        "Vul een voornaam in (maximaal 100 tekens)", "Vul een achternaam in (maximaal 100 tekens)",
+        "Het telefoonnummer moet tekst zijn", "Het telefoonnummer mag maximaal 30 tekens lang zijn",
+        "Het badgenummer bestaat uit 1 tot 20 letters en cijfers", "Kies een langdurige of een tijdelijke badge",
+        "Vul een geldige startdatum in", "Een tijdelijke badge heeft een einddatum",
+        "De einddatum mag niet voor de startdatum liggen", "Een langdurige badge heeft geen einddatum",
+        "blocked moet true of false zijn".
+        404: "Badgeowner niet gevonden" (also if the id is not a positive integer, for example abc or 6abc, that check comes first).
+        409: "Dit e-mailadres is al in gebruik", "Dit badgenummer is al in gebruik".
+      operationId: updateBadgeowner
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BadgeownerUpdate'
+      responses:
+        '200':
+          description: The updated badge owner
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BadgeownerDetail'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/ServerError'
+    delete:
+      tags: [Badgeowners]
+      summary: Delete a badge owner, their badge and access are deleted too
+      description: |
+        Superadmin and noc only.
+        404: "Badgeowner niet gevonden" (also if the id belongs to a user with another role).
+      operationId: deleteBadgeowner
+      responses:
+        '204':
+          description: Badge owner deleted (no content)
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/ServerError'
+
+  /badgeowners/{id}/rooms:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    post:
+      tags: [Badgeowners]
+      summary: Grant access to a server room of the own company
+      description: |
+        Superadmin and noc only.
+        400: "Kies een serverruimte" (serverRoomId is not an integer),
+        "Kies enkel serverruimtes van de eigen company" (also for a server room that does not exist).
+        404: "Badgeowner niet gevonden" (also if the id is not a positive integer, for example abc or 6abc, that check comes first).
+        409: "Deze badge heeft al toegang tot deze serverruimte".
+      operationId: addBadgeownerRoom
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [serverRoomId]
+              properties:
+                serverRoomId:
+                  type: integer
+                  example: 3
+      responses:
+        '201':
+          description: Access granted. The response is the full list of server rooms of the badge.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Room'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/ServerError'
+
+  /badgeowners/{id}/rooms/{roomId}:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+      - $ref: '#/components/parameters/RoomId'
+    delete:
+      tags: [Badgeowners]
+      summary: Revoke access to a server room
+      description: |
+        Superadmin and noc only.
+        404: "Badgeowner niet gevonden", "Deze badge heeft geen toegang tot deze serverruimte".
+      operationId: removeBadgeownerRoom
+      responses:
+        '204':
+          description: Access revoked (no content)
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/ServerError'
+
+  /companies:
+    get:
+      tags: [Lookups]
+      summary: All companies
+      description: Superadmin and noc only. Sorted by name.
+      operationId: getCompanies
+      responses:
+        '200':
+          description: List of companies
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Company'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+    post:
+      tags: [Infrastructure]
+      summary: Create a new company (without users and server rooms)
+      description: |
+        Superadmin only.
+        400: "Vul een naam in (maximaal 100 tekens)".
+        409: "Er bestaat al een company met deze naam".
+      operationId: createCompany
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NewCompany'
+      responses:
+        '201':
+          description: Company created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Company'
+              example:
+                id: 8
+                name: Kempen Cloud
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/ServerError'
+
+  /companies/{id}:
+    parameters:
+      - $ref: '#/components/parameters/CompanyId'
+    delete:
+      tags: [Infrastructure]
+      summary: Delete a company that has no users and no server rooms
+      description: |
+        Superadmin only. Delete the clients, the badge owners and the server rooms of the company first.
+        404: "Company niet gevonden" (also if the id is not a positive integer).
+        409: "Deze company heeft nog gebruikers en serverruimtes. Verwijder eerst de clients, de badgeowners en de serverruimtes van deze company.",
+        "Deze company heeft nog gebruikers. Verwijder eerst de clients en de badgeowners van deze company.",
+        "Deze company heeft nog serverruimtes. Verwijder eerst de serverruimtes van deze company.".
+      operationId: deleteCompany
+      responses:
+        '204':
+          description: Company deleted (no content)
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/ServerError'
+
+  /server-rooms:
+    get:
+      tags: [Lookups]
+      summary: Server rooms with hall and datacenter
+      description: |
+        superadmin, noc and client. A client always only gets the server rooms of its own company
+        (companyId in the query is then ignored). superadmin and noc can filter with ?companyId=.
+        400: "companyId moet een positief geheel getal zijn".
+      operationId: getServerRooms
+      parameters:
+        - name: companyId
+          in: query
+          required: false
+          description: Only the server rooms of this company (ignored for a client)
+          schema:
+            type: integer
+            minimum: 1
+            example: 2
+      responses:
+        '200':
+          description: List of server rooms
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ServerRoom'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+
+  /datacenters:
+    get:
+      tags: [Infrastructure]
+      summary: All datacenters with their halls and server rooms
+      description: |
+        Superadmin only. Datacenters sorted by name, halls by name and server rooms by name.
+        A datacenter without halls has an empty halls list, a hall without server rooms an empty rooms list.
+      operationId: getDatacenters
+      responses:
+        '200':
+          description: List of datacenters
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Datacenter'
+              example:
+                - id: 7
+                  name: DC Machelen
+                  city: Machelen
+                  halls:
+                    - id: 15
+                      datacenterId: 7
+                      name: Zaal A
+                      rooms:
+                        - { id: 15, hallId: 15, name: Ruimte 701, companyId: 1, companyName: Veldkamp Hosting }
+                        - { id: 28, hallId: 15, name: Ruimte 703, companyId: 3, companyName: Lindehof IT }
+                    - id: 17
+                      datacenterId: 7
+                      name: Zaal C
+                      rooms: []
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+    post:
+      tags: [Infrastructure]
+      summary: Create a new datacenter (without halls)
+      description: |
+        Superadmin only. The checks are done in this order and the first error is returned.
+        400: "Vul een naam in (maximaal 100 tekens)", "Vul een stad in (maximaal 100 tekens)".
+        409: "Er bestaat al een datacenter met deze naam".
+      operationId: createDatacenter
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NewDatacenter'
+      responses:
+        '201':
+          description: Datacenter created, with an empty halls list
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Datacenter'
+              example:
+                id: 11
+                name: DC Leuven
+                city: Leuven
+                halls: []
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/ServerError'
+
+  /datacenters/{id}:
+    parameters:
+      - $ref: '#/components/parameters/DatacenterId'
+    delete:
+      tags: [Infrastructure]
+      summary: Delete a datacenter with everything below it
+      description: |
+        Superadmin only. Also deletes the halls of the datacenter, the server rooms in those halls and the
+        access that badges have to those server rooms (ON DELETE CASCADE). Badges and badge owners are kept.
+        404: "Datacenter niet gevonden" (also if the id is not a positive integer).
+      operationId: deleteDatacenter
+      responses:
+        '204':
+          description: Datacenter deleted (no content)
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/ServerError'
+
+  /datacenters/{id}/halls:
+    parameters:
+      - $ref: '#/components/parameters/DatacenterId'
+    post:
+      tags: [Infrastructure]
+      summary: Create a new hall in a datacenter (without server rooms)
+      description: |
+        Superadmin only. The checks are done in this order and the first error is returned.
+        400: "Vul een naam in (maximaal 100 tekens)".
+        404: "Datacenter niet gevonden".
+        409: "Dit datacenter heeft al een zaal met deze naam".
+      operationId: createHall
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NewHall'
+      responses:
+        '201':
+          description: Hall created, with an empty rooms list
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Hall'
+              example:
+                id: 25
+                datacenterId: 8
+                name: Zaal C
+                rooms: []
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/ServerError'
+
+  /halls/{id}:
+    parameters:
+      - $ref: '#/components/parameters/HallId'
+    delete:
+      tags: [Infrastructure]
+      summary: Delete a hall with everything below it
+      description: |
+        Superadmin only. Also deletes the server rooms of the hall and the access that badges have to
+        those server rooms (ON DELETE CASCADE). Badges and badge owners are kept.
+        404: "Zaal niet gevonden" (also if the id is not a positive integer).
+      operationId: deleteHall
+      responses:
+        '204':
+          description: Hall deleted (no content)
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/ServerError'
+
+  /halls/{id}/server-rooms:
+    parameters:
+      - $ref: '#/components/parameters/HallId'
+    post:
+      tags: [Infrastructure]
+      summary: Create a new server room in a hall for a company
+      description: |
+        Superadmin only. The checks are done in this order and the first error is returned.
+        400: "Vul een naam in (maximaal 100 tekens)", "Kies een company" (companyId is not a positive integer).
+        404: "Zaal niet gevonden".
+        400: "Deze company bestaat niet".
+        409: "Deze zaal heeft al een serverruimte met deze naam".
+      operationId: createServerRoom
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NewServerRoom'
+      responses:
+        '201':
+          description: Server room created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HallRoom'
+              example:
+                id: 48
+                hallId: 18
+                name: Ruimte 801
+                companyId: 4
+                companyName: Maasvallei Data
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/ServerError'
+
+  /server-rooms/{id}:
+    parameters:
+      - $ref: '#/components/parameters/ServerRoomId'
+    delete:
+      tags: [Infrastructure]
+      summary: Delete a server room and the access to it
+      description: |
+        Superadmin only. Also deletes the access that badges have to this server room (ON DELETE CASCADE).
+        Badges and badge owners are kept.
+        404: "Serverruimte niet gevonden" (also if the id is not a positive integer).
+      operationId: deleteServerRoom
+      responses:
+        '204':
+          description: Server room deleted (no content)
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/ServerError'
+
+  /scanner/check:
+    get:
+      tags: [Scanners]
+      summary: May badge X open server room Y?
+      description: |
+        For the access scanners, with the fixed token SCANNER_TOKEN. The superadmin (access to everything)
+        may also call this route with their own login (bearer token or cookie). Other roles get 401.
+        Access is granted only if the status is Actief (active) and the server room is on the badge.
+        400: "badge en room zijn verplicht: badge is een badgenummer (letters en cijfers), room een positief geheel getal".
+        401: "Ongeldig of ontbrekend token".
+        404: "Badge niet gevonden", "Serverruimte niet gevonden".
+      operationId: checkScanner
+      security:
+        - scannerAuth: []
+        - bearerAuth: []
+        - cookieAuth: []
+      parameters:
+        - name: badge
+          in: query
+          required: true
+          description: The badge number (1 to 20 letters and digits)
+          schema:
+            type: string
+            maxLength: 20
+            example: '100001'
+        - name: room
+          in: query
+          required: true
+          description: The id of the server room
+          schema:
+            type: integer
+            minimum: 1
+            example: 1
+      responses:
+        '200':
+          description: The response for the scanner
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ScannerResult'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          description: No scanner token and no login of the superadmin
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                error: Ongeldig of ontbrekend token
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/ServerError'
+
+  /contact:
+    post:
+      tags: [Contact]
+      summary: Send a message with the contact form
+      description: |
+        Sends the message as an e-mail to the fixed address MAIL_TO (never to an address from the request).
+        The address of the sender is the reply-to address.
+        400: "De body is geen geldige JSON", "Vul een naam in (maximaal 100 tekens)", "Vul een e-mailadres in",
+        "Dit is geen geldig e-mailadres", "Vul een bericht in (maximaal 2000 tekens)".
+        502: "Het bericht kon niet verstuurd worden" (the mail service refused or could not be reached).
+      operationId: sendContact
+      security: []   # public, no token needed
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [fullName, email, message]
+              properties:
+                fullName:
+                  type: string
+                  maxLength: 100
+                  example: An Peeters
+                email:
+                  type: string
+                  maxLength: 255
+                  example: an@example.com
+                message:
+                  type: string
+                  maxLength: 2000
+                  example: Hallo, werkt dit?
+      responses:
+        '200':
+          description: The message is sent
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Bericht verstuurd
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '500':
+          $ref: '#/components/responses/ServerError'
+        '502':
+          description: The e-mail could not be sent
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                error: Het bericht kon niet verstuurd worden
