@@ -145,8 +145,8 @@ function hall() {
 
     /* De gloed vertrekt achteraan in de gang en komt naar voren. Schalen vanuit het verdwijnpunt
        is in dit perspectief hetzelfde als bewegen over de vloer. */
-    .sweep { opacity: 0; transform-box: view-box; transform-origin: 300px 360px; animation: sweep 10s cubic-bezier(0.55, 0, 0.9, 0.6) infinite; }
-    @keyframes sweep { 0% { opacity: 0; transform: scale(0.15); } 20%, 80% { opacity: 1; } 100% { opacity: 0; transform: scale(2.2); } }
+    .sweep { opacity: 0; transform-box: view-box; transform-origin: 300px 360px; animation: sweep 7s cubic-bezier(0.4, 0, 0.8, 0.6) -1s infinite; }
+    @keyframes sweep { 0% { opacity: 0.4; transform: scale(0.15); } 6%, 85% { opacity: 1; } 100% { opacity: 0; transform: scale(2.2); } }
 
     /* Wie minder beweging wil, ziet een stilstaand beeld */
     @media (prefers-reduced-motion: reduce) { .b1, .b2, .b3, .b4, .b5, .b6, .b7, .sweep, .lamp { animation: none; } }

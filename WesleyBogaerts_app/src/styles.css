@@ -151,9 +151,34 @@ a { color: var(--color-ink); text-underline-offset: 2px; }
 }
 
 .stack > .panel-title,
+/* Meldingen maken een kader nooit groter: ze liggen over de ruimte die er al is.
+   Een fout bij een veld staat in de ruimte onder dat veld (de rij-afstand is daarvoor groot genoeg),
+   een melding over het hele formulier staat onderaan in de binnenmarge van het kader. */
+.stack {
+  position: relative;
+  row-gap: var(--space-5);
+}
+
+.stack .field {
+  position: relative;
+}
+
+.stack .field-error {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  margin-top: 0.15rem;
+  white-space: nowrap;
+}
+
 .stack > .form-error,
 .stack > .form-success {
-  grid-column: 1 / -1;
+  position: absolute;
+  left: var(--space-6);
+  right: var(--space-6);
+  bottom: 0.55rem;
+  margin: 0;
+  white-space: nowrap;
 }
 
 .stack > .actions {
@@ -232,8 +257,15 @@ a { color: var(--color-ink); text-underline-offset: 2px; }
 }
 
 /* Een veld dat je enkel kan lezen (bv. je e-mailadres): lichtblauw vlak, zo zie je dat je het niet kan aanpassen */
-.form-control[readonly] {
+/* Een gegeven enkel ter info in een formulier: ziet eruit als een veld, maar je kan er niet in klikken */
+.info-field {
+  display: flex;
+  align-items: center;
+  height: var(--button-height);
   background-color: var(--color-line);
+  cursor: default;
+  white-space: nowrap;
+  overflow: hidden;
 }
 
 /* De pagina in main vult de volle hoogte van main. De pagina zelf is een element dat de router maakt,

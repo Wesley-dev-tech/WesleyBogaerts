@@ -14,9 +14,9 @@ import { Auth } from '../services/auth';
       <h2 class="panel-title"><span class="line-icon line-icon-lock" aria-hidden="true"></span> Inloggegevens</h2>
 
       <div class="field">
-        <label class="form-label" for="loginEmail">E-mail</label>
-        <input id="loginEmail" class="form-control" type="email" autocomplete="username" readonly
-               [value]="auth.user()?.email ?? ''" />
+        <!-- Enkel ter info: je e-mailadres is je login en kan hier niet gewijzigd worden, dus geen invoerveld -->
+        <span class="form-label">E-mail</span>
+        <div class="form-control info-field">{{ auth.user()?.email }}</div>
       </div>
 
       <div class="field">
