@@ -229,6 +229,7 @@ During the design step there is one temporary route `/paletten` to pick the colo
 | Scanner: badge or room does not exist | API | 404 |
 | Scanner: access only when status is Actief and the room is on the badge | API `rules.js` | 200 `{ access: false }` |
 | Status: Geblokkeerd if blocked, Nog niet geldig before the start date, Verlopen after the end date, else Actief (date in Europe/Brussels) | API `rules.js` | not an error |
+| No XSS: user data is only shown through Angular interpolation (`{{ }}`), which escapes HTML. No `[innerHTML]`, no `bypassSecurityTrust...`, no `document.write`. The token never goes to `localStorage`: it lives in the httpOnly cookie. Mails are sent as plain `text`, never as HTML. | app (every component), API (`/login-cookie`, `resend.emails.send`) | not an error: a name like `<b>x</b>` is shown as text |
 
 ## 5. Identity
 
@@ -330,3 +331,5 @@ Commits: Conventional Commits (`feat(api): ...`, `fix(app): ...`, `docs: ...`), 
 | 2026-12-09 | Palette A from coolors.co (`2b2d42-8d99ae-edf2f4-ef233c-d90429`), used soberly: color only where it means something, after rejecting dark, warm and very colorful proposals | Wesley |
 | 2026-12-09 | The UI follows the structure of Wesley's other apps (angular_app_bib): light header with a thin line, active link underlined, one centered content column, thin panels, tables with bold column titles and square icon buttons | Wesley |
 | 2026-12-09 | Own house style (`docs/huisstijl.md`), own logo and own favicon | Wesley |
+| 2026-12-09 | Answers to the open questions approved. The app must do what the answers say; for question 4 that means XSS stays prevented (rule in section 4, checked in the course check and the final tests) | Wesley |
+| 2026-12-09 | Question 2 uses badgeowner 8 (Ruben Goossens) as the DELETE example, because id 5 is a client in the seed data; the file is named `antwoorden.md` as the assignment asks | Wesley |
