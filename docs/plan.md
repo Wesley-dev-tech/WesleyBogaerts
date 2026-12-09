@@ -103,8 +103,8 @@ All errors are JSON `{ "error": "..." }`. Logged in means: a valid JWT in the ht
 | POST | `/login` | public | `email`, `password` | 200 `{ token }` | 401 |
 | POST | `/login-cookie` | public | `email`, `password` | 200 `{ message }` + cookie `token` | 401 |
 | POST | `/logout` | public | none | 204, cookie cleared | none |
-| GET | `/me` | logged in | none | 200 own user (no hash) | 401 |
-| PUT | `/me` | logged in | `firstName`, `lastName`, `phone` | 200 own user | 400, 401 |
+| GET | `/me` | logged in | none | 200 own user (no hash); a badgeowner also gets `badge` (number, type, dates, status, rooms) | 401 |
+| PUT | `/me` | logged in | `firstName`, `lastName`, `phone` | 200 own user (same shape as GET `/me`) | 400, 401 |
 | PUT | `/me/password` | logged in | `currentPassword`, `newPassword` | 204 | 400, 401 |
 
 ### Clients (`routes/clients.js`), NOC and superadmin
@@ -194,15 +194,15 @@ WesleyBogaerts/
 
 | Route | Page | Roles | Content |
 | --- | --- | --- | --- |
-| `/login` | Login | everyone | E-mail and password |
+| `/login` | Login | not logged in (`guestGuard`) | Full screen: logo with name and slogan on the left, e-mail and password on the right. No header. |
 | `/badgeowners` | Badgeowners | superadmin, noc, security, client | List with badge number, name, company, type, valid until, status. 10 per page. Refreshes itself every 5 seconds (polling). |
 | `/badgeowners/new` | New badgeowner | superadmin, noc, client | Personal data, start password, badge number, type, dates, rooms |
 | `/badgeowners/:id` | Badgeowner detail | superadmin, noc, security, client | Data, status and rooms. NOC and superadmin: edit, block, add and remove rooms, delete. Refreshes itself every 5 seconds. |
 | `/clients` | Clients | superadmin, noc | List and a form to add or edit a client |
-| `/profile` | My profile | everyone | Own personal data and password |
+| `/profile` | My profile | everyone | Role and company; for a badgeowner the panel My badge (number, type, dates, status, rooms); Personal data and Login data (e-mail, current and new password), 3 fields each |
 | `` | none | everyone | Goes to `/badgeowners`, or to `/profile` for a badgeowner |
 
-Guards: `authGuard` (as in the course) and `roleGuard` (reads the allowed roles from the route `data`). The guards are for comfort; the API checks every rule.
+Guards: `authGuard` (as in the course), `guestGuard` (the reverse: a logged in user goes to the start page) and `roleGuard` (reads the allowed roles from the route `data`). The guards are for comfort; the API checks every rule.
 
 During the design step there is one temporary route `/paletten` to pick the colors. It is removed in the same branch once a palette is chosen.
 
@@ -335,3 +335,10 @@ Commits: Conventional Commits (`feat(api): ...`, `fix(app): ...`, `docs: ...`), 
 | 2026-12-09 | Question 2 uses badgeowner 8 (Ruben Goossens) as the DELETE example, because id 5 is a client in the seed data; the file is named `antwoorden.md` as the assignment asks | Wesley |
 | 2026-12-09 | Every password field gets a small eye icon inside the field to show or hide the password. It is the only icon without a word next to it; its `title` and `aria-label` say Toon wachtwoord or Verberg wachtwoord | Wesley |
 | 2026-12-09 | The light page looked too white: palette A is now applied visibly (anthracite header, grey-blue page, light panels, red accent under the active link) instead of the sober use | Wesley |
+| 2026-12-09 | Whitespace fixes rejected; My profile rebuilt instead: a badgeowner sees his own badge and rooms (GET and PUT `/me` return it), the two forms have 3 fields each so they are equal by themselves | Wesley |
+| 2026-12-09 | Login page rebuilt as a full screen split (logo left, form right, no header when logged out) | Wesley |
+| 2026-12-09 | Slogan "Toegang onder controle" is part of the logo itself (name and slogan equally wide, next to the mark), in the header and on the login page | Wesley |
+| 2026-12-09 | Start page for superadmin, NOC, security and client is the badgeowner list; My profile is a small page for own data. A badgeowner starts on My profile | Wesley |
+| 2026-12-09 | Every UI rule applies literally: a label and its value stand on 1 line, no text wraps over 2 lines | Wesley |
+| 2026-12-09 | More datacenter locations, halls and server rooms, more companies and clients; the superadmin can add and delete datacenters, halls and server rooms (replaces "seed and read only") | Wesley |
+| 2026-12-09 | The database stays in 3NF | Wesley |
