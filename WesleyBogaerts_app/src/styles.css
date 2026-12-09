@@ -193,17 +193,12 @@ input[type='date'].form-control::-webkit-calendar-picker-indicator {
   margin-top: var(--space-1);
 }
 
-/* Een kader zoals de kaarten van Datacenter United: licht vlak, afgeronde hoeken, een dunne lichtblauwe rand
-   en een schaduw schuin rechts eronder, zodat het boven de pagina lijkt te zweven.
+/* Een kader: licht vlak, licht afgeronde hoeken en een dunne lichtblauwe rand, zonder schaduw.
    Een kader groeit nooit mee met zijn inhoud: de pagina bepaalt zijn maat, wat niet past schuift in het kader. */
 .panel {
   background: var(--color-surface);
   border: 1px solid var(--color-line);
   border-radius: var(--radius-md);
-  /* Een heel fijn lichtblauw randje net binnen de rand, zoals bij Datacenter United */
-  outline: 1px solid var(--color-line);
-  outline-offset: -0.375rem;
-  box-shadow: var(--shadow-float);
   padding: var(--panel-padding);
   min-height: 0;
   overflow: auto;
@@ -478,15 +473,10 @@ input[type='date'].form-control::-webkit-calendar-picker-indicator {
      .page-head     1 regel bovenaan: de titel van de pagina links, de begroeting rechts
      .panel.toolbar 1 regel: de aantallen links, het filter en de knoppen rechts
      .panel.table-panel met .data-table en .pager: de gegevens in een strakke tabel
-   De pagina is marineblauw, de kaders zijn licht met een dunne lichtblauwe rand, zonder schaduw.
+   De pagina en de kaders zijn licht; een kader herken je aan zijn dunne lichtblauwe rand, zonder schaduw.
    =========================================================================================== */
-.panel {
-  outline: none;
-  box-shadow: none;
-}
 
-/* De pagina: alle delen onder elkaar. Links en rechts van de pagina (de marge van main in app.ts) en tussen de
-   kaders blijft de serverruimte van de achtergrond zichtbaar. */
+/* De pagina: alle delen onder elkaar, met overal dezelfde ruimte ertussen */
 .page {
   display: flex;
   flex-direction: column;
