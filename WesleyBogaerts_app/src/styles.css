@@ -60,7 +60,7 @@ a { color: var(--color-ink); text-underline-offset: 2px; }
   transition: background-color var(--transition), color var(--transition);
 }
 
-/* Alle knoppen zien er hetzelfde uit: marineblauw vlak met lichte tekst. Bij hover een lichtblauw vlak.
+/* Alle knoppen zien er hetzelfde uit: marineblauw vlak met lichte tekst. Bij hover en klikken lichtblauwe tekst.
    Wat een knop doet, zeggen het icoon en het woord, niet de kleur. */
 .btn-primary,
 .btn-outline,
@@ -68,21 +68,25 @@ a { color: var(--color-ink); text-underline-offset: 2px; }
   --bs-btn-bg: var(--color-primary);
   --bs-btn-color: var(--color-surface);
   --bs-btn-border-color: var(--color-primary);
-  --bs-btn-hover-bg: var(--color-line);
-  --bs-btn-hover-color: var(--color-ink);
-  --bs-btn-hover-border-color: var(--color-ink);
-  --bs-btn-active-bg: var(--color-line);
-  --bs-btn-active-color: var(--color-ink);
-  --bs-btn-active-border-color: var(--color-ink);
+  /* Erboven en bij het klikken blijft de knop marineblauw; enkel de tekst, het icoon en de rand worden lichtblauw.
+     Zo krijgt een knop nooit de kleur van een achtergrond en blijft hij overal zichtbaar. */
+  --bs-btn-hover-bg: var(--color-primary);
+  --bs-btn-hover-color: var(--color-line);
+  --bs-btn-hover-border-color: var(--color-line);
+  --bs-btn-active-bg: var(--color-primary);
+  --bs-btn-active-color: var(--color-line);
+  --bs-btn-active-border-color: var(--color-line);
 }
 
-/* Een knop die niet kan: hetzelfde marineblauw maar half doorzichtig, de title zegt waarom */
+/* Klikbaar of niet zie je overal aan hetzelfde: wat je kan aanklikken heeft een gevuld vlak (marineblauw voor
+   een knop, lichtblauw voor een keuze), wat enkel info is of nu niet kan, heeft GEEN vlak maar enkel een dunne
+   lichtblauwe rand. Een knop die niet kan is dus een leeg kader met marineblauwe tekst; de title zegt waarom. */
 .btn:disabled,
 .btn.disabled {
-  --bs-btn-disabled-bg: var(--color-primary);
-  --bs-btn-disabled-color: var(--color-surface);
-  --bs-btn-disabled-border-color: var(--color-primary);
-  --bs-btn-disabled-opacity: 0.5;
+  --bs-btn-disabled-bg: transparent;
+  --bs-btn-disabled-color: var(--color-ink);
+  --bs-btn-disabled-border-color: var(--color-line);
+  --bs-btn-disabled-opacity: 1;
   pointer-events: auto;
   cursor: not-allowed;
 }
@@ -105,6 +109,71 @@ a { color: var(--color-ink); text-underline-offset: 2px; }
   border-color: var(--color-ink);
 }
 
+/* Keuzelijsten: de lijst die openklapt krijgt de huisstijl (licht vlak, dunne rand, afgeronde hoeken, zwevend),
+   de gekozen regel is marineblauw. Een browser die dit niet kent, toont zijn eigen lijst. */
+.form-select,
+.form-select::picker(select) {
+  appearance: base-select;
+}
+
+.form-select {
+  display: flex;
+  align-items: center;
+  white-space: nowrap;
+}
+
+/* De pijl van Bootstrap blijft, de eigen pijl van de browser valt weg */
+.form-select::picker-icon {
+  display: none;
+}
+
+.form-select::picker(select) {
+  margin-top: var(--space-1);
+  padding: var(--space-1);
+  background: var(--color-surface);
+  color: var(--color-ink);
+  border: 1px solid var(--color-ink);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-float);
+}
+
+.form-select option {
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-sm);
+  font-size: var(--text-sm);
+  white-space: nowrap;
+}
+
+/* Tussen 2 opties staat altijd wat ruimte: zo plakt de gekozen optie niet tegen de optie die je aanwijst */
+.form-select option + option {
+  margin-top: var(--space-1);
+}
+
+.form-select option::checkmark {
+  display: none;
+}
+
+.form-select option:hover,
+.form-select option:focus-visible {
+  background: var(--color-line);
+  outline: none;
+}
+
+.form-select option:checked {
+  background: var(--color-primary);
+  color: var(--color-surface);
+}
+
+/* Datumveld: de kalender van de browser valt weg, het component date-picker zet er een eigen kalender
+   in de huisstijl voor in de plaats. Rechts blijft plaats voor het icoon dat ze opent. */
+input[type='date'].form-control {
+  padding-right: 2.5rem;
+}
+
+input[type='date'].form-control::-webkit-calendar-picker-indicator {
+  display: none;
+}
+
 /* Elk label staat als eigen regel boven zijn veld, ook het label van een infoveld (een span), zodat de velden
    in kaders naast elkaar exact op dezelfde hoogte staan */
 .form-label {
@@ -125,17 +194,12 @@ a { color: var(--color-ink); text-underline-offset: 2px; }
   margin-top: var(--space-1);
 }
 
-/* Een kader zoals de kaarten van Datacenter United: licht vlak, afgeronde hoeken, een dunne lichtblauwe rand
-   en een schaduw schuin rechts eronder, zodat het boven de pagina lijkt te zweven.
+/* Een kader: licht vlak, licht afgeronde hoeken en een dunne lichtblauwe rand, zonder schaduw.
    Een kader groeit nooit mee met zijn inhoud: de pagina bepaalt zijn maat, wat niet past schuift in het kader. */
 .panel {
   background: var(--color-surface);
   border: 1px solid var(--color-line);
   border-radius: var(--radius-md);
-  /* Een heel fijn lichtblauw randje net binnen de rand, zoals bij Datacenter United */
-  outline: 1px solid var(--color-line);
-  outline-offset: -0.375rem;
-  box-shadow: var(--shadow-float);
   padding: var(--panel-padding);
   min-height: 0;
   overflow: auto;
@@ -248,10 +312,9 @@ a { color: var(--color-ink); text-underline-offset: 2px; }
     text-align: center;
   }
 
-  /* Op de gsm een kleinere binnenmarge en schaduw, zodat er meer breedte overblijft voor de inhoud */
+  /* Op de gsm een kleinere binnenmarge, zodat er meer breedte overblijft voor de inhoud */
   .panel {
     padding: var(--space-4);
-    box-shadow: 0.375rem 0.375rem 0.5rem rgb(19 41 75 / 0.25);
   }
 
   .panel.stack {
@@ -310,17 +373,24 @@ a { color: var(--color-ink); text-underline-offset: 2px; }
   cursor: pointer;
 }
 
-/* Een veld dat je enkel kan lezen (bv. je e-mailadres): lichtblauw vlak, zo zie je dat je het niet kan aanpassen */
+/* Een veld dat je enkel kan lezen (bv. je e-mailadres) heeft geen vlak en een lichtblauwe rand; een veld waar je
+   in kan typen heeft een marineblauwe rand. Zo zie je meteen wat je kan aanpassen. */
 /* Een gegeven enkel ter info in een formulier: ziet eruit als een veld, maar je kan er niet in klikken */
 .info-field,
 .form-control[readonly] {
   display: flex;
   align-items: center;
   height: var(--button-height);
-  background-color: var(--color-line);
+  background-color: transparent;
+  border-color: var(--color-line);
   cursor: default;
   white-space: nowrap;
   overflow: hidden;
+}
+
+/* Info zonder vlak (bv. Geen einddatum): hetzelfde kader als een veld, maar zonder achtergrondkleur */
+.info-field.plain {
+  background-color: transparent;
 }
 
 /* De pagina in main vult de volle hoogte van main. De pagina zelf is een element dat de router maakt,
@@ -336,23 +406,6 @@ a { color: var(--color-ink); text-underline-offset: 2px; }
   min-height: 0;
 }
 
-/* Een pagina: titel bovenaan, de kaders vullen de rest */
-.page {
-  display: grid;
-  grid-template-rows: auto minmax(0, 1fr);
-  gap: var(--space-4);
-  height: 100%;
-}
-
-.page h1 {
-  margin: 0;
-}
-
-@media (max-width: 1023.98px) {
-  .page {
-    grid-template-rows: auto auto;
-  }
-}
 
 /* Titel van een kader: icoon en woord, een lijn eronder */
 /* Titel van een kader: groot en rustig links, het icoon rechtsboven in lichtblauw */
@@ -361,7 +414,10 @@ a { color: var(--color-ink); text-underline-offset: 2px; }
   align-items: center;
   justify-content: space-between;
   gap: var(--space-3);
-  margin: 0 0 var(--space-2);
+  margin: 0 0 var(--space-3);
+  /* Een dunne lijn onder de titel scheidt de titel van de inhoud van het kader */
+  padding-bottom: var(--space-2);
+  border-bottom: 1px solid var(--color-line);
   font-size: var(--text-panel-title);
   font-weight: 500;
   line-height: 1.2;
@@ -375,26 +431,30 @@ a { color: var(--color-ink); text-underline-offset: 2px; }
   color: var(--color-line);
 }
 
-/* Gegevens in een kader, zoals de contactgegevens op een kaart van Datacenter United:
-   elke regel het label in het vet met een dubbelpunt, daarna de waarde, geen lijnen ertussen */
+/* Gegevens in een kader, zoals de contactgegevens op een kaart van Datacenter United. Voor de structuur staan
+   de labels (vet, met een dubbelpunt) in 1 kolom en beginnen alle waarden op dezelfde verticale lijn.
+   De kolom van de labels is zo breed als het langste label; elke regel neemt die 2 kolommen over (subgrid). */
 .info-rows {
   list-style: none;
   margin: 0;
   padding: 0;
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
   gap: var(--space-2);
 }
 
 .info-rows > li {
-  display: flex;
+  display: grid;
+  grid-template-columns: subgrid;
+  grid-column: 1 / -1;
   align-items: center;
-  gap: var(--space-2);
   white-space: nowrap;
 }
 
 .info-rows .label {
   font-weight: 700;
+  /* Vaste ruimte tussen het langste label en de waarden */
+  padding-right: var(--space-4);
 }
 
 .info-rows .label::after {
@@ -406,4 +466,968 @@ a { color: var(--color-ink); text-underline-offset: 2px; }
   align-items: center;
   gap: var(--space-2);
   min-width: 0;
+}
+
+
+/* ===========================================================================================
+   Zakelijk beheerpaneel: 1 opbouw voor elke pagina van de app.
+     .page          de pagina: de delen onder elkaar met overal dezelfde ruimte ertussen
+     .page-head     1 regel bovenaan: de titel van de pagina
+     .panel.toolbar 1 regel: de aantallen links, het filter en de knoppen rechts
+     .panel.table-panel met .data-table en .pager: de gegevens in een strakke tabel
+   De pagina en de kaders zijn licht; een kader herken je aan zijn dunne lichtblauwe rand, zonder schaduw.
+   =========================================================================================== */
+
+/* De pagina: alle delen onder elkaar, met overal dezelfde ruimte ertussen */
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  height: auto;
+  width: 100%;
+  max-width: var(--content-width);
+  margin-inline: auto;
+}
+
+.page.fill {
+  height: 100%;
+}
+
+.page.fill > .fill-row {
+  flex: 1;
+  min-height: 0;
+}
+
+/* Het laatste kader van een pagina loopt altijd tot onderaan het scherm, net zoals het kader van een lijst:
+   zo is elke pagina gevuld en blijft er onder de kaders geen losse lege strook over.
+   Het kader zit in een component; is de inhoud langer dan het scherm, dan schuift ze binnen het kader. */
+.page.fill > .fit-row {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.page.fill > .fit-row > .panel {
+  flex: 1;
+  min-height: 0;
+}
+
+/* De regel bovenaan elke pagina, zoals in Blokplek: de titel van de pagina,
+   gewoon op de achtergrond van de pagina, zonder kader. */
+.page-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  flex: none;
+  min-height: var(--button-height);
+  white-space: nowrap;
+}
+
+/* De titel van de pagina en de tegels eronder staan samen in 1 kader bovenaan */
+.panel.page-top {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  flex: none;
+  padding: var(--space-4) var(--space-5);
+}
+
+.panel.page-top > :not(.page-head) {
+  display: block;
+}
+
+.page-head h1 {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin: 0;
+  font-size: var(--text-2xl);
+  font-weight: 700;
+}
+
+.page-head h1 .line-icon {
+  width: 1.75rem;
+  height: 1.75rem;
+}
+
+/* De werkbalk: aantallen links, daarna het filter, de knoppen helemaal rechts. Alles op 1 regel. */
+.panel.toolbar {
+  display: flex;
+  align-items: end;
+  gap: var(--space-5);
+  padding: var(--space-3) var(--space-4);
+  overflow: visible;
+}
+
+.toolbar .figures {
+  display: flex;
+  align-items: center;
+  gap: var(--space-5);
+  align-self: center;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  white-space: nowrap;
+}
+
+.toolbar .figures li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.toolbar .figures .label {
+  font-weight: 600;
+}
+
+.toolbar .filters {
+  display: flex;
+  align-items: end;
+  gap: var(--space-3);
+  margin-left: auto;
+}
+
+.toolbar .filters .field {
+  width: 12rem;
+}
+
+.toolbar .filters .form-select,
+.toolbar .filters .form-control {
+  width: 100%;
+}
+
+.toolbar .actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+/* Staat er geen filter, dan schuiven de knoppen zelf naar rechts */
+.toolbar .figures + .actions {
+  margin-left: auto;
+}
+
+/* De tegels met de aantallen boven een lijst: even brede tegels naast elkaar. In elke tegel staan het icoon,
+   het woord en het getal op 1 regel. */
+.stats {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+  flex: none;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.stats .stat {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--row-height);
+  padding: 0 var(--space-4);
+  /* Een tegel is enkel info: geen vlak, een dunne lichtblauwe rand (je kan er niet op klikken) */
+  background: transparent;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-md);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+/* Tabbladen boven een kader (bv. op Infrastructuur): je kiest ermee welke lijst het kader eronder toont.
+   De tabbladen zijn even breed en nemen samen de hele breedte van het kader. Ze hebben dezelfde stijl als de
+   kaders van de pagina: hetzelfde lichte vlak en dezelfde dunne lichtblauwe rand, dus 1 geheel. Het gekozen
+   tabblad herken je aan de koraal streep bovenaan (zoals de actieve link in de kop) en het loopt zonder lijn
+   over in het kader eronder. In elk tabblad staat het aantal in een bolletje met een dunne rand. */
+.tabs {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-2);
+  flex: none;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tabs .tab {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  width: 100%;
+  height: var(--row-height);
+  padding: 0 var(--space-3);
+  font: inherit;
+  font-weight: 600;
+  color: var(--color-ink);
+  white-space: nowrap;
+  background: var(--color-surface);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-md) var(--radius-md) 0 0;
+  cursor: pointer;
+}
+
+/* Aanwijzen of met het toetsenbord kiezen: de rand wordt marineblauw */
+.tabs .tab:hover,
+.tabs .tab:focus-visible {
+  border-color: var(--color-primary);
+  outline: none;
+}
+
+/* Het gekozen tabblad: koraal streep bovenaan, geen lijn onderaan en 1px over de rand van het kader eronder */
+.tabs .tab[aria-selected='true'] {
+  position: relative;
+  z-index: 1;
+  height: calc(var(--row-height) + 1px);
+  margin-bottom: -1px;
+  font-weight: 700;
+  border-color: var(--color-line);
+  border-bottom-color: var(--color-surface);
+  box-shadow: inset 0 0.25rem 0 var(--color-accent);
+  cursor: default;
+}
+
+.tabs .tab-count {
+  min-width: 1.75rem;
+  padding: 0.0625rem var(--space-2);
+  font-size: var(--text-sm);
+  font-weight: 700;
+  text-align: center;
+  border: 1px solid var(--color-line);
+  border-radius: 999px;
+}
+
+/* Het kader onder de tabbladen sluit erop aan: rechte hoeken bovenaan */
+.tabbed .panel.table-panel {
+  border-top-left-radius: 0;
+  border-top-right-radius: 0;
+}
+
+/* De keuzelijst met dezelfde 4 lijsten is er enkel op gsm; vanaf 768px staan de tabbladen er */
+.tab-select {
+  display: none;
+}
+
+/* Gsm: geen tabbladen maar 1 keuzelijst, los van het kader eronder */
+@media (max-width: 767.98px) {
+  .tabs {
+    display: none;
+  }
+
+  .tab-select {
+    display: block;
+    width: 100%;
+    margin-bottom: var(--space-3);
+    font-weight: 600;
+  }
+
+  .tabbed .panel.table-panel {
+    border-radius: var(--radius-md);
+  }
+}
+
+/* Smalle gsm (onder 380px): knoppen die naast elkaar staan, blijven op 1 regel. Ze tonen dan enkel hun
+   woord, zonder icoon, met minder ruimte ertussen. */
+@media (max-width: 379.98px) {
+  .panel-head .actions,
+  .dialog-foot {
+    flex-wrap: nowrap;
+    gap: var(--space-2);
+  }
+
+  .dialog-foot {
+    padding-inline: var(--space-2);
+  }
+
+  .panel-head .actions .btn,
+  .dialog-foot .btn {
+    padding-inline: var(--space-2);
+  }
+
+  .panel-head .actions .btn fa-icon,
+  .dialog-foot .btn fa-icon {
+    display: none;
+  }
+}
+
+.stats .stat-value {
+  margin-left: auto;
+  font-size: var(--text-lg);
+  font-weight: 700;
+}
+
+/* Het kader van een lijst: bovenaan de titel met het aantal en de hoofdknop, dan 1 rij met zoeken en filters,
+   dan de tabel en onderaan de paginering. Overal dezelfde binnenmarge. */
+.panel.table-panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-4) var(--space-5);
+  overflow: hidden;
+}
+
+/* De kop van een kader: de titel links, het aantal en de knoppen rechts, alles op 1 regel */
+.panel-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  flex: none;
+  min-height: var(--button-height);
+  white-space: nowrap;
+}
+
+.panel-head h2 {
+  margin: 0;
+  font-size: var(--text-panel-title);
+  font-weight: 600;
+}
+
+.panel-head .count {
+  margin-left: auto;
+  font-size: var(--text-sm);
+  font-weight: 500;
+}
+
+.panel-head .actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+/* Staat er geen aantal, dan schuiven de knoppen zelf naar rechts */
+.panel-head h2 + .actions {
+  margin-left: auto;
+}
+
+/* De rij met zoeken en filters: het zoekveld is het breedst, de keuzelijsten zijn even breed,
+   de knop Filters wissen is zo breed als zijn tekst */
+.filter-row {
+  display: flex;
+  align-items: end;
+  gap: var(--space-3);
+  flex: none;
+}
+
+.filter-row .field {
+  flex: 1;
+  min-width: 0;
+}
+
+.filter-row .field.search {
+  flex: 2;
+}
+
+.filter-row .form-control,
+.filter-row .form-select {
+  width: 100%;
+}
+
+.filter-row .btn {
+  flex: none;
+}
+
+/* De knop Filters bestaat enkel op een gsm: daar klappen de filters open en dicht (uitklapmenu met flexbox).
+   Op een groter scherm staan de filters altijd open en is de knop er niet. */
+.filter-toggle {
+  display: none;
+}
+
+@media (max-width: 767.98px) {
+  .filter-toggle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-2);
+    align-self: center;
+  }
+
+  .filter-row:not(.open) {
+    display: none;
+  }
+}
+
+/* De tabel: compacte rijen van dezelfde hoogte, dunne lijnen, elke cel op 1 regel */
+.data-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--text-sm);
+}
+
+.data-table th,
+.data-table td {
+  padding: 0 var(--space-4);
+  text-align: left;
+  white-space: nowrap;
+}
+
+/* De kop van een kolom: klein, in hoofdletters met wat letterafstand, zoals de labels in mijn andere projecten.
+   Zo lees je meteen het verschil tussen de koppen en de gegevens. */
+.data-table th {
+  height: var(--row-height);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  /* De koraalkleurige lijn onder de koppen is het accent van het palet, zoals de streep onder de actieve link */
+  border-bottom: 2px solid var(--color-accent);
+}
+
+/* De eerste en de laatste kolom lopen gelijk met de titel en de knoppen van het kader */
+.data-table th:first-child,
+.data-table td:first-child {
+  padding-left: 0;
+}
+
+.data-table th:last-child,
+.data-table td:last-child {
+  padding-right: 0;
+}
+
+.data-table td {
+  height: var(--row-height);
+  border-bottom: 1px solid var(--color-line);
+}
+
+/* De rij die je aanwijst krijgt een zweem lichtblauw */
+.data-table tbody tr:hover {
+  background: rgb(157 189 245 / 0.25);
+}
+
+/* De knoppen van een rij staan rechts, altijd dezelfde knoppen in dezelfde volgorde */
+/* De kolom met de knoppen van een rij: rechts uitgelijnd, standaard breed genoeg voor 1 knop. Tussen 2 knoppen
+   naast elkaar zit even veel ruimte als tussen de knoppen van 2 rijen onder elkaar (rijhoogte min knophoogte). */
+.data-table .row-actions {
+  width: 8.5rem;
+  text-align: right;
+}
+
+.data-table .row-actions .btn + .btn {
+  margin-left: 0.8rem;
+}
+
+/* Vanaf 1200px (daaronder zijn de rijen kaarten): alle kolommen met gegevens zijn even breed, zodat de
+   kolommen op gelijke afstand van elkaar staan, in elke tabel van de app. Enkel de kolom met de knoppen
+   heeft een eigen vaste breedte. Tekst die toch niet past, eindigt op 3 puntjes in plaats van over de
+   volgende kolom te lopen. */
+@media (min-width: 1200px) {
+  .data-table {
+    table-layout: fixed;
+  }
+
+  .data-table th,
+  .data-table td {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}
+
+.data-table .empty {
+  text-align: center;
+}
+
+/* Een tabel die de pagina vult tot onderaan (.fill-row): de rijen bovenaan, de paginering helemaal onderaan.
+   Hoeveel rijen er passen, rekent rowsThatFit() uit (services/page-rows.ts). */
+.panel.table-panel.fill-row {
+  display: flex;
+  flex-direction: column;
+}
+
+.table-panel.fill-row > .pager,
+.table-panel.fill-row > app-client-pager {
+  margin-top: auto;
+}
+
+/* Kies je meer rijen dan er op het scherm passen, dan schuift de tabel binnen het kader en blijft de kop staan */
+.table-panel.fill-row > .table-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.table-scroll th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--color-surface);
+  border-bottom: 0;
+  box-shadow: inset 0 -2px 0 var(--color-accent);
+}
+
+/* Paginering: onderaan in het kader van de tabel, onder een dunne lijn. Links kies je het aantal rijen per pagina,
+   de knoppen met de paginas staan altijd precies in het midden, rechts staat welke rijen je ziet
+   (3 kolommen: de buitenste 2 zijn even breed). */
+.pager {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-3);
+  flex: none;
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--color-line);
+  font-size: var(--text-sm);
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.pager .page-size {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  justify-self: start;
+}
+
+.pager .page-size .form-label {
+  margin: 0;
+}
+
+.pager .page-size .form-select {
+  width: 9.5rem;
+}
+
+.pager .pager-nav {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  grid-column: 2;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Een knop met een paginanummer of een pijl: vierkant, even hoog als elke andere knop */
+.pager .btn-page {
+  min-width: var(--button-height);
+  padding-inline: var(--space-2);
+}
+
+/* De pagina waar je bent: lichtblauwe tekst en rand, zoals een knop die je aanwijst */
+.pager .btn-page.current {
+  --bs-btn-color: var(--color-line);
+  --bs-btn-border-color: var(--color-line);
+}
+
+.pager .pager-info {
+  grid-column: 3;
+  justify-self: end;
+}
+
+/* Smaller dan 1200px wordt elke rij een lijst met het label links en de waarde rechts op dezelfde regel.
+   Het label komt uit het attribuut data-label van de cel. Vanaf 768px staan er 2 rijen naast elkaar. */
+@media (max-width: 1199.98px) {
+  /* De tabel is hier een lijst: de pagina mag langer zijn dan het scherm en niets schuift binnen een kader */
+  .page.fill {
+    height: auto;
+  }
+
+  .table-panel.fill-row > .table-scroll {
+    overflow: visible;
+  }
+
+  .panel.toolbar {
+    flex-wrap: wrap;
+  }
+
+  .data-table thead {
+    display: none;
+  }
+
+  .data-table {
+    display: block;
+  }
+
+  /* Elke rij wordt een kaart: een dunne lichtblauwe rand, de naam als titel en daaronder label en waarde
+     naast elkaar op 1 regel. Tussen de kaarten overal dezelfde ruimte. */
+  .data-table tbody {
+    display: grid;
+    gap: var(--space-3);
+  }
+
+  .data-table tr {
+    display: grid;
+    grid-template-columns: max-content minmax(0, 1fr);
+    column-gap: var(--space-4);
+    row-gap: var(--space-1);
+    padding: var(--space-3);
+    border: 1px solid var(--color-line);
+    border-radius: var(--radius-md);
+  }
+
+  .data-table td {
+    display: grid;
+    grid-template-columns: subgrid;
+    grid-column: 1 / -1;
+    align-items: center;
+    height: auto;
+    padding: 0;
+    border: 0;
+  }
+
+  .data-table td::before {
+    content: attr(data-label);
+    font-weight: 600;
+  }
+
+  /* De eerste cel (de naam) is de titel van de kaart: groter en vet, zonder label, met een lijn eronder */
+  .data-table td:first-child {
+    display: block;
+    margin-bottom: var(--space-1);
+    padding-bottom: var(--space-2);
+    font-size: var(--text-lg);
+    font-weight: 700;
+    border-bottom: 1px solid var(--color-line);
+  }
+
+  .data-table td:first-child::before {
+    content: none;
+  }
+
+  /* De knoppen van een kaart staan in het midden, over de hele breedte van de kaart (geen vaste kolombreedte meer) */
+  .data-table .row-actions {
+    display: flex;
+    justify-content: center;
+    gap: var(--space-2);
+    width: auto;
+    padding-top: var(--space-2);
+  }
+
+  .data-table .row-actions::before {
+    content: none;
+  }
+
+  .data-table .row-actions .btn + .btn {
+    margin-left: 0;
+  }
+}
+
+@media (min-width: 768px) and (max-width: 1199.98px) {
+  .data-table tbody {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* Gsm: de werkbalk onder elkaar, velden over de volle breedte, knoppen in het midden */
+@media (max-width: 767.98px) {
+  .page-head {
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-1);
+  }
+
+  /* De paginering onder elkaar, alles in het midden */
+  .pager {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+  }
+
+  .pager .page-size,
+  .pager .pager-info {
+    grid-column: 1;
+    justify-self: center;
+  }
+
+  .pager .pager-nav {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  /* Gsm: de tegels 2 aan 2, de kop van een kader en de filters onder elkaar */
+  .stats {
+    grid-auto-flow: row;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-3);
+  }
+
+  .panel.table-panel {
+    padding: var(--space-4);
+  }
+
+  .panel-head {
+    flex-direction: column;
+    align-items: center;
+    gap: var(--space-2);
+  }
+
+  .panel-head .count,
+  .panel-head h2 + .actions {
+    margin-left: 0;
+  }
+
+  .panel-head .actions {
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+
+  .filter-row {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .filter-row .btn {
+    align-self: center;
+  }
+
+  .panel.toolbar {
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--space-3);
+  }
+
+  .toolbar .figures {
+    flex-wrap: wrap;
+    gap: var(--space-2) var(--space-4);
+  }
+
+  .toolbar .filters {
+    flex-direction: column;
+    align-items: stretch;
+    margin-left: 0;
+  }
+
+  .toolbar .filters .field {
+    width: 100%;
+  }
+
+  .toolbar .actions,
+  .toolbar .figures + .actions {
+    flex-wrap: wrap;
+    justify-content: center;
+    margin-left: 0;
+  }
+}
+
+/* ===========================================================================================
+   Een venster boven de pagina: elk formulier (een badgeowner bekijken of aanmaken, een client aanmaken of
+   aanpassen, mijn profiel) opent als een venster in het midden, boven de lijst waar je vandaan komt.
+   De lijst blijft gedimd staan. Het venster is exact zo groot als zijn inhoud: er is nooit lege ruimte
+   en er wordt nooit iets uitgerekt. Is de inhoud hoger dan het scherm, dan schuift ze binnen het venster.
+     .overlay       de gedimde laag over het hele scherm
+     .dialog        het venster zelf (.dialog.small voor een kort formulier)
+     .dialog-head   de marineblauwe kop: de titel links, extra info en de knop Sluiten rechts
+     .dialog-body   de inhoud, in delen (.dialog-section) met elk een kleine titel
+     .dialog-foot   onderaan: de melding in het midden boven de knoppen, de knoppen in het midden
+   =========================================================================================== */
+.overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-4);
+  background: rgb(19 41 75 / 0.6);
+}
+
+.dialog {
+  display: flex;
+  flex-direction: column;
+  width: min(100%, 60rem);
+  max-height: 100%;
+  background: var(--color-surface);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+}
+
+.dialog.small {
+  width: min(100%, 36rem);
+}
+
+.dialog-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  flex: none;
+  min-height: 3.5rem;
+  padding: 0 var(--space-5);
+  background: var(--color-header);
+  color: var(--color-surface);
+  white-space: nowrap;
+}
+
+/* De titel staat op de marineblauwe kop, dus in de lichte kleur (anders is hij onzichtbaar) */
+.dialog-head h2 {
+  margin: 0;
+  color: var(--color-surface);
+  font-size: var(--text-panel-title);
+  font-weight: 600;
+}
+
+/* Extra info in de kop (bv. de status of de company) schuift met de knop Sluiten naar rechts */
+.dialog-head .info {
+  margin-left: auto;
+  font-size: var(--text-sm);
+}
+
+.dialog-head h2 + .btn {
+  margin-left: auto;
+}
+
+/* Op de marineblauwe kop heeft de knop een lichte rand, zoals Uitloggen in de kop van de app */
+.dialog-head .btn {
+  --bs-btn-border-color: var(--color-surface);
+}
+
+/* In een venster is de ruimte onder een veld iets groter, zodat een veldfout nooit tegen het veld erboven
+   of het label eronder staat (ze staat in het midden van die ruimte) */
+.dialog {
+  --field-gap: 2rem;
+}
+
+.dialog-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-height: 0;
+  padding: var(--space-4) var(--space-5);
+  overflow-y: auto;
+}
+
+/* De velden van een venster in 2 kolommen. Onder elk veld is er vaste ruimte voor zijn fout: het venster
+   verandert niet van hoogte. De fout staat in het midden van die ruimte, los van het veld en het label eronder. */
+.dialog .fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--field-gap) var(--space-4);
+}
+
+.dialog .field {
+  position: relative;
+}
+
+.dialog .field-error {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  height: var(--field-gap);
+  margin: 0;
+  font-size: 0.75rem;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.dialog .field-error fa-icon {
+  font-size: 0.75rem;
+}
+
+/* Heeft een veld 2 fouten tegelijk, dan is enkel de eerste zichtbaar: er is plaats voor 1 regel */
+.dialog .field-error + .field-error {
+  display: none;
+}
+
+/* Een venster heeft een vaste maat en groeit niet mee met zijn inhoud: een lijst of tabel in een deel heeft
+   altijd dezelfde hoogte (de kolomkoppen en 4 rijen) en schuift binnen dat deel als er meer rijen zijn */
+.dialog-section .table-scroll,
+.dialog-section .scroll-list {
+  height: calc(5 * var(--row-height));
+  overflow-y: auto;
+  /* De schuifbalk krijgt altijd een eigen strook rechts, ook als er niets te schuiven valt:
+     zo staat hij nooit voor de gegevens en verspringt de inhoud niet */
+  scrollbar-gutter: stable;
+  /* Een smalle marineblauwe balk op een lichtblauwe baan, in de eigen strook: hij ligt nooit over de gegevens */
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-primary) var(--color-line);
+  /* Een duidelijke afstand tussen de gegevens (en hun knoppen) en de balk: de balk plakt nergens tegen */
+  padding-right: var(--space-4);
+}
+
+/* Hetzelfde voor het venster zelf, als de inhoud op een laag scherm niet past */
+.dialog-body {
+  scrollbar-gutter: stable;
+}
+
+/* Een deel met een eigen knop (bv. in Mijn profiel): onder de velden staat de melding links en de knop rechts
+   op 1 regel. De melding heeft altijd haar plaats, ook als ze leeg is. */
+.dialog .section-foot {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin-top: var(--field-gap);
+  white-space: nowrap;
+}
+
+.dialog .section-foot .message {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 1.25rem;
+  margin: 0 auto 0 0;
+  font-size: var(--text-sm);
+}
+
+.dialog .section-foot .message.error {
+  color: var(--color-danger);
+}
+
+/* De titel van een deel: klein, in hoofdletters, met de koraalkleurige lijn eronder zoals de koppen van een tabel */
+.dialog-section h3 {
+  margin: 0 0 var(--space-3);
+  padding-bottom: var(--space-2);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  border-bottom: 2px solid var(--color-accent);
+}
+
+/* De voet: de knoppen staan in het midden, met boven en onder even veel ruimte. De melding (opgeslagen of een
+   fout) staat in het midden van de ruimte boven de knoppen: ze raakt de lijn en de knoppen niet en het venster
+   wordt er niet hoger door. */
+.dialog-foot {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-3);
+  flex: none;
+  padding: 2rem var(--space-5);
+  border-top: 1px solid var(--color-line);
+  white-space: nowrap;
+}
+
+.dialog-foot .message {
+  position: absolute;
+  top: 0;
+  left: var(--space-3);
+  right: var(--space-3);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  height: 2rem;
+  min-height: 0;
+  margin: 0;
+  font-size: 0.75rem;
+  line-height: 1;
+}
+
+/* Op een gsm: het venster neemt niet de hele breedte, links en rechts blijft de gedimde pagina zichtbaar */
+@media (max-width: 767.98px) {
+  .overlay {
+    padding: var(--space-5) var(--space-4);
+  }
+
+  .dialog-head,
+  .dialog-body,
+  .dialog-foot {
+    padding-inline: var(--space-3);
+  }
+
+  /* De velden onder elkaar; in een deel met een eigen knop staat de melding boven de knop, in het midden */
+  .dialog .fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .dialog .section-foot {
+    flex-direction: column;
+    gap: var(--space-2);
+  }
+
+  .dialog .section-foot .message {
+    margin: 0;
+  }
+
+
 }

@@ -1,88 +1,109 @@
-import { Service, computed, signal } from '@angular/core';
+import { Service, computed, inject, signal } from '@angular/core';
 import { api, sendJson } from './api';
+import { Auth } from './auth';
+import { Lookups } from './lookups';
 import { Datacenter } from '../models/datacenter';
-import { Hall } from '../models/hall';
-import { HallServerRoom } from '../models/hall-server-room';
 
-// Op naam sorteren, zoals de API de lijsten ook stuurt
-function byName<T extends { name: string }>(list: T[]) {
-  return [...list].sort((a, b) => a.name.localeCompare(b.name));
-}
-
-// De datacenters met hun zalen en serverruimtes (enkel superadmin). Eerst de server, dan de signal.
+// De datacenters met hun zalen en serverruimtes en de companies (enkel superadmin).
+// Eerst de server, dan de lijst opnieuw laden: zo kloppen de aantallen van alle tegels na elke wijziging.
 @Service()
 export class InfrastructureStore {
+  private auth = inject(Auth);
+  // De companies zelf staan in Lookups: de keuzelijsten op de andere pagina's lezen dezelfde lijst
+  private lookups = inject(Lookups);
+
   datacenters = signal<Datacenter[]>([]);
 
-  // Het datacenter en de zaal die de gebruiker opende (null: nog niets gekozen)
-  selectedDatacenterId = signal<number | null>(null);
-  selectedHallId = signal<number | null>(null);
+  // De foutmelding van het laden (bv. de server is niet bereikbaar), getoond in de kop van het kader
+  loadError = signal('');
 
-  // Het datacenter dat open staat: het gekozen, of anders het eerste. Zo staan de zalen er altijd.
-  datacenter = computed(() => {
-    const list = this.datacenters();
-    return list.find(item => item.id === this.selectedDatacenterId()) ?? list[0] ?? null;
+  // Hoeveel datacenters, zalen, serverruimtes en companies er in totaal zijn, voor de tegels
+  counts = computed(() => {
+    const halls = this.datacenters().flatMap(item => item.halls);
+    return {
+      datacenters: this.datacenters().length,
+      halls: halls.length,
+      rooms: halls.reduce((total, hall) => total + hall.rooms.length, 0),
+      companies: this.lookups.companies().length,
+    };
   });
 
-  // De zaal die open staat in dat datacenter: de gekozen, of anders de eerste
-  hall = computed(() => {
-    const halls = this.datacenter()?.halls ?? [];
-    return halls.find(item => item.id === this.selectedHallId()) ?? halls[0] ?? null;
-  });
-
-  // De laatste foutmelding van de API bij toevoegen of verwijderen (bv. 409), getoond bovenaan de pagina
-  actionError = signal('');
-
-  // De lijst ophalen voor de polling. Ze komt nog niet in de signal: de pagina beslist of het antwoord nog nodig is.
-  async fetchAll(): Promise<Datacenter[]> {
-    return await api('/datacenters');
+  // De datacenters met hun zalen en serverruimtes ophalen (ook voor de polling).
+  // Het antwoord komt enkel in de signal als de gebruiker nog ingelogd is.
+  async load() {
+    const datacenters: Datacenter[] = await api('/datacenters');
+    if (this.auth.isLoggedIn()) {
+      this.datacenters.set(datacenters);
+      this.loadError.set('');
+    }
   }
 
+  // De companies ophalen voor de tegel, de lijst Companies en de keuzelijst in het venster
+  async loadCompanies() {
+    await this.lookups.loadCompanies();
+  }
+
+  // Het laden mislukte: de melding tonen in de kop van het kader
+  fail(text: string) {
+    this.loadError.set(text);
+  }
+
+  // Geen oude melding van een vorig bezoek
+  clearError() {
+    this.loadError.set('');
+  }
+
+  // Een datacenter toevoegen
   async addDatacenter(name: string, city: string) {
-    const created: Datacenter = await sendJson('POST', '/datacenters', { name: name, city: city });
-    this.datacenters.update(list => byName([...list, created]));
-    this.selectedDatacenterId.set(created.id);
+    await sendJson('POST', '/datacenters', { name: name, city: city });
+    await this.load();
   }
 
+  // Een datacenter verwijderen: de API verwijdert zijn zalen en serverruimtes mee
   async removeDatacenter(id: number) {
     await api('/datacenters/' + id, { method: 'DELETE' });
-    this.datacenters.update(list => list.filter(item => item.id !== id));
+    await this.load();
   }
 
+  // Een zaal toevoegen in 1 datacenter
   async addHall(datacenterId: number, name: string) {
-    const created: Hall = await sendJson('POST', '/datacenters/' + datacenterId + '/halls', { name: name });
-    this.changeHalls(datacenterId, halls => byName([...halls, created]));
-    this.selectedHallId.set(created.id);
+    await sendJson('POST', '/datacenters/' + datacenterId + '/halls', { name: name });
+    await this.load();
   }
 
-  async removeHall(hall: Hall) {
-    await api('/halls/' + hall.id, { method: 'DELETE' });
-    this.changeHalls(hall.datacenterId, halls => halls.filter(item => item.id !== hall.id));
+  // Een zaal verwijderen: de API verwijdert haar serverruimtes mee
+  async removeHall(id: number) {
+    await api('/halls/' + id, { method: 'DELETE' });
+    await this.load();
   }
 
-  async addRoom(hall: Hall, name: string, companyId: number) {
-    const created: HallServerRoom = await sendJson('POST', '/halls/' + hall.id + '/server-rooms', { name: name, companyId: companyId });
-    this.changeHalls(hall.datacenterId, halls => halls.map(item =>
-      item.id === hall.id ? { ...item, rooms: byName([...item.rooms, created]) } : item));
+  // Een serverruimte toevoegen in 1 zaal, voor 1 company
+  async addRoom(hallId: number, name: string, companyId: number) {
+    await sendJson('POST', '/halls/' + hallId + '/server-rooms', { name: name, companyId: companyId });
+    await this.load();
   }
 
-  async removeRoom(hall: Hall, roomId: number) {
-    await api('/server-rooms/' + roomId, { method: 'DELETE' });
-    this.changeHalls(hall.datacenterId, halls => halls.map(item =>
-      item.id === hall.id ? { ...item, rooms: item.rooms.filter(room => room.id !== roomId) } : item));
+  // Een serverruimte verwijderen
+  async removeRoom(id: number) {
+    await api('/server-rooms/' + id, { method: 'DELETE' });
+    await this.load();
   }
 
-  // De zalen van 1 datacenter vervangen door een aangepaste lijst
-  private changeHalls(datacenterId: number, change: (halls: Hall[]) => Hall[]) {
-    this.datacenters.update(list => list.map(item =>
-      item.id === datacenterId ? { ...item, halls: change(item.halls) } : item));
+  // Een company toevoegen; Lookups laadt daarna zelf haar lijst opnieuw
+  async addCompany(name: string) {
+    await sendJson('POST', '/companies', { name: name });
+    await this.lookups.loadCompanies();
+  }
+
+  // Heeft de company nog gebruikers of serverruimtes, dan weigert de API (409) en blijft de lijst zoals ze is
+  async removeCompany(id: number) {
+    await api('/companies/' + id, { method: 'DELETE' });
+    await this.lookups.loadCompanies();
   }
 
   // Na het uitloggen mag de volgende gebruiker deze gegevens niet meer zien
   clear() {
     this.datacenters.set([]);
-    this.selectedDatacenterId.set(null);
-    this.selectedHallId.set(null);
-    this.actionError.set('');
+    this.loadError.set('');
   }
 }

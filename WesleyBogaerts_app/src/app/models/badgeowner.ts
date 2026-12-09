@@ -10,7 +10,7 @@ export interface Badgeowner {
   companyId: number;
   companyName: string;
   badgeId: number;
-  badgeNumber: number;
+  badgeNumber: string;                // tekst: letters en cijfers
   type: BadgeType;
   validFrom: string;                 // JJJJ-MM-DD
   validUntil: string | null;         // null: langdurige badge zonder einddatum

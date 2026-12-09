@@ -5,13 +5,14 @@
   (marineblauw, lichtblauw, koraal), geen wit en geen extra grijzen:
   https://coolors.co/palette/13294b-9dbdf5-f2705e-eef3fa-b80c09
 
-  Rollen: de kop is marineblauw (13294B) met lichte tekst, de pagina lichtblauw (9DBDF5),
-  de kaders, tabellen en velden licht (EEF3FA).
-  Marineblauw is ook de tekst, de iconen, de rand van een invoerveld, de hoofdknop (met lichte tekst)
-  en het merkvlak op de loginpagina.
+  Rollen, zoals in mijn andere projecten (Blokplek): 1 lichte kleur (EEF3FA) is de achtergrond van de pagina,
+  de kaders, de tabellen en de velden; een kader herken je aan zijn dunne lichtblauwe rand (9DBDF5).
+  Marineblauw (13294B) is de kop van de app (met lichte tekst), de tekst, de iconen, de rand van een invoerveld,
+  elke knop (met lichte tekst) en het merkvlak op de loginpagina.
   Lichtblauw is ook een scheidingslijn in een kader, een veld dat je enkel kan lezen en een knop die uit staat.
   Koraal (F2705E) is enkel een accent: de streep onder de actieve link en het lampje in het logo.
   Donkerrood (B80C09) is het signaal: Geblokkeerd, fouten, verwijderen.
+  Er is geen achtergrondtekening: de enige illustratie is de serverruimte op de loginpagina.
 
   Contrast (WCAG 2.2, nagerekend):
     marineblauw op licht 13.0:1 (ook licht op de marineblauwe kop en knop), marineblauw op lichtblauw 7.6:1,
@@ -20,7 +21,7 @@
 */
 :root {
   /* Kleuren uit het palet */
-  --color-page: #9dbdf5;          /* achtergrond van de pagina */
+  --color-page: #eef3fa;          /* achtergrond van de pagina: dezelfde lichte kleur als de kaders */
   --color-surface: #eef3fa;       /* kaders, tabellen en invoervelden */
   --color-ink: #13294b;           /* tekst, iconen en randen van invoervelden */
   --color-header: #13294b;        /* de kop en het merkvlak op de loginpagina */
@@ -32,17 +33,19 @@
   /* Lettertype: Public Sans van Google Fonts. Valt Google Fonts weg, dan het systeemlettertype. */
   --font-body: 'Public Sans', 'Segoe UI', system-ui, sans-serif;
 
-  /* Alles schaalt rustig mee met het scherm: 1rem is 1.5 procent van de hoogte en nooit meer dan
-     1.1 procent van de breedte, met 14px als minimum (laptop en gsm) en 17px als maximum (groot scherm).
-     Zo blijven tekst, knoppen, velden en ruimtes in verhouding met de pagina. */
-  --root-size: clamp(14px, min(1.5vh, 1.1vw), 17px);
+  /* Een zakelijk beheerpaneel: compacte tekst. 1rem is 14px op laptop en gsm en hoogstens 15px op een groot scherm. */
+  --root-size: clamp(14px, min(1.4vh, 1vw), 15px);
+  /* Hoogte van een rij in een tabel */
+  --row-height: 3.2rem;
+  /* De inhoud staat in een vaste kolom in het midden van het scherm, zoals in Blokplek */
+  --content-width: 82rem;
 
   /* Tekstgroottes */
   --text-sm: 0.875rem;
   --text-base: 1rem;
   --text-lg: 1.125rem;
   --text-2xl: 1.75rem;
-  --text-xl: 1.5rem;
+  --text-xl: 1.375rem;
 
   /* Knoppen: overal dezelfde maat, 2.4 keer de basismaat hoog */
   --button-height: 2.4rem;
@@ -56,27 +59,28 @@
   --space-5: 1.5rem;
   --space-6: 2rem;
 
-  /* Een kader lijkt te zweven: een zachte schaduw in marineblauw, schuin rechts eronder */
+  /* Enkel wat boven de pagina uitklapt (de kalender en een keuzelijst) heeft een zachte schaduw in marineblauw */
   --shadow-float: 0.625rem 0.625rem 0.625rem rgb(19 41 75 / 0.3);
 
   /* Ruimte tussen 2 velden in een formulier: groot genoeg om een foutmelding in het midden te tonen */
   --field-gap: 1.5rem;
 
   /* Binnenmarge van een kader */
-  --panel-padding: 1.5rem;
+  --panel-padding: 1.25rem;
 
   /* Hoogte van de regel onder de knop voor een melding over het hele formulier */
   --message-line: 1.75rem;
 
   /* Het icoon rechtsboven in een kader en de grootte van de titel */
-  --panel-icon: 2.5rem;
-  --text-panel-title: 1.5rem;
+  --panel-icon: 1.5rem;
+  --text-panel-title: 1.125rem;
 
   /* Hoogte van een rij gegevens naast een formulier: 5 rijen zijn even hoog als titel, 3 velden en de knop */
   --form-row-height: 3.38rem;
 
   /* Hoogte van de kop */
   --header-height: 4.5rem;
+  --footer-height: 3.5rem;   /* de voet onderaan elke pagina na het inloggen */
 
   /* Vormen: kleine afronding, dunne randen, geen schaduwen */
   --radius-sm: 0.25rem;
@@ -87,4 +91,12 @@
   --focus-ring: 0 0 0 2px var(--color-surface), 0 0 0 4px var(--color-ink);
 
   --transition: 120ms ease;
+}
+
+/* Laag en breed scherm (laptop): de maat volgt de hoogte verder naar beneden, tot 12px,
+   zodat elke pagina op 1 scherm blijft passen zonder te schuiven. Op een gsm blijft 14px het minimum. */
+@media (min-width: 1200px) and (max-height: 899.98px) {
+  :root {
+    --root-size: clamp(12px, 1.55vh, 14px);
+  }
 }

@@ -39,6 +39,12 @@ Content-Type: application/json
 
 {}
 
+### Login met een body die geen geldige JSON is (verwacht: 400, De body is geen geldige JSON)
+POST {{base}}/login
+Content-Type: application/json
+
+{ "email": "superadmin@datacenter.test", "password": }
+
 ### Login superadmin (verwacht: 200 met een token)
 # @name loginSuperadmin
 POST {{base}}/login
@@ -403,9 +409,87 @@ Authorization: Bearer {{tokenBadgeowner}}
 
 
 #####################################################################
+# Companies aanmaken en verwijderen (enkel superadmin)
+# We maken een company aan en verwijderen ze daarna weer,
+# zodat je dit deel altijd opnieuw kan uitvoeren.
+#####################################################################
+
+### Company aanmaken ZONDER token (verwacht: 401)
+POST {{base}}/companies
+Content-Type: application/json
+
+{ "name": "Kempen Cloud" }
+
+### Company aanmaken als noc (verwacht: 403, enkel de superadmin)
+POST {{base}}/companies
+Authorization: Bearer {{tokenNoc}}
+Content-Type: application/json
+
+{ "name": "Kempen Cloud" }
+
+### Company aanmaken zonder naam (verwacht: 400, Vul een naam in)
+POST {{base}}/companies
+Authorization: Bearer {{tokenSuperadmin}}
+Content-Type: application/json
+
+{}
+
+### Company aanmaken met enkel spaties als naam (verwacht: 400, Vul een naam in)
+POST {{base}}/companies
+Authorization: Bearer {{tokenSuperadmin}}
+Content-Type: application/json
+
+{ "name": "   " }
+
+### Company aanmaken met een bestaande naam (verwacht: 409, Er bestaat al een company met deze naam)
+POST {{base}}/companies
+Authorization: Bearer {{tokenSuperadmin}}
+Content-Type: application/json
+
+{ "name": "veldkamp hosting" }
+
+### Company aanmaken als superadmin (verwacht: 201, met id en name)
+# @name newCompany
+POST {{base}}/companies
+Authorization: Bearer {{tokenSuperadmin}}
+Content-Type: application/json
+
+{ "name": "Kempen Cloud" }
+
+### Company verwijderen ZONDER token (verwacht: 401)
+DELETE {{base}}/companies/{{newCompany.response.body.$.id}}
+
+### Company verwijderen als noc (verwacht: 403)
+DELETE {{base}}/companies/{{newCompany.response.body.$.id}}
+Authorization: Bearer {{tokenNoc}}
+
+### Company verwijderen (verwacht: 204)
+DELETE {{base}}/companies/{{newCompany.response.body.$.id}}
+Authorization: Bearer {{tokenSuperadmin}}
+
+### Dezelfde company nog eens verwijderen (verwacht: 404, Company niet gevonden)
+DELETE {{base}}/companies/{{newCompany.response.body.$.id}}
+Authorization: Bearer {{tokenSuperadmin}}
+
+### Company met een id dat niet bestaat (verwacht: 404, Company niet gevonden)
+DELETE {{base}}/companies/999
+Authorization: Bearer {{tokenSuperadmin}}
+
+### Company met een id dat met een getal begint (verwacht: 404, Company niet gevonden)
+DELETE {{base}}/companies/1abc
+Authorization: Bearer {{tokenSuperadmin}}
+
+### Veldkamp Hosting verwijderen: er hangen nog clients, badgeowners en serverruimtes aan (verwacht: 409, Deze company heeft nog gebruikers en serverruimtes)
+DELETE {{base}}/companies/1
+Authorization: Bearer {{tokenSuperadmin}}
+
+
+#####################################################################
 # Infrastructuur: datacenters, zalen en serverruimtes (enkel superadmin)
 # We maken een datacenter, een zaal en een serverruimte aan en ruimen
 # ze daarna weer op, zodat je dit deel altijd opnieuw kan uitvoeren.
+# Verwijderen neemt alles eronder mee (CASCADE): verwijder hier dus nooit een datacenter, zaal of
+# serverruimte uit de testdata, tenzij je daarna database.sql opnieuw uitvoert.
 #####################################################################
 
 ### Alle datacenters ZONDER token (verwacht: 401)
@@ -563,47 +647,15 @@ Content-Type: application/json
 DELETE {{base}}/server-rooms/{{newServerRoom.response.body.$.id}}
 Authorization: Bearer {{tokenNoc}}
 
-### Serverruimte verwijderen waar nog een badge toegang toe heeft (verwacht: 409, Trek eerst die toegang in)
-DELETE {{base}}/server-rooms/{{newServerRoom.response.body.$.id}}
-Authorization: Bearer {{tokenSuperadmin}}
-
-### Zaal verwijderen die nog een serverruimte heeft (verwacht: 409, Verwijder eerst de serverruimtes)
-DELETE {{base}}/halls/{{newHall.response.body.$.id}}
-Authorization: Bearer {{tokenSuperadmin}}
-
-### Datacenter verwijderen dat nog een zaal heeft (verwacht: 409, Verwijder eerst de zalen)
-DELETE {{base}}/datacenters/{{newDatacenter.response.body.$.id}}
-Authorization: Bearer {{tokenSuperadmin}}
-
-### Toegang van Wim Geerts tot de nieuwe ruimte intrekken (verwacht: 204)
-DELETE {{base}}/badgeowners/24/rooms/{{newServerRoom.response.body.$.id}}
-Authorization: Bearer {{tokenNoc}}
-
-### Serverruimte verwijderen (verwacht: 204)
-DELETE {{base}}/server-rooms/{{newServerRoom.response.body.$.id}}
-Authorization: Bearer {{tokenSuperadmin}}
-
-### Dezelfde serverruimte nog eens verwijderen (verwacht: 404, Serverruimte niet gevonden)
-DELETE {{base}}/server-rooms/{{newServerRoom.response.body.$.id}}
-Authorization: Bearer {{tokenSuperadmin}}
-
 ### Zaal verwijderen als noc (verwacht: 403)
 DELETE {{base}}/halls/{{newHall.response.body.$.id}}
 Authorization: Bearer {{tokenNoc}}
-
-### Zaal verwijderen (verwacht: 204)
-DELETE {{base}}/halls/{{newHall.response.body.$.id}}
-Authorization: Bearer {{tokenSuperadmin}}
-
-### Dezelfde zaal nog eens verwijderen (verwacht: 404, Zaal niet gevonden)
-DELETE {{base}}/halls/{{newHall.response.body.$.id}}
-Authorization: Bearer {{tokenSuperadmin}}
 
 ### Datacenter verwijderen als noc (verwacht: 403)
 DELETE {{base}}/datacenters/{{newDatacenter.response.body.$.id}}
 Authorization: Bearer {{tokenNoc}}
 
-### Datacenter verwijderen (verwacht: 204)
+### Datacenter verwijderen: de zaal, de serverruimte en de toegang van Wim Geerts verdwijnen mee (verwacht: 204)
 DELETE {{base}}/datacenters/{{newDatacenter.response.body.$.id}}
 Authorization: Bearer {{tokenSuperadmin}}
 
@@ -611,20 +663,32 @@ Authorization: Bearer {{tokenSuperadmin}}
 DELETE {{base}}/datacenters/{{newDatacenter.response.body.$.id}}
 Authorization: Bearer {{tokenSuperadmin}}
 
+### De zaal is mee verwijderd (verwacht: 404, Zaal niet gevonden)
+DELETE {{base}}/halls/{{newHall.response.body.$.id}}
+Authorization: Bearer {{tokenSuperadmin}}
+
+### De serverruimte is mee verwijderd (verwacht: 404, Serverruimte niet gevonden)
+DELETE {{base}}/server-rooms/{{newServerRoom.response.body.$.id}}
+Authorization: Bearer {{tokenSuperadmin}}
+
+### Wim Geerts bestaat nog, de nieuwe ruimte staat niet meer op zijn badge (verwacht: 200, 2 ruimtes)
+GET {{base}}/badgeowners/24
+Authorization: Bearer {{tokenNoc}}
+
 ### Datacenter met een id dat geen getal is (verwacht: 404, Datacenter niet gevonden)
 DELETE {{base}}/datacenters/abc
 Authorization: Bearer {{tokenSuperadmin}}
 
-### Ruimte 1 verwijderen: Jan Smets en Nora Willems hebben er toegang toe (verwacht: 409)
-DELETE {{base}}/server-rooms/1
+### Datacenter met een id dat met een getal begint (verwacht: 404, Datacenter niet gevonden)
+DELETE {{base}}/datacenters/1abc
 Authorization: Bearer {{tokenSuperadmin}}
 
-### Zaal 1 van DC Hasselt verwijderen: er liggen nog serverruimtes in (verwacht: 409)
-DELETE {{base}}/halls/1
+### Zaal met een id dat met een getal begint (verwacht: 404, Zaal niet gevonden)
+DELETE {{base}}/halls/1abc
 Authorization: Bearer {{tokenSuperadmin}}
 
-### DC Oostkamp verwijderen: geen serverruimtes, maar nog 2 zalen (verwacht: 409)
-DELETE {{base}}/datacenters/8
+### Serverruimte met een id dat met een getal begint (verwacht: 404, Serverruimte niet gevonden)
+DELETE {{base}}/server-rooms/1abc
 Authorization: Bearer {{tokenSuperadmin}}
 
 
@@ -687,6 +751,10 @@ Authorization: Bearer {{tokenBadgeowner}}
 GET {{base}}/badgeowners/999
 Authorization: Bearer {{tokenNoc}}
 
+### Badgeowner met een id dat met een getal begint (verwacht: 404, MySQL zou 6abc anders als 6 lezen)
+GET {{base}}/badgeowners/6abc
+Authorization: Bearer {{tokenNoc}}
+
 ### Een client opvragen via /badgeowners (verwacht: 404, id 4 is geen badgeowner)
 GET {{base}}/badgeowners/4
 Authorization: Bearer {{tokenNoc}}
@@ -696,14 +764,14 @@ POST {{base}}/badgeowners
 Authorization: Bearer {{tokenSecurity}}
 Content-Type: application/json
 
-{ "email": "nieuw.persoon@veldkamp.test", "password": "Datacenter2026", "firstName": "Nieuw", "lastName": "Persoon", "badgeNumber": 200001, "type": "temporary", "validFrom": "2026-12-09", "validUntil": "2027-06-30", "serverRoomIds": [1, 2] }
+{ "email": "nieuw.persoon@veldkamp.test", "password": "Datacenter2026", "firstName": "Nieuw", "lastName": "Persoon", "badgeNumber": "200001", "type": "temporary", "validFrom": "2026-12-09", "validUntil": "2027-06-30", "serverRoomIds": [1, 2] }
 
 ### Badgeowner aanmaken als badgeowner (verwacht: 403)
 POST {{base}}/badgeowners
 Authorization: Bearer {{tokenBadgeowner}}
 Content-Type: application/json
 
-{ "email": "nieuw.persoon@veldkamp.test", "password": "Datacenter2026", "firstName": "Nieuw", "lastName": "Persoon", "badgeNumber": 200001, "type": "temporary", "validFrom": "2026-12-09", "validUntil": "2027-06-30", "serverRoomIds": [1, 2] }
+{ "email": "nieuw.persoon@veldkamp.test", "password": "Datacenter2026", "firstName": "Nieuw", "lastName": "Persoon", "badgeNumber": "200001", "type": "temporary", "validFrom": "2026-12-09", "validUntil": "2027-06-30", "serverRoomIds": [1, 2] }
 
 ### Badgeowner aanmaken met lege velden (verwacht: 400, Vul een e-mailadres in)
 POST {{base}}/badgeowners
@@ -717,112 +785,112 @@ POST {{base}}/badgeowners
 Authorization: Bearer {{tokenClient}}
 Content-Type: application/json
 
-{ "email": "nieuw.persoon", "password": "Datacenter2026", "firstName": "Nieuw", "lastName": "Persoon", "badgeNumber": 200001, "type": "temporary", "validFrom": "2026-12-09", "validUntil": "2027-06-30" }
+{ "email": "nieuw.persoon", "password": "Datacenter2026", "firstName": "Nieuw", "lastName": "Persoon", "badgeNumber": "200001", "type": "temporary", "validFrom": "2026-12-09", "validUntil": "2027-06-30" }
 
 ### Badgeowner aanmaken met een te kort wachtwoord (verwacht: 400)
 POST {{base}}/badgeowners
 Authorization: Bearer {{tokenClient}}
 Content-Type: application/json
 
-{ "email": "nieuw.persoon@veldkamp.test", "password": "kort", "firstName": "Nieuw", "lastName": "Persoon", "badgeNumber": 200001, "type": "temporary", "validFrom": "2026-12-09", "validUntil": "2027-06-30" }
+{ "email": "nieuw.persoon@veldkamp.test", "password": "kort", "firstName": "Nieuw", "lastName": "Persoon", "badgeNumber": "200001", "type": "temporary", "validFrom": "2026-12-09", "validUntil": "2027-06-30" }
 
 ### Badgeowner aanmaken zonder achternaam (verwacht: 400, Vul een achternaam in)
 POST {{base}}/badgeowners
 Authorization: Bearer {{tokenClient}}
 Content-Type: application/json
 
-{ "email": "nieuw.persoon@veldkamp.test", "password": "Datacenter2026", "firstName": "Nieuw", "badgeNumber": 200001, "type": "temporary", "validFrom": "2026-12-09", "validUntil": "2027-06-30" }
+{ "email": "nieuw.persoon@veldkamp.test", "password": "Datacenter2026", "firstName": "Nieuw", "badgeNumber": "200001", "type": "temporary", "validFrom": "2026-12-09", "validUntil": "2027-06-30" }
 
-### Badgeowner aanmaken met een badgenummer dat geen getal is (verwacht: 400)
+### Badgeowner aanmaken met een badgenummer met een streepje (verwacht: 400, Het badgenummer bestaat uit 1 tot 20 letters en cijfers)
 POST {{base}}/badgeowners
 Authorization: Bearer {{tokenClient}}
 Content-Type: application/json
 
-{ "email": "nieuw.persoon@veldkamp.test", "password": "Datacenter2026", "firstName": "Nieuw", "lastName": "Persoon", "badgeNumber": "abc", "type": "temporary", "validFrom": "2026-12-09", "validUntil": "2027-06-30" }
+{ "email": "nieuw.persoon@veldkamp.test", "password": "Datacenter2026", "firstName": "Nieuw", "lastName": "Persoon", "badgeNumber": "AB-12", "type": "temporary", "validFrom": "2026-12-09", "validUntil": "2027-06-30" }
 
 ### Badgeowner aanmaken met een onbekende soort badge (verwacht: 400, Kies een langdurige of een tijdelijke badge)
 POST {{base}}/badgeowners
 Authorization: Bearer {{tokenClient}}
 Content-Type: application/json
 
-{ "email": "nieuw.persoon@veldkamp.test", "password": "Datacenter2026", "firstName": "Nieuw", "lastName": "Persoon", "badgeNumber": 200001, "type": "forever", "validFrom": "2026-12-09" }
+{ "email": "nieuw.persoon@veldkamp.test", "password": "Datacenter2026", "firstName": "Nieuw", "lastName": "Persoon", "badgeNumber": "200001", "type": "forever", "validFrom": "2026-12-09" }
 
 ### Badgeowner aanmaken met een foute startdatum (verwacht: 400, Vul een geldige startdatum in)
 POST {{base}}/badgeowners
 Authorization: Bearer {{tokenClient}}
 Content-Type: application/json
 
-{ "email": "nieuw.persoon@veldkamp.test", "password": "Datacenter2026", "firstName": "Nieuw", "lastName": "Persoon", "badgeNumber": 200001, "type": "permanent", "validFrom": "2026-02-30" }
+{ "email": "nieuw.persoon@veldkamp.test", "password": "Datacenter2026", "firstName": "Nieuw", "lastName": "Persoon", "badgeNumber": "200001", "type": "permanent", "validFrom": "2026-02-30" }
 
 ### Tijdelijke badge zonder einddatum (verwacht: 400, Een tijdelijke badge heeft een einddatum)
 POST {{base}}/badgeowners
 Authorization: Bearer {{tokenClient}}
 Content-Type: application/json
 
-{ "email": "nieuw.persoon@veldkamp.test", "password": "Datacenter2026", "firstName": "Nieuw", "lastName": "Persoon", "badgeNumber": 200001, "type": "temporary", "validFrom": "2026-12-09" }
+{ "email": "nieuw.persoon@veldkamp.test", "password": "Datacenter2026", "firstName": "Nieuw", "lastName": "Persoon", "badgeNumber": "200001", "type": "temporary", "validFrom": "2026-12-09" }
 
 ### Einddatum voor de startdatum (verwacht: 400, De einddatum mag niet voor de startdatum liggen)
 POST {{base}}/badgeowners
 Authorization: Bearer {{tokenClient}}
 Content-Type: application/json
 
-{ "email": "nieuw.persoon@veldkamp.test", "password": "Datacenter2026", "firstName": "Nieuw", "lastName": "Persoon", "badgeNumber": 200001, "type": "temporary", "validFrom": "2026-12-09", "validUntil": "2026-12-01" }
+{ "email": "nieuw.persoon@veldkamp.test", "password": "Datacenter2026", "firstName": "Nieuw", "lastName": "Persoon", "badgeNumber": "200001", "type": "temporary", "validFrom": "2026-12-09", "validUntil": "2026-12-01" }
 
 ### Langdurige badge met einddatum (verwacht: 400, Een langdurige badge heeft geen einddatum)
 POST {{base}}/badgeowners
 Authorization: Bearer {{tokenClient}}
 Content-Type: application/json
 
-{ "email": "nieuw.persoon@veldkamp.test", "password": "Datacenter2026", "firstName": "Nieuw", "lastName": "Persoon", "badgeNumber": 200001, "type": "permanent", "validFrom": "2026-12-09", "validUntil": "2027-06-30" }
+{ "email": "nieuw.persoon@veldkamp.test", "password": "Datacenter2026", "firstName": "Nieuw", "lastName": "Persoon", "badgeNumber": "200001", "type": "permanent", "validFrom": "2026-12-09", "validUntil": "2027-06-30" }
 
 ### serverRoomIds is geen lijst (verwacht: 400)
 POST {{base}}/badgeowners
 Authorization: Bearer {{tokenClient}}
 Content-Type: application/json
 
-{ "email": "nieuw.persoon@veldkamp.test", "password": "Datacenter2026", "firstName": "Nieuw", "lastName": "Persoon", "badgeNumber": 200001, "type": "temporary", "validFrom": "2026-12-09", "validUntil": "2027-06-30", "serverRoomIds": "1" }
+{ "email": "nieuw.persoon@veldkamp.test", "password": "Datacenter2026", "firstName": "Nieuw", "lastName": "Persoon", "badgeNumber": "200001", "type": "temporary", "validFrom": "2026-12-09", "validUntil": "2027-06-30", "serverRoomIds": "1" }
 
 ### Serverruimte van een andere company (verwacht: 400, Kies enkel serverruimtes van de eigen company)
 POST {{base}}/badgeowners
 Authorization: Bearer {{tokenClient}}
 Content-Type: application/json
 
-{ "email": "nieuw.persoon@veldkamp.test", "password": "Datacenter2026", "firstName": "Nieuw", "lastName": "Persoon", "badgeNumber": 200001, "type": "temporary", "validFrom": "2026-12-09", "validUntil": "2027-06-30", "serverRoomIds": [1, 4] }
+{ "email": "nieuw.persoon@veldkamp.test", "password": "Datacenter2026", "firstName": "Nieuw", "lastName": "Persoon", "badgeNumber": "200001", "type": "temporary", "validFrom": "2026-12-09", "validUntil": "2027-06-30", "serverRoomIds": [1, 4] }
 
 ### Badgeowner aanmaken als noc zonder company (verwacht: 400, Kies een company)
 POST {{base}}/badgeowners
 Authorization: Bearer {{tokenNoc}}
 Content-Type: application/json
 
-{ "email": "nieuwe.technieker@scheldenet.test", "password": "Datacenter2026", "firstName": "Nieuwe", "lastName": "Technieker", "badgeNumber": 200002, "type": "permanent", "validFrom": "2026-12-01" }
+{ "email": "nieuwe.technieker@scheldenet.test", "password": "Datacenter2026", "firstName": "Nieuwe", "lastName": "Technieker", "badgeNumber": "200002", "type": "permanent", "validFrom": "2026-12-01" }
 
 ### Badgeowner aanmaken als noc voor een company die niet bestaat (verwacht: 400, Deze company bestaat niet)
 POST {{base}}/badgeowners
 Authorization: Bearer {{tokenNoc}}
 Content-Type: application/json
 
-{ "email": "nieuwe.technieker@scheldenet.test", "password": "Datacenter2026", "firstName": "Nieuwe", "lastName": "Technieker", "companyId": 99, "badgeNumber": 200002, "type": "permanent", "validFrom": "2026-12-01" }
+{ "email": "nieuwe.technieker@scheldenet.test", "password": "Datacenter2026", "firstName": "Nieuwe", "lastName": "Technieker", "companyId": 99, "badgeNumber": "200002", "type": "permanent", "validFrom": "2026-12-01" }
 
 ### Badgeowner aanmaken met een bestaand badgenummer (verwacht: 409, Dit badgenummer is al in gebruik)
 POST {{base}}/badgeowners
 Authorization: Bearer {{tokenClient}}
 Content-Type: application/json
 
-{ "email": "nieuw.persoon@veldkamp.test", "password": "Datacenter2026", "firstName": "Nieuw", "lastName": "Persoon", "badgeNumber": 100001, "type": "temporary", "validFrom": "2026-12-09", "validUntil": "2027-06-30" }
+{ "email": "nieuw.persoon@veldkamp.test", "password": "Datacenter2026", "firstName": "Nieuw", "lastName": "Persoon", "badgeNumber": "100001", "type": "temporary", "validFrom": "2026-12-09", "validUntil": "2027-06-30" }
 
 ### Badgeowner aanmaken met een bestaand e-mailadres (verwacht: 409, Dit e-mailadres is al in gebruik)
 POST {{base}}/badgeowners
 Authorization: Bearer {{tokenClient}}
 Content-Type: application/json
 
-{ "email": "jan.smets@veldkamp.test", "password": "Datacenter2026", "firstName": "Jan", "lastName": "Smets", "badgeNumber": 200001, "type": "temporary", "validFrom": "2026-12-09", "validUntil": "2027-06-30" }
+{ "email": "jan.smets@veldkamp.test", "password": "Datacenter2026", "firstName": "Jan", "lastName": "Smets", "badgeNumber": "200001", "type": "temporary", "validFrom": "2026-12-09", "validUntil": "2027-06-30" }
 
 ### Badgeowner aanmaken met 2 keer dezelfde serverruimte (verwacht: 409, Deze badge heeft al toegang tot deze serverruimte)
 POST {{base}}/badgeowners
 Authorization: Bearer {{tokenClient}}
 Content-Type: application/json
 
-{ "email": "nieuw.persoon@veldkamp.test", "password": "Datacenter2026", "firstName": "Nieuw", "lastName": "Persoon", "badgeNumber": 200001, "type": "temporary", "validFrom": "2026-12-09", "validUntil": "2027-06-30", "serverRoomIds": [1, 1] }
+{ "email": "nieuw.persoon@veldkamp.test", "password": "Datacenter2026", "firstName": "Nieuw", "lastName": "Persoon", "badgeNumber": "200001", "type": "temporary", "validFrom": "2026-12-09", "validUntil": "2027-06-30", "serverRoomIds": [1, 1] }
 
 ### Badgeowner aanmaken als client (verwacht: 201, de NOC krijgt een e-mail)
 # @name newBadgeowner
@@ -830,7 +898,7 @@ POST {{base}}/badgeowners
 Authorization: Bearer {{tokenClient}}
 Content-Type: application/json
 
-{ "email": "nieuw.persoon@veldkamp.test", "password": "Datacenter2026", "firstName": "Nieuw", "lastName": "Persoon", "phone": "0470 99 88 77", "badgeNumber": 200001, "type": "temporary", "validFrom": "2026-12-09", "validUntil": "2027-06-30", "serverRoomIds": [1, 2] }
+{ "email": "nieuw.persoon@veldkamp.test", "password": "Datacenter2026", "firstName": "Nieuw", "lastName": "Persoon", "phone": "0470 99 88 77", "badgeNumber": "200001", "type": "temporary", "validFrom": "2026-12-09", "validUntil": "2027-06-30", "serverRoomIds": [1, 2] }
 
 ### Badgeowner aanmaken als noc, zonder serverruimtes (verwacht: 201, rooms is een lege lijst)
 # @name newBadgeownerNoc
@@ -838,63 +906,70 @@ POST {{base}}/badgeowners
 Authorization: Bearer {{tokenNoc}}
 Content-Type: application/json
 
-{ "email": "nieuwe.technieker@scheldenet.test", "password": "Datacenter2026", "firstName": "Nieuwe", "lastName": "Technieker", "companyId": 2, "badgeNumber": 200002, "type": "permanent", "validFrom": "2026-12-01" }
+{ "email": "nieuwe.technieker@scheldenet.test", "password": "Datacenter2026", "firstName": "Nieuwe", "lastName": "Technieker", "companyId": 2, "badgeNumber": "200002", "type": "permanent", "validFrom": "2026-12-01" }
 
 ### Badgeowner aanpassen als client (verwacht: 403)
 PUT {{base}}/badgeowners/{{newBadgeowner.response.body.$.id}}
 Authorization: Bearer {{tokenClient}}
 Content-Type: application/json
 
-{ "email": "nieuw.persoon@veldkamp.test", "firstName": "Nieuw", "lastName": "Persoon", "badgeNumber": 200001, "type": "temporary", "validFrom": "2026-12-09", "validUntil": "2027-06-30", "blocked": false }
+{ "email": "nieuw.persoon@veldkamp.test", "firstName": "Nieuw", "lastName": "Persoon", "badgeNumber": "200001", "type": "temporary", "validFrom": "2026-12-09", "validUntil": "2027-06-30", "blocked": false }
 
 ### Badgeowner aanpassen met een fout e-mailadres (verwacht: 400)
 PUT {{base}}/badgeowners/{{newBadgeowner.response.body.$.id}}
 Authorization: Bearer {{tokenNoc}}
 Content-Type: application/json
 
-{ "email": "nieuw.persoon", "firstName": "Nieuw", "lastName": "Persoon", "badgeNumber": 200001, "type": "temporary", "validFrom": "2026-12-09", "validUntil": "2027-06-30", "blocked": false }
+{ "email": "nieuw.persoon", "firstName": "Nieuw", "lastName": "Persoon", "badgeNumber": "200001", "type": "temporary", "validFrom": "2026-12-09", "validUntil": "2027-06-30", "blocked": false }
 
 ### Badgeowner aanpassen naar tijdelijk zonder einddatum (verwacht: 400, Een tijdelijke badge heeft een einddatum)
 PUT {{base}}/badgeowners/{{newBadgeowner.response.body.$.id}}
 Authorization: Bearer {{tokenNoc}}
 Content-Type: application/json
 
-{ "email": "nieuw.persoon@veldkamp.test", "firstName": "Nieuw", "lastName": "Persoon", "badgeNumber": 200001, "type": "temporary", "validFrom": "2026-12-09", "blocked": false }
+{ "email": "nieuw.persoon@veldkamp.test", "firstName": "Nieuw", "lastName": "Persoon", "badgeNumber": "200001", "type": "temporary", "validFrom": "2026-12-09", "blocked": false }
 
 ### Badgeowner aanpassen met blocked als getal (verwacht: 400, blocked moet true of false zijn)
 PUT {{base}}/badgeowners/{{newBadgeowner.response.body.$.id}}
 Authorization: Bearer {{tokenNoc}}
 Content-Type: application/json
 
-{ "email": "nieuw.persoon@veldkamp.test", "firstName": "Nieuw", "lastName": "Persoon", "badgeNumber": 200001, "type": "temporary", "validFrom": "2026-12-09", "validUntil": "2027-06-30", "blocked": 1 }
+{ "email": "nieuw.persoon@veldkamp.test", "firstName": "Nieuw", "lastName": "Persoon", "badgeNumber": "200001", "type": "temporary", "validFrom": "2026-12-09", "validUntil": "2027-06-30", "blocked": 1 }
 
 ### Onbestaande badgeowner aanpassen (verwacht: 404)
 PUT {{base}}/badgeowners/999
 Authorization: Bearer {{tokenNoc}}
 Content-Type: application/json
 
-{ "email": "niemand@veldkamp.test", "firstName": "Niemand", "lastName": "Hier", "badgeNumber": 299999, "type": "permanent", "validFrom": "2026-12-09", "blocked": false }
+{ "email": "niemand@veldkamp.test", "firstName": "Niemand", "lastName": "Hier", "badgeNumber": "299999", "type": "permanent", "validFrom": "2026-12-09", "blocked": false }
+
+### Badgeowner aanpassen met een id dat met een getal begint (verwacht: 404, Badgeowner niet gevonden)
+PUT {{base}}/badgeowners/6abc
+Authorization: Bearer {{tokenNoc}}
+Content-Type: application/json
+
+{ "email": "niemand@veldkamp.test", "firstName": "Niemand", "lastName": "Hier", "badgeNumber": "299999", "type": "permanent", "validFrom": "2026-12-09", "blocked": false }
 
 ### Badgeowner aanpassen met een bestaand badgenummer (verwacht: 409, Dit badgenummer is al in gebruik)
 PUT {{base}}/badgeowners/{{newBadgeowner.response.body.$.id}}
 Authorization: Bearer {{tokenNoc}}
 Content-Type: application/json
 
-{ "email": "nieuw.persoon@veldkamp.test", "firstName": "Nieuw", "lastName": "Persoon", "badgeNumber": 100001, "type": "temporary", "validFrom": "2026-12-09", "validUntil": "2027-06-30", "blocked": false }
+{ "email": "nieuw.persoon@veldkamp.test", "firstName": "Nieuw", "lastName": "Persoon", "badgeNumber": "100001", "type": "temporary", "validFrom": "2026-12-09", "validUntil": "2027-06-30", "blocked": false }
 
 ### Badgeowner aanpassen met een bestaand e-mailadres (verwacht: 409, Dit e-mailadres is al in gebruik)
 PUT {{base}}/badgeowners/{{newBadgeowner.response.body.$.id}}
 Authorization: Bearer {{tokenNoc}}
 Content-Type: application/json
 
-{ "email": "jan.smets@veldkamp.test", "firstName": "Nieuw", "lastName": "Persoon", "badgeNumber": 200001, "type": "temporary", "validFrom": "2026-12-09", "validUntil": "2027-06-30", "blocked": false }
+{ "email": "jan.smets@veldkamp.test", "firstName": "Nieuw", "lastName": "Persoon", "badgeNumber": "200001", "type": "temporary", "validFrom": "2026-12-09", "validUntil": "2027-06-30", "blocked": false }
 
 ### Badge blokkeren als noc (verwacht: 200, status Geblokkeerd en blocked 1)
 PUT {{base}}/badgeowners/{{newBadgeowner.response.body.$.id}}
 Authorization: Bearer {{tokenNoc}}
 Content-Type: application/json
 
-{ "email": "nieuw.persoon@veldkamp.test", "firstName": "Nieuw", "lastName": "Persoon", "phone": "0470 99 88 77", "badgeNumber": 200001, "type": "temporary", "validFrom": "2026-12-09", "validUntil": "2027-06-30", "blocked": true }
+{ "email": "nieuw.persoon@veldkamp.test", "firstName": "Nieuw", "lastName": "Persoon", "phone": "0470 99 88 77", "badgeNumber": "200001", "type": "temporary", "validFrom": "2026-12-09", "validUntil": "2027-06-30", "blocked": true }
 
 ### Scanner: de geblokkeerde nieuwe badge aan ruimte 1 (verwacht: 200, access false, Geblokkeerd)
 GET {{base}}/scanner/check?badge=200001&room=1
@@ -905,7 +980,7 @@ PUT {{base}}/badgeowners/{{newBadgeowner.response.body.$.id}}
 Authorization: Bearer {{tokenSuperadmin}}
 Content-Type: application/json
 
-{ "email": "nieuw.persoon@veldkamp.test", "firstName": "Nieuw", "lastName": "Persoon", "phone": "0470 99 88 77", "badgeNumber": 200001, "type": "temporary", "validFrom": "2026-12-09", "validUntil": "2027-06-30", "blocked": false }
+{ "email": "nieuw.persoon@veldkamp.test", "firstName": "Nieuw", "lastName": "Persoon", "phone": "0470 99 88 77", "badgeNumber": "200001", "type": "temporary", "validFrom": "2026-12-09", "validUntil": "2027-06-30", "blocked": false }
 
 ### Toegang geven als client (verwacht: 403)
 POST {{base}}/badgeowners/{{newBadgeowner.response.body.$.id}}/rooms
@@ -930,6 +1005,13 @@ Content-Type: application/json
 
 ### Toegang geven aan een onbestaande badgeowner (verwacht: 404)
 POST {{base}}/badgeowners/999/rooms
+Authorization: Bearer {{tokenNoc}}
+Content-Type: application/json
+
+{ "serverRoomId": 3 }
+
+### Toegang geven met een id dat met een getal begint (verwacht: 404, Badgeowner niet gevonden)
+POST {{base}}/badgeowners/6abc/rooms
 Authorization: Bearer {{tokenNoc}}
 Content-Type: application/json
 
@@ -964,7 +1046,7 @@ Authorization: Bearer {{tokenClient}}
 DELETE {{base}}/badgeowners/{{newBadgeowner.response.body.$.id}}/rooms/3
 Authorization: Bearer {{tokenNoc}}
 
-### Kamer die niet (meer) op de badge staat intrekken (verwacht: 404, Deze badge heeft geen toegang tot deze serverruimte)
+### Ruimte die niet (meer) op de badge staat intrekken (verwacht: 404, Deze badge heeft geen toegang tot deze serverruimte)
 DELETE {{base}}/badgeowners/{{newBadgeowner.response.body.$.id}}/rooms/3
 Authorization: Bearer {{tokenNoc}}
 
@@ -994,7 +1076,7 @@ Authorization: Bearer {{tokenNoc}}
 
 
 #####################################################################
-# Scanners (vast token uit .env, geen JWT)
+# Scanners (vast token uit .env, geen JWT; enkel de superadmin mag ook met zijn eigen login)
 # De status hangt af van de datum van vandaag. Deze verwachtingen gelden
 # voor december 2026 (badge 100005 wordt Actief vanaf 2027-01-04).
 #####################################################################
@@ -1018,8 +1100,8 @@ Authorization: Bearer {{tokenSuperadmin}}
 GET {{base}}/scanner/check?room=1
 Authorization: Bearer {{scannerToken}}
 
-### Scanner met een badge die geen getal is (verwacht: 400)
-GET {{base}}/scanner/check?badge=abc&room=1
+### Scanner met een badge met een streepje (verwacht: 400, enkel letters en cijfers)
+GET {{base}}/scanner/check?badge=AB-12&room=1
 Authorization: Bearer {{scannerToken}}
 
 ### Scanner met een ruimte die geen getal is (verwacht: 400)
@@ -1056,11 +1138,39 @@ Authorization: Bearer {{scannerToken}}
 
 
 #####################################################################
+# Contactformulier (publiek, zonder token): het bericht gaat als e-mail naar MAIL_TO
+#####################################################################
+
+### Contactformulier (verwacht: 200, Bericht verstuurd, en een mail naar MAIL_TO)
+POST {{base}}/contact
+Content-Type: application/json
+
+{ "fullName": "An Peeters", "email": "an@example.com", "message": "Hallo, werkt dit?" }
+
+### Contactformulier met een lege naam (verwacht: 400, Vul een naam in)
+POST {{base}}/contact
+Content-Type: application/json
+
+{ "fullName": "", "email": "an@example.com", "message": "Hallo, werkt dit?" }
+
+
+#####################################################################
 # Onbekende route
 #####################################################################
 
 ### Onbekende route (verwacht: 404, Deze route bestaat niet)
 GET {{base}}/bestaat-niet
+
+### Kapotte code in de URL (verwacht: 400, De request is niet geldig)
+GET {{base}}/badgeowners/%zz
+Authorization: Bearer {{tokenNoc}}
+
+### Charset dat de API niet kent (verwacht: 415, Dit charset wordt niet ondersteund)
+# Een body groter dan 100 kB geeft op dezelfde manier 413 (De body is te groot).
+POST {{base}}/login
+Content-Type: application/json; charset=klingon
+
+{ "email": "superadmin@datacenter.test", "password": "Datacenter2026" }
 
 
 #####################################################################
@@ -1074,6 +1184,12 @@ POST {{base}}/login-cookie
 Content-Type: application/json
 
 { "email": "client@veldkamp.test", "password": "fout-wachtwoord" }
+
+### Login met cookie en een body die geen geldige JSON is (verwacht: 400, De body is geen geldige JSON)
+POST {{base}}/login-cookie
+Content-Type: application/json
+
+{ "email": "client@veldkamp.test", "password": }
 
 ### Login met cookie als client (verwacht: 200, Ingelogd, en een cookie token)
 POST {{base}}/login-cookie
@@ -1093,3 +1209,15 @@ GET {{base}}/me
 ### Wie ben ik? na het uitloggen met het bearer token (verwacht: 200, een JWT blijft geldig tot het vervalt)
 GET {{base}}/me
 Authorization: Bearer {{tokenClient}}
+
+### Profielfoto uploaden (verwacht: 200 en de gebruiker met het veld avatar). Zet een kleine foto.png naast dit bestand.
+POST {{baseUrl}}/me/avatar
+Authorization: Bearer {{token}}
+Content-Type: multipart/form-data; boundary=grens
+
+--grens
+Content-Disposition: form-data; name="avatar"; filename="foto.png"
+Content-Type: image/png
+
+< ./foto.png
+--grens--

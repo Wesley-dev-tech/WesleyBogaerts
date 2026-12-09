@@ -30,27 +30,31 @@ CREATE TABLE datacenters (
   city VARCHAR(100) NOT NULL
 );
 
--- Zalen in een datacenter
+-- Zalen in een datacenter.
+-- Verdwijnt het datacenter, dan verdwijnen zijn zalen mee (ON DELETE CASCADE).
 CREATE TABLE halls (
   id INT AUTO_INCREMENT PRIMARY KEY,
   datacenter_id INT NOT NULL,
   name VARCHAR(100) NOT NULL,
   UNIQUE (datacenter_id, name),
-  FOREIGN KEY (datacenter_id) REFERENCES datacenters(id)
+  FOREIGN KEY (datacenter_id) REFERENCES datacenters(id) ON DELETE CASCADE
 );
 
--- Serverruimtes: elke ruimte ligt in een zaal en hoort bij 1 company
+-- Serverruimtes: elke ruimte ligt in een zaal en hoort bij 1 company.
+-- Verdwijnt de zaal, dan verdwijnen haar serverruimtes mee (ON DELETE CASCADE).
+-- De foreign key naar companies heeft geen CASCADE: een company met serverruimtes kan je niet verwijderen.
 CREATE TABLE server_rooms (
   id INT AUTO_INCREMENT PRIMARY KEY,
   hall_id INT NOT NULL,
   company_id INT NOT NULL,
   name VARCHAR(100) NOT NULL,
   UNIQUE (hall_id, name),
-  FOREIGN KEY (hall_id) REFERENCES halls(id),
+  FOREIGN KEY (hall_id) REFERENCES halls(id) ON DELETE CASCADE,
   FOREIGN KEY (company_id) REFERENCES companies(id)
 );
 
 -- Alle accounts. Een client en een badgeowner horen bij een company, de andere rollen niet.
+-- De foreign key naar companies heeft geen CASCADE: een company met gebruikers kan je niet verwijderen.
 CREATE TABLE users (
   id INT AUTO_INCREMENT PRIMARY KEY,
   email VARCHAR(255) NOT NULL UNIQUE,
@@ -59,16 +63,20 @@ CREATE TABLE users (
   first_name VARCHAR(100) NOT NULL,
   last_name VARCHAR(100) NOT NULL,
   phone VARCHAR(30) NULL,
+  avatar VARCHAR(255) NULL,          -- bestandsnaam van de profielfoto in de map uploads, NULL = geen foto
   company_id INT NULL,
   created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
   FOREIGN KEY (company_id) REFERENCES companies(id)
 );
 
--- De badge van een badgeowner (1 badge per persoon, elk badgenummer 1 keer)
+-- De badge van een badgeowner (1 badge per persoon, elk badgenummer 1 keer).
+-- Verdwijnt de gebruiker, dan verdwijnt zijn badge mee (ON DELETE CASCADE).
+-- Het badgenummer is tekst: 1 tot 20 letters en cijfers. De UNIQUE-index is niet hoofdlettergevoelig,
+-- dus A1 en a1 zijn hetzelfde nummer.
 CREATE TABLE badges (
   id INT AUTO_INCREMENT PRIMARY KEY,
   user_id INT NOT NULL UNIQUE,
-  badge_number INT UNSIGNED NOT NULL UNIQUE,
+  badge_number VARCHAR(20) NOT NULL UNIQUE,
   type ENUM('permanent', 'temporary') NOT NULL,
   valid_from DATE NOT NULL,
   valid_until DATE NULL,
@@ -78,15 +86,14 @@ CREATE TABLE badges (
 );
 
 -- Welke serverruimtes een badge opent. De primaire sleutel laat elke ruimte maar 1 keer toe per badge.
--- Verdwijnt een badge, dan verdwijnt zijn toegang mee (CASCADE).
--- Een serverruimte waar nog badges toegang toe hebben, kan je niet verwijderen (geen CASCADE):
--- zo verliest niemand ongemerkt zijn toegang. Trek eerst de toegang in.
+-- Verdwijnt een badge of een serverruimte, dan verdwijnt de toegang mee (ON DELETE CASCADE op beide sleutels).
+-- De badge en de badgeowner zelf blijven bestaan als een serverruimte verdwijnt.
 CREATE TABLE badge_access (
   badge_id INT NOT NULL,
   server_room_id INT NOT NULL,
   PRIMARY KEY (badge_id, server_room_id),
   FOREIGN KEY (badge_id) REFERENCES badges(id) ON DELETE CASCADE,
-  FOREIGN KEY (server_room_id) REFERENCES server_rooms(id)
+  FOREIGN KEY (server_room_id) REFERENCES server_rooms(id) ON DELETE CASCADE
 );
 
 -- Testdata met vaste id's
@@ -194,76 +201,76 @@ INSERT INTO server_rooms (id, hall_id, company_id, name) VALUES
 
 -- Wachtwoord van elk testaccount: Datacenter2026 (gehasht met bcrypt, 10 rondes)
 INSERT INTO users (id, email, password_hash, role, first_name, last_name, phone, company_id) VALUES
-  (1, 'superadmin@datacenter.test', '$2b$10$za9E6BhtUpoC0Hea5zwyDuP3RCS7uLAMSCPRGw/oq1Jn5NtaorGp6', 'superadmin', 'Sara', 'Peeters', NULL, NULL),
-  (2, 'noc@datacenter.test', '$2b$10$vAEwSnlyigvrji7ip07YNu3VIVBEY4FYZMJz/XlJ8RJkzjbpRDLzO', 'noc', 'Tom', 'Janssens', NULL, NULL),
-  (3, 'security@datacenter.test', '$2b$10$p3p.9eqM8L5NPM2S/4B7Tucz/WAazhR4k4QP/N0PZ.93JQHbWgl.y', 'security', 'Lien', 'Maes', NULL, NULL),
+  (1, 'superadmin@datacenter.test', '$2b$10$za9E6BhtUpoC0Hea5zwyDuP3RCS7uLAMSCPRGw/oq1Jn5NtaorGp6', 'superadmin', 'Sara', 'Peeters', '0470 00 00 01', NULL),
+  (2, 'noc@datacenter.test', '$2b$10$vAEwSnlyigvrji7ip07YNu3VIVBEY4FYZMJz/XlJ8RJkzjbpRDLzO', 'noc', 'Tom', 'Janssens', '0470 00 00 02', NULL),
+  (3, 'security@datacenter.test', '$2b$10$p3p.9eqM8L5NPM2S/4B7Tucz/WAazhR4k4QP/N0PZ.93JQHbWgl.y', 'security', 'Lien', 'Maes', '0470 00 00 03', NULL),
   (4, 'client@veldkamp.test', '$2b$10$.rkL6K9T3vI9YanqidKeyueWmpM9AXhvWZqA.Q3Ixca5POkOjkl3S', 'client', 'Pieter', 'Claes', '011 20 30 40', 1),
   (5, 'client@scheldenet.test', '$2b$10$z2ntfKP9apq3OfTcIGEVPObm0Ji2ccnoGgkjI4Iu.kiRZaZa7rQ8m', 'client', 'Eva', 'Wouters', '03 200 30 40', 2),
   (6, 'jan.smets@veldkamp.test', '$2b$10$of0UC5JeypKSxCiK2XEcFeYJijNjVluab3y89pVcXptprXZMBw.ju', 'badgeowner', 'Jan', 'Smets', '0470 11 22 33', 1),
-  (7, 'nora.willems@veldkamp.test', '$2b$10$STcWmMIzR75E.83fnwAmU.YPZpX0ChF5a/2UHSFhPtfdpqQOgH.n2', 'badgeowner', 'Nora', 'Willems', NULL, 1),
-  (8, 'ruben.goossens@veldkamp.test', '$2b$10$W0PWOyvEKx72PMeAQoPY8OCHctWSSYRUw/xkCkzpVOv0o8mZUPq1G', 'badgeowner', 'Ruben', 'Goossens', NULL, 1),
+  (7, 'nora.willems@veldkamp.test', '$2b$10$STcWmMIzR75E.83fnwAmU.YPZpX0ChF5a/2UHSFhPtfdpqQOgH.n2', 'badgeowner', 'Nora', 'Willems', '0470 00 00 07', 1),
+  (8, 'ruben.goossens@veldkamp.test', '$2b$10$W0PWOyvEKx72PMeAQoPY8OCHctWSSYRUw/xkCkzpVOv0o8mZUPq1G', 'badgeowner', 'Ruben', 'Goossens', '0470 00 00 08', 1),
   (9, 'ines.mertens@scheldenet.test', '$2b$10$BEoBvDV5fbnjJnEeyCOZHO00fiw9z91UEE4TOIsefrO8QyEjFGIeG', 'badgeowner', 'Ines', 'Mertens', '0480 44 55 66', 2),
-  (10, 'lars.dubois@scheldenet.test', '$2b$10$rP.Vn6Vxbhj1fXqXSX8x3OWrRybf0zN7LUbKxO626Hs3z4g07Q5yK', 'badgeowner', 'Lars', 'Dubois', NULL, 2),
-  (11, 'mila.jacobs@lindehof.test', '$2b$10$OYN.2ZmugviPFFyKzAd55.QIiBoh8UiVTDzOFFUul4kJAeVev/tDS', 'badgeowner', 'Mila', 'Jacobs', NULL, 3);
+  (10, 'lars.dubois@scheldenet.test', '$2b$10$rP.Vn6Vxbhj1fXqXSX8x3OWrRybf0zN7LUbKxO626Hs3z4g07Q5yK', 'badgeowner', 'Lars', 'Dubois', '0470 00 00 10', 2),
+  (11, 'mila.jacobs@lindehof.test', '$2b$10$OYN.2ZmugviPFFyKzAd55.QIiBoh8UiVTDzOFFUul4kJAeVev/tDS', 'badgeowner', 'Mila', 'Jacobs', '0470 00 00 11', 3);
 
 -- Extra clients en badgeowners. Ze gebruiken allemaal dezelfde hash (ook Datacenter2026):
 -- bij bcrypt zit het zout in de hash zelf, dus 1 geldige hash volstaat voor testaccounts.
 INSERT INTO users (id, email, password_hash, role, first_name, last_name, phone, company_id) VALUES
   (12, 'client@maasvallei.test', '$2b$10$of0UC5JeypKSxCiK2XEcFeYJijNjVluab3y89pVcXptprXZMBw.ju', 'client', 'Koen', 'Vermeulen', '089 30 40 50', 4),
   (13, 'client@reiepoort.test', '$2b$10$of0UC5JeypKSxCiK2XEcFeYJijNjVluab3y89pVcXptprXZMBw.ju', 'client', 'Sofie', 'De Smet', '050 30 40 50', 5),
-  (14, 'anke.lambrechts@reiepoort.test', '$2b$10$of0UC5JeypKSxCiK2XEcFeYJijNjVluab3y89pVcXptprXZMBw.ju', 'client', 'Anke', 'Lambrechts', NULL, 5),
+  (14, 'anke.lambrechts@reiepoort.test', '$2b$10$of0UC5JeypKSxCiK2XEcFeYJijNjVluab3y89pVcXptprXZMBw.ju', 'client', 'Anke', 'Lambrechts', '0470 00 00 14', 5),
   (15, 'client@zennedal.test', '$2b$10$of0UC5JeypKSxCiK2XEcFeYJijNjVluab3y89pVcXptprXZMBw.ju', 'client', 'Bram', 'Hendrickx', '02 300 40 50', 6),
   (16, 'client@dijlehof.test', '$2b$10$of0UC5JeypKSxCiK2XEcFeYJijNjVluab3y89pVcXptprXZMBw.ju', 'client', 'Elke', 'Coppens', '016 30 40 50', 7),
-  (17, 'wout.verhoeven@dijlehof.test', '$2b$10$of0UC5JeypKSxCiK2XEcFeYJijNjVluab3y89pVcXptprXZMBw.ju', 'client', 'Wout', 'Verhoeven', NULL, 7),
-  (18, 'tim.aerts@veldkamp.test', '$2b$10$of0UC5JeypKSxCiK2XEcFeYJijNjVluab3y89pVcXptprXZMBw.ju', 'badgeowner', 'Tim', 'Aerts', NULL, 1),
+  (17, 'wout.verhoeven@dijlehof.test', '$2b$10$of0UC5JeypKSxCiK2XEcFeYJijNjVluab3y89pVcXptprXZMBw.ju', 'client', 'Wout', 'Verhoeven', '0470 00 00 17', 7),
+  (18, 'tim.aerts@veldkamp.test', '$2b$10$of0UC5JeypKSxCiK2XEcFeYJijNjVluab3y89pVcXptprXZMBw.ju', 'badgeowner', 'Tim', 'Aerts', '0470 00 00 18', 1),
   (19, 'julie.vos@veldkamp.test', '$2b$10$of0UC5JeypKSxCiK2XEcFeYJijNjVluab3y89pVcXptprXZMBw.ju', 'badgeowner', 'Julie', 'Vos', '0471 23 45 67', 1),
-  (20, 'arne.lemmens@scheldenet.test', '$2b$10$of0UC5JeypKSxCiK2XEcFeYJijNjVluab3y89pVcXptprXZMBw.ju', 'badgeowner', 'Arne', 'Lemmens', NULL, 2),
-  (21, 'fien.claeys@scheldenet.test', '$2b$10$of0UC5JeypKSxCiK2XEcFeYJijNjVluab3y89pVcXptprXZMBw.ju', 'badgeowner', 'Fien', 'Claeys', NULL, 2),
-  (22, 'seppe.martens@lindehof.test', '$2b$10$of0UC5JeypKSxCiK2XEcFeYJijNjVluab3y89pVcXptprXZMBw.ju', 'badgeowner', 'Seppe', 'Martens', NULL, 3),
+  (20, 'arne.lemmens@scheldenet.test', '$2b$10$of0UC5JeypKSxCiK2XEcFeYJijNjVluab3y89pVcXptprXZMBw.ju', 'badgeowner', 'Arne', 'Lemmens', '0470 00 00 20', 2),
+  (21, 'fien.claeys@scheldenet.test', '$2b$10$of0UC5JeypKSxCiK2XEcFeYJijNjVluab3y89pVcXptprXZMBw.ju', 'badgeowner', 'Fien', 'Claeys', '0470 00 00 21', 2),
+  (22, 'seppe.martens@lindehof.test', '$2b$10$of0UC5JeypKSxCiK2XEcFeYJijNjVluab3y89pVcXptprXZMBw.ju', 'badgeowner', 'Seppe', 'Martens', '0470 00 00 22', 3),
   (23, 'emma.segers@lindehof.test', '$2b$10$of0UC5JeypKSxCiK2XEcFeYJijNjVluab3y89pVcXptprXZMBw.ju', 'badgeowner', 'Emma', 'Segers', '0478 65 43 21', 3),
-  (24, 'wim.geerts@maasvallei.test', '$2b$10$of0UC5JeypKSxCiK2XEcFeYJijNjVluab3y89pVcXptprXZMBw.ju', 'badgeowner', 'Wim', 'Geerts', NULL, 4),
+  (24, 'wim.geerts@maasvallei.test', '$2b$10$of0UC5JeypKSxCiK2XEcFeYJijNjVluab3y89pVcXptprXZMBw.ju', 'badgeowner', 'Wim', 'Geerts', '0470 00 00 24', 4),
   (25, 'hanne.wuyts@maasvallei.test', '$2b$10$of0UC5JeypKSxCiK2XEcFeYJijNjVluab3y89pVcXptprXZMBw.ju', 'badgeowner', 'Hanne', 'Wuyts', '0472 98 76 54', 4),
-  (26, 'jonas.bosmans@maasvallei.test', '$2b$10$of0UC5JeypKSxCiK2XEcFeYJijNjVluab3y89pVcXptprXZMBw.ju', 'badgeowner', 'Jonas', 'Bosmans', NULL, 4),
-  (27, 'marie.dewolf@reiepoort.test', '$2b$10$of0UC5JeypKSxCiK2XEcFeYJijNjVluab3y89pVcXptprXZMBw.ju', 'badgeowner', 'Marie', 'De Wolf', NULL, 5),
-  (28, 'thomas.verbruggen@reiepoort.test', '$2b$10$of0UC5JeypKSxCiK2XEcFeYJijNjVluab3y89pVcXptprXZMBw.ju', 'badgeowner', 'Thomas', 'Verbruggen', NULL, 5),
+  (26, 'jonas.bosmans@maasvallei.test', '$2b$10$of0UC5JeypKSxCiK2XEcFeYJijNjVluab3y89pVcXptprXZMBw.ju', 'badgeowner', 'Jonas', 'Bosmans', '0470 00 00 26', 4),
+  (27, 'marie.dewolf@reiepoort.test', '$2b$10$of0UC5JeypKSxCiK2XEcFeYJijNjVluab3y89pVcXptprXZMBw.ju', 'badgeowner', 'Marie', 'De Wolf', '0470 00 00 27', 5),
+  (28, 'thomas.verbruggen@reiepoort.test', '$2b$10$of0UC5JeypKSxCiK2XEcFeYJijNjVluab3y89pVcXptprXZMBw.ju', 'badgeowner', 'Thomas', 'Verbruggen', '0470 00 00 28', 5),
   (29, 'nina.michiels@reiepoort.test', '$2b$10$of0UC5JeypKSxCiK2XEcFeYJijNjVluab3y89pVcXptprXZMBw.ju', 'badgeowner', 'Nina', 'Michiels', '0491 22 33 44', 5),
-  (30, 'jens.pauwels@reiepoort.test', '$2b$10$of0UC5JeypKSxCiK2XEcFeYJijNjVluab3y89pVcXptprXZMBw.ju', 'badgeowner', 'Jens', 'Pauwels', NULL, 5),
-  (31, 'karel.debacker@zennedal.test', '$2b$10$of0UC5JeypKSxCiK2XEcFeYJijNjVluab3y89pVcXptprXZMBw.ju', 'badgeowner', 'Karel', 'De Backer', NULL, 6),
+  (30, 'jens.pauwels@reiepoort.test', '$2b$10$of0UC5JeypKSxCiK2XEcFeYJijNjVluab3y89pVcXptprXZMBw.ju', 'badgeowner', 'Jens', 'Pauwels', '0470 00 00 30', 5),
+  (31, 'karel.debacker@zennedal.test', '$2b$10$of0UC5JeypKSxCiK2XEcFeYJijNjVluab3y89pVcXptprXZMBw.ju', 'badgeowner', 'Karel', 'De Backer', '0470 00 00 31', 6),
   (32, 'laura.thys@zennedal.test', '$2b$10$of0UC5JeypKSxCiK2XEcFeYJijNjVluab3y89pVcXptprXZMBw.ju', 'badgeowner', 'Laura', 'Thys', '0485 12 34 56', 6),
-  (33, 'robbe.leysen@zennedal.test', '$2b$10$of0UC5JeypKSxCiK2XEcFeYJijNjVluab3y89pVcXptprXZMBw.ju', 'badgeowner', 'Robbe', 'Leysen', NULL, 6),
-  (34, 'ellen.vandamme@dijlehof.test', '$2b$10$of0UC5JeypKSxCiK2XEcFeYJijNjVluab3y89pVcXptprXZMBw.ju', 'badgeowner', 'Ellen', 'Van Damme', NULL, 7),
+  (33, 'robbe.leysen@zennedal.test', '$2b$10$of0UC5JeypKSxCiK2XEcFeYJijNjVluab3y89pVcXptprXZMBw.ju', 'badgeowner', 'Robbe', 'Leysen', '0470 00 00 33', 6),
+  (34, 'ellen.vandamme@dijlehof.test', '$2b$10$of0UC5JeypKSxCiK2XEcFeYJijNjVluab3y89pVcXptprXZMBw.ju', 'badgeowner', 'Ellen', 'Van Damme', '0470 00 00 34', 7),
   (35, 'stijn.wauters@dijlehof.test', '$2b$10$of0UC5JeypKSxCiK2XEcFeYJijNjVluab3y89pVcXptprXZMBw.ju', 'badgeowner', 'Stijn', 'Wauters', '0468 77 88 99', 7),
-  (36, 'charlotte.lenaerts@dijlehof.test', '$2b$10$of0UC5JeypKSxCiK2XEcFeYJijNjVluab3y89pVcXptprXZMBw.ju', 'badgeowner', 'Charlotte', 'Lenaerts', NULL, 7),
-  (37, 'dries.vanhoof@dijlehof.test', '$2b$10$of0UC5JeypKSxCiK2XEcFeYJijNjVluab3y89pVcXptprXZMBw.ju', 'badgeowner', 'Dries', 'Van Hoof', NULL, 7);
+  (36, 'charlotte.lenaerts@dijlehof.test', '$2b$10$of0UC5JeypKSxCiK2XEcFeYJijNjVluab3y89pVcXptprXZMBw.ju', 'badgeowner', 'Charlotte', 'Lenaerts', '0470 00 00 36', 7),
+  (37, 'dries.vanhoof@dijlehof.test', '$2b$10$of0UC5JeypKSxCiK2XEcFeYJijNjVluab3y89pVcXptprXZMBw.ju', 'badgeowner', 'Dries', 'Van Hoof', '0470 00 00 37', 7);
 
 -- Badges die elke status tonen: actief, verlopen, nog niet geldig en geblokkeerd
 INSERT INTO badges (id, user_id, badge_number, type, valid_from, valid_until, blocked) VALUES
-  (1, 6, 100001, 'permanent', '2025-03-01', NULL, 0),
-  (2, 7, 100002, 'temporary', '2026-12-01', '2027-03-31', 0),
-  (3, 8, 100003, 'temporary', '2026-10-01', '2026-11-30', 0),
-  (4, 9, 100004, 'permanent', '2024-06-01', NULL, 1),
-  (5, 10, 100005, 'temporary', '2027-01-04', '2027-02-28', 0),
-  (6, 11, 100006, 'permanent', '2025-09-15', NULL, 0),
-  (7, 18, 100007, 'permanent', '2024-02-01', NULL, 0),
-  (8, 19, 100008, 'temporary', '2026-11-15', '2027-01-31', 0),
-  (9, 20, 100009, 'permanent', '2023-05-10', NULL, 0),
-  (10, 21, 100010, 'temporary', '2026-06-01', '2026-09-30', 0),
-  (11, 22, 100011, 'permanent', '2025-01-20', NULL, 1),
-  (12, 23, 100012, 'temporary', '2027-02-01', '2027-04-30', 0),
-  (13, 24, 100013, 'permanent', '2025-04-01', NULL, 0),
-  (14, 25, 100014, 'temporary', '2026-12-01', '2027-02-28', 0),
-  (15, 26, 100015, 'temporary', '2026-08-01', '2026-10-31', 0),
-  (16, 27, 100016, 'permanent', '2024-09-01', NULL, 0),
-  (17, 28, 100017, 'permanent', '2025-11-01', NULL, 1),
-  (18, 29, 100018, 'temporary', '2027-01-15', '2027-06-30', 0),
-  (19, 30, 100019, 'temporary', '2026-12-01', '2026-12-31', 0),
-  (20, 31, 100020, 'permanent', '2022-03-01', NULL, 0),
-  (21, 32, 100021, 'temporary', '2026-09-01', '2027-08-31', 0),
-  (22, 33, 100022, 'temporary', '2025-01-01', '2025-12-31', 0),
-  (23, 34, 100023, 'permanent', '2025-06-15', NULL, 0),
-  (24, 35, 100024, 'permanent', '2026-02-01', NULL, 0),
-  (25, 36, 100025, 'temporary', '2027-03-01', '2027-05-31', 0),
-  (26, 37, 100026, 'permanent', '2024-11-01', NULL, 1);
+  (1, 6, '100001', 'permanent', '2025-03-01', NULL, 0),
+  (2, 7, '100002', 'temporary', '2026-12-01', '2027-03-31', 0),
+  (3, 8, '100003', 'temporary', '2026-10-01', '2026-11-30', 0),
+  (4, 9, '100004', 'permanent', '2024-06-01', NULL, 1),
+  (5, 10, '100005', 'temporary', '2027-01-04', '2027-02-28', 0),
+  (6, 11, '100006', 'permanent', '2025-09-15', NULL, 0),
+  (7, 18, '100007', 'permanent', '2024-02-01', NULL, 0),
+  (8, 19, '100008', 'temporary', '2026-11-15', '2027-01-31', 0),
+  (9, 20, '100009', 'permanent', '2023-05-10', NULL, 0),
+  (10, 21, '100010', 'temporary', '2026-06-01', '2026-09-30', 0),
+  (11, 22, '100011', 'permanent', '2025-01-20', NULL, 1),
+  (12, 23, '100012', 'temporary', '2027-02-01', '2027-04-30', 0),
+  (13, 24, '100013', 'permanent', '2025-04-01', NULL, 0),
+  (14, 25, '100014', 'temporary', '2026-12-01', '2027-02-28', 0),
+  (15, 26, '100015', 'temporary', '2026-08-01', '2026-10-31', 0),
+  (16, 27, '100016', 'permanent', '2024-09-01', NULL, 0),
+  (17, 28, '100017', 'permanent', '2025-11-01', NULL, 1),
+  (18, 29, '100018', 'temporary', '2027-01-15', '2027-06-30', 0),
+  (19, 30, '100019', 'temporary', '2026-12-01', '2026-12-31', 0),
+  (20, 31, '100020', 'permanent', '2022-03-01', NULL, 0),
+  (21, 32, '100021', 'temporary', '2026-09-01', '2027-08-31', 0),
+  (22, 33, '100022', 'temporary', '2025-01-01', '2025-12-31', 0),
+  (23, 34, '100023', 'permanent', '2025-06-15', NULL, 0),
+  (24, 35, '100024', 'permanent', '2026-02-01', NULL, 0),
+  (25, 36, '100025', 'temporary', '2027-03-01', '2027-05-31', 0),
+  (26, 37, '100026', 'permanent', '2024-11-01', NULL, 1);
 
 -- Niet elke badgeowner heeft toegang tot alle ruimtes van zijn werkgever
 INSERT INTO badge_access (badge_id, server_room_id) VALUES

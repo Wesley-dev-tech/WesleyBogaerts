@@ -4,21 +4,7 @@ import { Auth } from './auth';
 import { Lookups } from './lookups';
 import { badgeNumberError, badgeRules, personRules, untilError } from './badge-rules';
 import { BadgeType } from '../models/own-badge';
-
-// De velden van het formulier, als tekst zoals de invoervelden ze geven
-// (badgenummer en company worden pas bij het opslaan een getal)
-interface DraftModel {
-  firstName: string;
-  lastName: string;
-  email: string;
-  phone: string;
-  password: string;
-  companyId: string;
-  badgeNumber: string;
-  type: BadgeType;
-  validFrom: string;
-  validUntil: string;   // enkel gebruikt bij een tijdelijke badge
-}
+import { DraftModel } from '../models/draft-model';
 
 // Het formulier "Nieuwe badgeowner" bestaat uit 3 kaders (3 componenten) die samen 1 formulier vormen:
 // ze delen het model, de regels, de gekozen serverruimtes en de foutmelding via deze service.
@@ -32,14 +18,14 @@ export class NewBadgeownerDraft {
   // Dezelfde regels als checkEmail, checkPassword, checkPersonalData, checkCompanyId en checkBadge in de API
   badgeownerForm = form(this.model, (field) => {
     personRules(field);
-    required(field.password, { message: 'Kies een startwachtwoord' });
+    required(field.password, { message: 'Kies een wachtwoord' });
     minLength(field.password, 8, { message: 'Minstens 8 tekens' });
     maxLength(field.password, 72, { message: 'Maximaal 72 tekens' });
     required(field.companyId, { message: 'Kies een company' });
     badgeRules(field);
   });
 
-  // De regels die meer dan 1 veld of een getal vergelijken (zie badge-rules.ts)
+  // De regels die een patroon nakijken of meer dan 1 veld vergelijken (zie badge-rules.ts)
   numberError = computed(() => badgeNumberError(this.model().badgeNumber));
   untilError = computed(() => untilError(this.model().type, this.model().validFrom, this.model().validUntil));
 
@@ -59,7 +45,7 @@ export class NewBadgeownerDraft {
     };
   }
 
-  // Alles leegmaken: bij het openen van de pagina, na het aanmaken en bij het uitloggen
+  // Alles leegmaken: bij het openen van het venster, na het aanmaken en bij het uitloggen
   reset() {
     this.badgeownerForm().reset(this.emptyDraft());
     this.selectedRoomIds.set([]);
@@ -80,6 +66,28 @@ export class NewBadgeownerDraft {
     await this.lookups.loadRooms(this.auth.hasRole('client') ? null : Number(companyId));
   }
 
+  // Het versturen begint: de knop Aanmaken gaat uit en de oude fout verdwijnt
+  startSending() {
+    this.sending.set(true);
+    this.errorMessage.set('');
+  }
+
+  // Het versturen is klaar: de knop Aanmaken mag weer aan
+  stopSending() {
+    this.sending.set(false);
+  }
+
+  // Een foutmelding tonen in de voet van het venster
+  fail(text: string) {
+    this.errorMessage.set(text);
+  }
+
+  // De foutmelding weghalen
+  clearError() {
+    this.errorMessage.set('');
+  }
+
+  // Een checkbox aan- of uitvinken: staat de ruimte al in de lijst, dan gaat ze eruit, anders komt ze erbij
   toggleRoom(id: number) {
     this.selectedRoomIds.update(ids => ids.includes(id) ? ids.filter(item => item !== id) : [...ids, id]);
   }

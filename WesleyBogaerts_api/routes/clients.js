@@ -1,3 +1,6 @@
+// Routes voor de clients (de contactpersonen van een company): lijst, aanmaken, aanpassen en verwijderen.
+// Een client is een rij in users met role = 'client'. Elke query filtert daarop:
+// via /clients kan je dus nooit een badgeowner of een beheerder aanpassen of verwijderen.
 import express from 'express';
 import bcrypt from 'bcrypt';
 import db from '../db.js';
@@ -6,15 +9,18 @@ import { checkEmail, checkPassword, checkPersonalData, checkCompanyId, isId } fr
 
 const router = express.Router();
 
-// Clients beheren mag enkel de NOC admin (en de superadmin): auth en adminOnly op elke route
+// Clients beheren mag enkel de NOC admin (en de superadmin): auth en adminOnly op elke route.
+// Zonder login krijg je 401, met een andere rol 403.
 
-// Bestaat deze company?
+// Bestaat deze company? Eerst een SELECT, zodat we zelf een duidelijke 400 kunnen geven
+// in plaats van een fout van de foreign key (dat zou een 500 worden).
 async function companyExists(companyId) {
   const [rows] = await db.query('SELECT id FROM companies WHERE id = ?', [companyId]);
   return rows.length > 0;
 }
 
-// Haalt 1 client op, of null als er geen client met dit id is
+// Haalt 1 client op, of null als er geen client met dit id is.
+// Gebruikt na het aanmaken en het aanpassen, om de bewaarde client terug te sturen met de naam van zijn company.
 async function findClient(id) {
   const [rows] = await db.query(
     `SELECT u.id, u.email, u.first_name AS firstName, u.last_name AS lastName, u.phone,
@@ -30,7 +36,7 @@ async function findClient(id) {
   return rows[0];
 }
 
-// Alle clients, met de naam van hun company
+// Alle clients, met de naam van hun company (gesorteerd op company, achternaam en voornaam)
 router.get('/clients', auth, adminOnly, async (req, res) => {
   const [rows] = await db.query(
     `SELECT u.id, u.email, u.first_name AS firstName, u.last_name AS lastName, u.phone,
@@ -43,7 +49,9 @@ router.get('/clients', auth, adminOnly, async (req, res) => {
   res.json(rows);
 });
 
-// Nieuwe client: elke client maakt deel uit van een company
+// Nieuwe client: elke client maakt deel uit van een company.
+// 400 bij foute invoer of een company die niet bestaat, 409 bij een e-mailadres dat al bestaat,
+// 201 met de nieuwe client.
 router.post('/clients', auth, adminOnly, async (req, res) => {
   const { email, password, firstName, lastName, phone, companyId } = req.body ?? {};
 
@@ -59,7 +67,9 @@ router.post('/clients', auth, adminOnly, async (req, res) => {
   // Bewaar nooit het wachtwoord zelf, enkel de hash
   const passwordHash = await bcrypt.hash(password, 10);
 
-  // De database houdt een dubbel e-mailadres tegen (UNIQUE)
+  // De database houdt een dubbel e-mailadres tegen (UNIQUE).
+  // De try/catch is er enkel voor die ene fout (ER_DUP_ENTRY wordt 409).
+  // Elke andere fout gooien we opnieuw: die wordt een 500 in server.js.
   let result;
   try {
     [result] = await db.query(
@@ -78,7 +88,9 @@ router.post('/clients', auth, adminOnly, async (req, res) => {
   res.status(201).json(client);
 });
 
-// Client aanpassen (zonder wachtwoord)
+// Client aanpassen (zonder wachtwoord: dat wijzigt de client zelf via PUT /me/password).
+// AND role = 'client' in de UPDATE: is het id geen client, dan wordt er geen rij aangepast
+// (affectedRows is 0) en antwoorden we 404.
 router.put('/clients/:id', auth, adminOnly, async (req, res) => {
   if (!isId(req.params.id)) {
     return res.status(404).json({ error: 'Client niet gevonden' });
@@ -115,7 +127,8 @@ router.put('/clients/:id', auth, adminOnly, async (req, res) => {
   res.json(client);
 });
 
-// Client verwijderen
+// Client verwijderen. 204 = gelukt, zonder inhoud.
+// 404 als er geen client met dit id is, ook als het id van een badgeowner is.
 router.delete('/clients/:id', auth, adminOnly, async (req, res) => {
   if (!isId(req.params.id)) {
     return res.status(404).json({ error: 'Client niet gevonden' });

@@ -1,49 +1,32 @@
 import { Component, inject } from '@angular/core';
-import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { RouterLink, RouterOutlet } from '@angular/router';
 import { FaIconComponent } from '@fortawesome/angular-fontawesome';
-import { faRightFromBracket, faServer, faUser, faUserTie, faUsers } from '@fortawesome/free-solid-svg-icons';
-import { Logo } from './brand/logo';
+import { faRightFromBracket } from '@fortawesome/free-solid-svg-icons';
+import { Logo } from './components/logo/logo';
 import { Auth } from './services/auth';
-import { BadgeownerStore } from './services/badgeowner-store';
-import { NewBadgeownerDraft } from './services/new-badgeowner-draft';
-import { Lookups } from './services/lookups';
-import { ClientStore } from './services/client-store';
-import { ClientDraft } from './services/client-draft';
-import { InfrastructureStore } from './services/infrastructure-store';
+import { Logout } from './services/logout';
+import { Navbar } from './components/navbar/navbar';
 
+// De schil van de app: de kop met het logo, het menu en de gebruiker, daaronder de pagina die de router kiest
 @Component({
   selector: 'app-root',
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, FaIconComponent, Logo],
+  imports: [RouterOutlet, RouterLink, FaIconComponent, Logo, Navbar],
   template: `
     <!-- De kop staat er enkel als je ingelogd bent: de loginpagina vult zelf het hele scherm -->
     @if (auth.isLoggedIn()) {
       <header>
         <a routerLink="/" class="home" aria-label="AccessDesk, naar de startpagina"><app-logo /></a>
 
-        <nav>
-          @if (auth.canViewBadgeowners()) {
-            <a routerLink="/badgeowners" routerLinkActive="active">
-              <fa-icon [icon]="faUsers" /> Badgeowners
-            </a>
-          }
-          @if (auth.canManageClients()) {
-            <a routerLink="/clients" routerLinkActive="active">
-              <fa-icon [icon]="faUserTie" /> Clients
-            </a>
-          }
-          @if (auth.canManageInfrastructure()) {
-            <a routerLink="/infrastructuur" routerLinkActive="active">
-              <fa-icon [icon]="faServer" /> Infrastructuur
-            </a>
-          }
-          <a routerLink="/profile" routerLinkActive="active">
-            <fa-icon [icon]="faUser" /> Mijn profiel
-          </a>
-        </nav>
+        <app-navbar />
 
         <div class="user">
           <span class="who">
-            <span class="line-icon line-icon-user" aria-hidden="true"></span>
+            <!-- Heeft de gebruiker een profielfoto, dan staat die hier klein en rond; anders het icoon -->
+            @if (auth.avatarUrl()) {
+              <img class="avatar" [src]="auth.avatarUrl()" alt="" width="28" height="28" />
+            } @else {
+              <span class="line-icon line-icon-user" aria-hidden="true"></span>
+            }
             <span class="name">{{ auth.fullName() }}</span>
             <span class="role">{{ auth.roleName() }}</span>
           </span>
@@ -58,24 +41,25 @@ import { InfrastructureStore } from './services/infrastructure-store';
     <main class="app-main" [class.full]="!auth.isLoggedIn()">
       <router-outlet />
     </main>
+
+    <!-- De voet staat er, net als de kop, enkel als je ingelogd bent: 2 korte regels in het midden -->
+    @if (auth.isLoggedIn()) {
+      <footer>
+        <p><strong>AccessDesk</strong> - Toegang onder controle</p>
+        <p>&copy; 2026 AccessDesk - Designed by Wesley Bogaerts</p>
+      </footer>
+    }
   `,
   styles: [`
-    /* De kop: marineblauw met lichte tekst. Logo links, links ernaast, gebruiker rechts. */
+    /* De kop: marineblauw met lichte tekst. Logo links, het menu ernaast, de gebruiker rechts. */
     header {
       display: flex; align-items: center; gap: var(--space-6);
       height: var(--header-height); padding-inline: var(--space-6);
       background: var(--color-header); color: var(--color-surface);
+      position: relative; z-index: 1; border-bottom: 1px solid var(--color-line);
     }
     .home, .home app-logo { display: flex; }
     .home { color: var(--color-surface); text-decoration: none; }
-    nav { display: flex; align-items: center; gap: var(--space-5); }
-    /* Een link met een koraalkleurige streep op een kleine afstand onder de tekst als hij actief is */
-    nav a {
-      display: inline-flex; align-items: center; gap: var(--space-2);
-      padding-block: var(--space-2); border-bottom: 3px solid transparent;
-      color: var(--color-surface); font-weight: 600; text-decoration: none; white-space: nowrap;
-    }
-    nav a.active { border-bottom-color: var(--color-accent); }
     .user { display: flex; align-items: center; gap: var(--space-4); margin-left: auto; }
     /* Wie er ingelogd is: icoon, naam in het vet en de rol in lichtblauw achter een dunne lijn,
        even hoog als de knop ernaast en verticaal in het midden */
@@ -84,56 +68,54 @@ import { InfrastructureStore } from './services/infrastructure-store';
       height: var(--button-height); font-size: var(--button-font-size); white-space: nowrap;
     }
     .who .line-icon { width: 1.25rem; height: 1.25rem; color: var(--color-line); }
+    .who .avatar { width: 1.75rem; height: 1.75rem; border-radius: 50%; object-fit: cover; }
     .who .name { font-weight: 600; }
     .who .role { padding-left: var(--space-2); border-left: 1px solid var(--color-line); color: var(--color-line); }
     /* Uitloggen: dezelfde marineblauwe knop, met een lichte rand zodat hij zichtbaar is op de marineblauwe kop */
     .user .btn-outline {
       --bs-btn-border-color: var(--color-surface);
-      --bs-btn-hover-bg: var(--color-surface); --bs-btn-hover-color: var(--color-ink); --bs-btn-hover-border-color: var(--color-surface);
-      --bs-btn-active-bg: var(--color-surface); --bs-btn-active-color: var(--color-ink); --bs-btn-active-border-color: var(--color-surface);
     }
 
-    /* De inhoud vult exact de rest van het scherm */
-    main { height: calc(100dvh - var(--header-height)); padding: var(--space-5) var(--space-6); }
+    /* De inhoud vult de ruimte tussen de kop en de voet; is een pagina langer, dan schuift ze daartussen */
+    /* De voet: 2 regels in het midden, met een dunne lijn erboven. Hij heeft een vaste hoogte (--footer-height). */
+    footer {
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.125rem;
+      height: var(--footer-height); padding-inline: var(--space-4); border-top: 1px solid var(--color-line);
+      font-size: var(--text-sm); text-align: center; white-space: nowrap;
+    }
+    footer p { margin: 0; }
+    main { position: relative; z-index: 1; height: calc(100dvh - var(--header-height) - var(--footer-height)); padding: var(--space-4) clamp(1.5rem, 4vw, 5rem); overflow: auto; }
     main.full { height: 100dvh; padding: 0; }
 
-    /* Gsm en tablet: logo en uitloggen op de eerste rij, de links op een eigen rij eronder.
+    /* Tablet: logo en uitloggen op de eerste rij, de links op een eigen rij eronder.
        De pagina mag hier langer zijn dan het scherm, dus geen vaste hoogte. */
-    @media (max-width: 1023.98px) {
+    @media (max-width: 1099.98px) {
       header { flex-wrap: wrap; height: auto; gap: 0 var(--space-3); padding: var(--space-3) var(--space-4) 0; }
-      /* Passen niet alle links op 1 rij (superadmin op een gsm), dan lopen ze door op een tweede rij */
-      nav { order: 3; width: 100%; justify-content: center; flex-wrap: wrap; column-gap: var(--space-5); row-gap: 0; }
+      app-navbar { order: 3; width: 100%; }
       .who { display: none; }
-      main { height: auto; min-height: calc(100dvh - 7rem); padding: var(--space-4); }
+      main { height: auto; min-height: calc(100dvh - 7rem - var(--footer-height)); padding: var(--space-4); }
       main.full { min-height: 100dvh; }
+    }
+
+    /* Gsm: de kop is 1 regel met het logo links en de knop Menu rechts (zie navbar.ts); de naam, de rol en
+       Uitloggen staan in het uitklapmenu. Kop en main maken hier geen eigen laag: zo ligt het uitklapmenu
+       boven de pagina en toch onder een venster (.overlay heeft z-index 30). */
+    @media (max-width: 767.98px) {
+      header { padding-bottom: var(--space-3); z-index: auto; }
+      app-navbar { order: 0; width: auto; margin-left: auto; }
+      .user { display: none; }
+      main { z-index: auto; }
     }
   `]
 })
 export class App {
   auth = inject(Auth);
-  private router = inject(Router);
-  private badgeownerStore = inject(BadgeownerStore);
-  private draft = inject(NewBadgeownerDraft);
-  private lookups = inject(Lookups);
-  private clientStore = inject(ClientStore);
-  private clientDraft = inject(ClientDraft);
-  private infrastructureStore = inject(InfrastructureStore);
+  private session = inject(Logout);
 
   faRightFromBracket = faRightFromBracket;
-  faUser = faUser;
-  faUsers = faUsers;
-  faUserTie = faUserTie;
-  faServer = faServer;
 
+  // De knop Uitloggen in de kop
   async logout() {
-    await this.auth.logout();
-    // De volgende gebruiker mag niets meer zien van de vorige: alle stores leegmaken
-    this.badgeownerStore.clear();
-    this.draft.reset();
-    this.lookups.clear();
-    this.clientStore.clear();
-    this.clientDraft.startNew();
-    this.infrastructureStore.clear();
-    this.router.navigate(['/login']);
+    await this.session.run();
   }
 }

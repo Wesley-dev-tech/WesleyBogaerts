@@ -19,6 +19,24 @@ export class Auth {
   isLoggedIn = computed(() => this.user() !== null);
 
   // Voornaam en achternaam voor in de kop
+  // Het adres van de profielfoto, of null als er geen is. /api ervoor: de foto komt via de proxy van de API.
+  avatarUrl = computed(() => {
+    const user = this.user();
+    if (user === null || !user.avatar) {
+      return null;
+    }
+    return '/api/uploads/' + user.avatar;
+  });
+
+  // De eerste letter van de voornaam en van de achternaam, voor wie nog geen foto heeft
+  initials = computed(() => {
+    const user = this.user();
+    if (user === null) {
+      return '';
+    }
+    return (user.firstName.charAt(0) + user.lastName.charAt(0)).toUpperCase();
+  });
+
   fullName = computed(() => {
     const user = this.user();
     if (user === null) {
@@ -51,25 +69,43 @@ export class Auth {
     return user !== null && roles.includes(user.role);
   }
 
+  // Inloggen op de server en daarna opvragen wie er ingelogd is, zodat de user-signal gevuld is
   async login(email: string, password: string) {
     // De server zet het token in een httpOnly cookie. Daar hoeven wij niets voor te doen.
     await sendJson('POST', '/login-cookie', { email: email, password: password });
     await this.loadMe();
   }
 
+  // Uitloggen: de server wist de cookie, daarna is er in de app niemand meer ingelogd
   async logout() {
     await api('/logout', { method: 'POST' });
     this.user.set(null);
   }
 
-  // Vraag de server wie er ingelogd is. Geen of een verlopen cookie? Dan is user null.
+  // Vraag de server wie er ingelogd is. Enkel als de server zelf zegt dat er niemand ingelogd is (401, of 404
+  // als de gebruiker verwijderd is), wordt user null. Is de server even niet bereikbaar (bv. hij herstart),
+  // dan blijft de gebruiker ingelogd: je wordt nooit vanzelf uitgelogd.
   async loadMe() {
     try {
-      const user = await api('/me');
-      this.user.set(user);
+      const response = await fetch('/api/me');
+      if (response.status === 401 || response.status === 404) {
+        this.user.set(null);
+      } else if (response.ok) {
+        this.user.set(await response.json());
+      }
     } catch {
-      this.user.set(null);
+      // Geen verbinding met de server: de gebruiker blijft zoals hij was
     }
+  }
+
+  // Een profielfoto uploaden. Een bestand sturen we als FormData, niet als JSON: de browser zet dan zelf de
+  // juiste Content-Type. De naam avatar is dezelfde als in upload.single('avatar') op de server.
+  async uploadAvatar(file: File) {
+    const formData = new FormData();
+    formData.append('avatar', file);
+
+    const user = await api('/me/avatar', { method: 'POST', body: formData });
+    this.user.set(user);   // de server stuurt de gebruiker met zijn nieuwe foto terug
   }
 
   // Eigen gegevens aanpassen: de server stuurt de bijgewerkte gebruiker terug
@@ -78,6 +114,7 @@ export class Auth {
     this.user.set(user);
   }
 
+  // Het eigen wachtwoord wijzigen; de server kijkt eerst het huidige wachtwoord na
   async changePassword(currentPassword: string, newPassword: string) {
     await sendJson('PUT', '/me/password', { currentPassword: currentPassword, newPassword: newPassword });
   }
