@@ -1,0 +1,98 @@
+import { Component, inject, signal } from '@angular/core';
+import { form, FormField, required, minLength, maxLength } from '@angular/forms/signals';
+import { FaIconComponent } from '@fortawesome/angular-fontawesome';
+import { faCircleCheck, faCircleExclamation, faKey } from '@fortawesome/free-solid-svg-icons';
+import { Auth } from '../services/auth';
+
+// Formulier om het eigen wachtwoord te wijzigen
+@Component({
+  selector: 'app-password-form',
+  imports: [FormField, FaIconComponent],
+  template: `
+    <form class="panel stack" (submit)="save($event)" novalidate>
+      <h2>Wachtwoord</h2>
+
+      <div class="field">
+        <label class="form-label" for="currentPassword">Huidig wachtwoord</label>
+        <input id="currentPassword" class="form-control" type="password" autocomplete="current-password"
+               [formField]="passwordForm.currentPassword" />
+        @if (passwordForm.currentPassword().touched() && passwordForm.currentPassword().invalid()) {
+          @for (error of passwordForm.currentPassword().errors(); track error.kind) {
+            <p class="field-error"><fa-icon [icon]="faCircleExclamation" /> {{ error.message }}</p>
+          }
+        }
+      </div>
+
+      <div class="field">
+        <label class="form-label" for="newPassword">Nieuw wachtwoord</label>
+        <input id="newPassword" class="form-control" type="password" autocomplete="new-password"
+               [formField]="passwordForm.newPassword" />
+        @if (passwordForm.newPassword().touched() && passwordForm.newPassword().invalid()) {
+          @for (error of passwordForm.newPassword().errors(); track error.kind) {
+            <p class="field-error"><fa-icon [icon]="faCircleExclamation" /> {{ error.message }}</p>
+          }
+        }
+      </div>
+
+      @if (errorMessage()) {
+        <p class="form-error"><fa-icon [icon]="faCircleExclamation" /> {{ errorMessage() }}</p>
+      }
+      @if (saved()) {
+        <p class="form-success"><fa-icon [icon]="faCircleCheck" /> Je wachtwoord is gewijzigd</p>
+      }
+
+      <div class="actions">
+        <button type="submit" class="btn btn-primary"
+                [disabled]="passwordForm().invalid() || sending()"
+                [title]="passwordForm().invalid() ? 'Vul je huidige en een nieuw wachtwoord van minstens 8 tekens in' : ''">
+          <fa-icon [icon]="faKey" />
+          @if (sending()) { Bezig met wijzigen } @else { Wachtwoord wijzigen }
+        </button>
+      </div>
+    </form>
+  `
+})
+export class PasswordForm {
+  private auth = inject(Auth);
+
+  faCircleCheck = faCircleCheck;
+  faCircleExclamation = faCircleExclamation;
+  faKey = faKey;
+
+  passwordModel = signal({ currentPassword: '', newPassword: '' });
+
+  // Dezelfde regels als checkPassword in de API
+  passwordForm = form(this.passwordModel, (field) => {
+    required(field.currentPassword, { message: 'Vul je huidige wachtwoord in' });
+    required(field.newPassword, { message: 'Kies een nieuw wachtwoord' });
+    minLength(field.newPassword, 8, { message: 'Minstens 8 tekens' });
+    maxLength(field.newPassword, 72, { message: 'Maximaal 72 tekens' });
+  });
+
+  errorMessage = signal('');
+  saved = signal(false);
+  sending = signal(false);
+
+  async save(event: Event) {
+    event.preventDefault();
+
+    if (this.passwordForm().invalid()) {
+      return;
+    }
+
+    const { currentPassword, newPassword } = this.passwordModel();
+    this.sending.set(true);
+    this.errorMessage.set('');
+    this.saved.set(false);
+
+    try {
+      await this.auth.changePassword(currentPassword, newPassword);
+      this.saved.set(true);
+      this.passwordForm().reset({ currentPassword: '', newPassword: '' });
+    } catch (error) {
+      this.errorMessage.set((error as Error).message);   // bv. "Je huidige wachtwoord is fout"
+    }
+
+    this.sending.set(false);
+  }
+}
