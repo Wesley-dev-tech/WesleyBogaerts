@@ -71,6 +71,25 @@ export function checkCompanyId(companyId) {
   return null;
 }
 
+// Datacenter: naam en stad verplicht, elk maximaal 100 tekens
+export function checkDatacenter(name, city) {
+  if (!isFilled(name) || name.length > 100) {
+    return 'Vul een naam in (maximaal 100 tekens)';
+  }
+  if (!isFilled(city) || city.length > 100) {
+    return 'Vul een stad in (maximaal 100 tekens)';
+  }
+  return null;
+}
+
+// Zaal of serverruimte: naam verplicht, maximaal 100 tekens
+export function checkName(name) {
+  if (!isFilled(name) || name.length > 100) {
+    return 'Vul een naam in (maximaal 100 tekens)';
+  }
+  return null;
+}
+
 // Badge: nummer, soort en geldigheid
 // Een tijdelijke badge heeft een einddatum, een langdurige badge heeft er geen.
 export function checkBadge(badgeNumber, type, validFrom, validUntil) {
