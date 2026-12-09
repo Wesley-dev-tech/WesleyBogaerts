@@ -16,7 +16,6 @@ function isDate(value) {
   return !Number.isNaN(date.getTime()) && date.toISOString().startsWith(value);
 }
 
-// De datum van vandaag in de tijdzone uit .env (TZ=Europe/Brussels), als JJJJ-MM-DD
 // Is het id uit de URL een positief geheel getal? Zo niet, dan bestaat het zeker niet (404).
 // Zonder deze controle geeft MySQL (strict mode) een fout bij UPDATE of DELETE ... WHERE id = 'abc'.
 export function isId(value) {
@@ -24,6 +23,7 @@ export function isId(value) {
   return Number.isInteger(id) && id > 0;
 }
 
+// De datum van vandaag in de tijdzone uit .env (TZ=Europe/Brussels), als JJJJ-MM-DD
 export function today() {
   const now = new Date();
   const month = String(now.getMonth() + 1).padStart(2, '0');
@@ -89,7 +89,7 @@ export function checkDatacenter(name, city) {
   return null;
 }
 
-// Zaal of serverruimte: naam verplicht, maximaal 100 tekens
+// Company, zaal of serverruimte: naam verplicht, maximaal 100 tekens
 export function checkName(name) {
   if (!isFilled(name) || name.length > 100) {
     return 'Vul een naam in (maximaal 100 tekens)';

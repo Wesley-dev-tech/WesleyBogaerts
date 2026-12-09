@@ -7,7 +7,8 @@ const router = express.Router();
 
 // Datacenters, zalen en serverruimtes beheren mag enkel de superadmin: auth en allowRoles('superadmin') op elke route.
 // Een datacenter met zalen, een zaal met serverruimtes of een serverruimte waar nog badges toegang toe hebben,
-// kan je niet verwijderen: de foreign keys in de database houden dat tegen (ER_ROW_IS_REFERENCED_2) en wij sturen 409.
+// kan je niet verwijderen: de route kijkt dat eerst na met een SELECT en stuurt dan 409.
+// De foreign keys in de database houden het ook tegen, als extra vangnet.
 
 // Haalt 1 serverruimte op met de naam van haar company, of null
 async function findServerRoom(id) {
@@ -75,18 +76,18 @@ router.delete('/datacenters/:id', auth, allowRoles('superadmin'), async (req, re
     return res.status(404).json({ error: 'Datacenter niet gevonden' });
   }
 
-  let result;
-  try {
-    [result] = await db.query('DELETE FROM datacenters WHERE id = ?', [req.params.id]);
-  } catch (error) {
-    if (error.code === 'ER_ROW_IS_REFERENCED_2') {
-      return res.status(409).json({ error: 'Dit datacenter heeft nog zalen. Verwijder eerst de zalen.' });
-    }
-    throw error;
-  }
-  if (result.affectedRows === 0) {
+  const [datacenters] = await db.query('SELECT id FROM datacenters WHERE id = ?', [req.params.id]);
+  if (datacenters.length === 0) {
     return res.status(404).json({ error: 'Datacenter niet gevonden' });
   }
+
+  // Heeft het datacenter nog zalen, dan mag het niet weg
+  const [halls] = await db.query('SELECT id FROM halls WHERE datacenter_id = ?', [datacenters[0].id]);
+  if (halls.length > 0) {
+    return res.status(409).json({ error: 'Dit datacenter heeft nog zalen. Verwijder eerst de zalen.' });
+  }
+
+  await db.query('DELETE FROM datacenters WHERE id = ?', [datacenters[0].id]);
   res.status(204).end();
 });
 
@@ -136,18 +137,18 @@ router.delete('/halls/:id', auth, allowRoles('superadmin'), async (req, res) => 
     return res.status(404).json({ error: 'Zaal niet gevonden' });
   }
 
-  let result;
-  try {
-    [result] = await db.query('DELETE FROM halls WHERE id = ?', [req.params.id]);
-  } catch (error) {
-    if (error.code === 'ER_ROW_IS_REFERENCED_2') {
-      return res.status(409).json({ error: 'Deze zaal heeft nog serverruimtes. Verwijder eerst de serverruimtes.' });
-    }
-    throw error;
-  }
-  if (result.affectedRows === 0) {
+  const [halls] = await db.query('SELECT id FROM halls WHERE id = ?', [req.params.id]);
+  if (halls.length === 0) {
     return res.status(404).json({ error: 'Zaal niet gevonden' });
   }
+
+  // Heeft de zaal nog serverruimtes, dan mag ze niet weg
+  const [rooms] = await db.query('SELECT id FROM server_rooms WHERE hall_id = ?', [halls[0].id]);
+  if (rooms.length > 0) {
+    return res.status(409).json({ error: 'Deze zaal heeft nog serverruimtes. Verwijder eerst de serverruimtes.' });
+  }
+
+  await db.query('DELETE FROM halls WHERE id = ?', [halls[0].id]);
   res.status(204).end();
 });
 
@@ -199,18 +200,18 @@ router.delete('/server-rooms/:id', auth, allowRoles('superadmin'), async (req, r
     return res.status(404).json({ error: 'Serverruimte niet gevonden' });
   }
 
-  let result;
-  try {
-    [result] = await db.query('DELETE FROM server_rooms WHERE id = ?', [req.params.id]);
-  } catch (error) {
-    if (error.code === 'ER_ROW_IS_REFERENCED_2') {
-      return res.status(409).json({ error: 'Er hebben nog badges toegang tot deze serverruimte. Trek eerst die toegang in.' });
-    }
-    throw error;
-  }
-  if (result.affectedRows === 0) {
+  const [rooms] = await db.query('SELECT id FROM server_rooms WHERE id = ?', [req.params.id]);
+  if (rooms.length === 0) {
     return res.status(404).json({ error: 'Serverruimte niet gevonden' });
   }
+
+  // Heeft nog een badge toegang tot de serverruimte, dan mag ze niet weg
+  const [access] = await db.query('SELECT badge_id FROM badge_access WHERE server_room_id = ?', [rooms[0].id]);
+  if (access.length > 0) {
+    return res.status(409).json({ error: 'Er hebben nog badges toegang tot deze serverruimte. Trek eerst die toegang in.' });
+  }
+
+  await db.query('DELETE FROM server_rooms WHERE id = ?', [rooms[0].id]);
   res.status(204).end();
 });
 

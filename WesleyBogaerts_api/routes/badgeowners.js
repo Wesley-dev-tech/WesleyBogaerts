@@ -1,9 +1,9 @@
 import express from 'express';
 import bcrypt from 'bcrypt';
+import { Resend } from 'resend';
 import db from '../db.js';
 import { auth, adminOnly, allowRoles } from '../middleware/auth.js';
 import { checkEmail, checkPassword, checkPersonalData, checkCompanyId, checkBadge, badgeStatus, isId } from '../rules.js';
-import { Resend } from 'resend';
 
 const router = express.Router();
 
@@ -107,6 +107,11 @@ router.get('/badgeowners', auth, allowRoles('superadmin', 'noc', 'security', 'cl
 // 1 badgeowner met zijn badge, status en serverruimtes.
 // Een client die een badgeowner van een andere company opvraagt, krijgt 404: zo verraden we niet dat hij bestaat.
 router.get('/badgeowners/:id', auth, allowRoles('superadmin', 'noc', 'security', 'client'), async (req, res) => {
+  // Een id dat geen geldig getal is, bestaat niet (MySQL zou '6abc' anders als 6 lezen)
+  if (!isId(req.params.id)) {
+    return res.status(404).json({ error: 'Badgeowner niet gevonden' });
+  }
+
   const badgeowner = await findBadgeowner(req.params.id, req.user);
   if (!badgeowner) {
     return res.status(404).json({ error: 'Badgeowner niet gevonden' });
@@ -206,6 +211,11 @@ router.post('/badgeowners', auth, allowRoles('superadmin', 'noc', 'client'), asy
 
 // Badgeowner en badge aanpassen, ook blokkeren (enkel NOC en superadmin)
 router.put('/badgeowners/:id', auth, adminOnly, async (req, res) => {
+  // Een id dat geen geldig getal is, bestaat niet
+  if (!isId(req.params.id)) {
+    return res.status(404).json({ error: 'Badgeowner niet gevonden' });
+  }
+
   const { email, firstName, lastName, phone, badgeNumber, type, validFrom, validUntil, blocked } = req.body ?? {};
 
   const error = checkEmail(email) ?? checkPersonalData(firstName, lastName, phone) ??
@@ -265,6 +275,11 @@ router.delete('/badgeowners/:id', auth, adminOnly, async (req, res) => {
 
 // Toegang geven tot een serverruimte van de eigen company
 router.post('/badgeowners/:id/rooms', auth, adminOnly, async (req, res) => {
+  // Een id dat geen geldig getal is, bestaat niet
+  if (!isId(req.params.id)) {
+    return res.status(404).json({ error: 'Badgeowner niet gevonden' });
+  }
+
   const { serverRoomId } = req.body ?? {};
   if (!Number.isInteger(serverRoomId)) {
     return res.status(400).json({ error: 'Kies een serverruimte' });
