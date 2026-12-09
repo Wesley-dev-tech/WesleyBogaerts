@@ -1504,6 +1504,8 @@ input[type='date'].form-control::-webkit-calendar-picker-indicator {
     grid-column: 2;
     grid-row: 2;
     margin-top: 0;
+    /* Ruimte onder de rij knoppen, voor de eerste kaart */
+    margin-bottom: var(--space-3);
     flex-wrap: nowrap;
     gap: var(--space-2);
   }
@@ -1511,7 +1513,8 @@ input[type='date'].form-control::-webkit-calendar-picker-indicator {
   .panel.table-panel:has(.filter-toggle) .filter-toggle {
     grid-column: 3;
     grid-row: 2;
-    align-self: center;
+    align-self: start;
+    margin-bottom: var(--space-3);
   }
 }
 
