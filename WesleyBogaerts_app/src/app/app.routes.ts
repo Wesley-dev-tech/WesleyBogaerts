@@ -10,6 +10,7 @@ import { MyBadge } from './pages/my-badge';
 import { Badgeowners } from './pages/badgeowners';
 import { Clients } from './pages/clients';
 import { Infrastructure } from './pages/infrastructure';
+import { Contact } from './pages/contact';
 
 // De startpagina: een badgeowner gaat naar zijn eigen badge, de andere rollen naar de badgeowners.
 // Is de gebruiker nog niet opgehaald, dan kiezen we badgeowners: authGuard haalt hem dan op en roleGuard
@@ -34,5 +35,7 @@ export const routes: Routes = [
   { path: 'badgeowners/:id', component: Badgeowners, canActivate: [authGuard, roleGuard], data: { roles: ['superadmin', 'noc', 'security', 'client'] } },
   { path: 'clients', component: Clients, canActivate: [authGuard, roleGuard], data: { roles: ['superadmin', 'noc'] } },
   { path: 'infrastructuur', component: Infrastructure, canActivate: [authGuard, roleGuard], data: { roles: ['superadmin'] } },
+  // Contact: voor elke rol die ingelogd is
+  { path: 'contact', component: Contact, canActivate: [authGuard] },
   { path: '**', redirectTo: '' }
 ];

@@ -1,7 +1,7 @@
 import { Component, inject } from '@angular/core';
 import { RouterLink, RouterLinkActive } from '@angular/router';
 import { FaIconComponent } from '@fortawesome/angular-fontawesome';
-import { faIdBadge, faServer, faUser, faUserTie, faUsers } from '@fortawesome/free-solid-svg-icons';
+import { faEnvelope, faIdBadge, faServer, faUser, faUserTie, faUsers } from '@fortawesome/free-solid-svg-icons';
 import { Auth } from '../services/auth';
 
 // De links van het menu, volgens de rol van de gebruiker. De navbar toont ze 2 keer: naast elkaar in de kop
@@ -23,6 +23,7 @@ import { Auth } from '../services/auth';
       <a routerLink="/mijn-badge" routerLinkActive="active"><fa-icon [icon]="faIdBadge" [fixedWidth]="true" /> Mijn badge</a>
     }
     <a routerLink="/profile" routerLinkActive="active"><fa-icon [icon]="faUser" [fixedWidth]="true" /> Mijn profiel</a>
+    <a routerLink="/contact" routerLinkActive="active"><fa-icon [icon]="faEnvelope" [fixedWidth]="true" /> Contact</a>
   `,
   styles: [`
     /* Een link met een koraalkleurige streep op een kleine afstand onder de tekst als hij actief is */
@@ -45,6 +46,7 @@ import { Auth } from '../services/auth';
 export class NavLinks {
   auth = inject(Auth);
 
+  faEnvelope = faEnvelope;
   faIdBadge = faIdBadge;
   faServer = faServer;
   faUser = faUser;
