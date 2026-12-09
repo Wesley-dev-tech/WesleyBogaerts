@@ -981,6 +981,44 @@ paths:
         '500':
           $ref: '#/components/responses/ServerError'
 
+  /me/avatar:
+    post:
+      tags: [Users]
+      summary: Upload the own profile photo
+      description: |
+        Every role, only for the logged in user. The form field is called avatar.
+        Allowed: jpg, png or webp of at most 2 MB. The file is stored in the folder uploads under an own name
+        (user-<id>-<time>.<ext>); the database keeps only that name. The photo itself is served on
+        GET /uploads/<file>, only for logged in users.
+        400: "Kies een foto (jpg, png of webp, maximaal 2 MB)", "Kies een foto van hoogstens 2 MB".
+      operationId: uploadAvatar
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [avatar]
+              properties:
+                avatar:
+                  type: string
+                  format: binary
+      responses:
+        '200':
+          description: The user with the new photo in the field avatar
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/ServerError'
+
   /clients:
     get:
       tags: [Clients]
