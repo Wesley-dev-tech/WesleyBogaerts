@@ -23,6 +23,6 @@ export const roleGuard: CanActivateFn = async (route) => {
   if (auth.hasRole(...roles)) {
     return true;
   }
-  // Een rol die hier niet mag (bv. een badgeowner) gaat naar zijn profiel, dat mag iedereen
-  return router.createUrlTree(['/profile']);
+  // Een rol die hier niet mag gaat naar zijn eigen startpagina (zie startPage in app.routes.ts)
+  return router.createUrlTree(['/']);
 };

@@ -12,30 +12,30 @@ import { BadgeownerDetailPage } from './pages/badgeowner-detail-page';
 import { Clients } from './pages/clients';
 import { Infrastructure } from './pages/infrastructure';
 
-// De startpagina: een badgeowner gaat naar zijn profiel, de andere rollen naar de badgeowners
-// (de begroeting staat daar in de band). Is de gebruiker nog niet opgehaald, dan kiezen we badgeowners:
-// authGuard haalt hem dan op en roleGuard stuurt een badgeowner alsnog naar zijn profiel.
+// De startpagina: een badgeowner gaat naar zijn eigen badge, de andere rollen naar de badgeowners.
+// Is de gebruiker nog niet opgehaald, dan kiezen we badgeowners: authGuard haalt hem dan op en roleGuard
+// stuurt een badgeowner alsnog naar zijn eigen badge.
 function startPage() {
   const auth = inject(Auth);
   return auth.hasRole('badgeowner') ? 'profile' : 'badgeowners';
 }
 
+// Alle routes van de app; de guards bepalen wie op welke pagina mag
 export const routes: Routes = [
   { path: '', redirectTo: startPage, pathMatch: 'full' },
   { path: 'login', component: Login, canActivate: [guestGuard] },   // enkel als je nog niet ingelogd bent
-  { path: 'profile', component: Profile, canActivate: [authGuard] },   // iedereen die ingelogd is
+  // Mijn badge: de startpagina van een badgeowner, met zijn badge en zijn serverruimtes
+  { path: 'profile', component: Profile, canActivate: [authGuard, roleGuard], data: { roles: ['badgeowner'] } },
   {
     path: 'badgeowners', component: Badgeowners, canActivate: [authGuard, roleGuard],
-    data: { roles: ['superadmin', 'noc', 'security', 'client'] }
-  },
-  // new staat voor :id, anders leest de router "new" als een id
-  {
-    path: 'badgeowners/new', component: BadgeownerNew, canActivate: [authGuard, roleGuard],
-    data: { roles: ['superadmin', 'noc', 'client'] }
-  },
-  {
-    path: 'badgeowners/:id', component: BadgeownerDetailPage, canActivate: [authGuard, roleGuard],
-    data: { roles: ['superadmin', 'noc', 'security', 'client'] }
+    data: { roles: ['superadmin', 'noc', 'security', 'client'] },
+    // Een badgeowner bekijken of aanmaken opent als een venster boven de lijst: de lijst blijft staan
+    // en het venster komt in de router-outlet van de lijst. new staat voor :id, anders leest de router
+    // "new" als een id.
+    children: [
+      { path: 'new', component: BadgeownerNew, canActivate: [roleGuard], data: { roles: ['superadmin', 'noc', 'client'] } },
+      { path: ':id', component: BadgeownerDetailPage }
+    ]
   },
   { path: 'clients', component: Clients, canActivate: [authGuard, roleGuard], data: { roles: ['superadmin', 'noc'] } },
   { path: 'infrastructuur', component: Infrastructure, canActivate: [authGuard, roleGuard], data: { roles: ['superadmin'] } },

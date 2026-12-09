@@ -7,19 +7,19 @@ import { Auth } from '../services/auth';
 import { Lookups } from '../services/lookups';
 import { NewBadgeownerDraft } from '../services/new-badgeowner-draft';
 
-// Nieuwe badgeowner, kader Badge: 5 velden in 3 kolommen, net als het kader Persoon ernaast
+// Venster Nieuwe badgeowner, deel Badge: 5 velden in 3 kolommen; een client heeft er 4 naast elkaar (geen company)
 @Component({
   selector: 'app-new-badge-panel',
   imports: [FormField, FaIconComponent, DatePicker],
   template: `
-    <section class="panel stack">
-      <div class="panel-head"><h2>Badge</h2></div>
+    <section class="dialog-section">
+      <h3>Badge</h3>
+      <div class="fields" [class.four]="auth.hasRole('client')">
 
-      <div class="field wide">
-        <label class="form-label" for="companyId">Company</label>
-        @if (auth.hasRole('client')) {
-          <div class="form-control info-field">{{ auth.user()?.companyName }}</div>
-        } @else {
+      <!-- Een client maakt enkel badgeowners voor zijn eigen company: hij krijgt geen veld Company -->
+      @if (!auth.hasRole('client')) {
+        <div class="field wide">
+          <label class="form-label" for="companyId">Company</label>
           <select id="companyId" class="form-select" [formField]="badgeownerForm.companyId" (change)="changeCompany()">
             <option value="">Kies een company</option>
             @for (company of lookups.companies(); track company.id) {
@@ -31,10 +31,10 @@ import { NewBadgeownerDraft } from '../services/new-badgeowner-draft';
               <p class="field-error"><fa-icon [icon]="faCircleExclamation" /> {{ error.message }}</p>
             }
           }
-        }
-      </div>
+        </div>
+      }
 
-      <div class="field">
+      <div class="field" [class.end]="!auth.hasRole('client')">
         <label class="form-label" for="badgeNumber">Badgenummer</label>
         <input id="badgeNumber" class="form-control" inputmode="numeric" autocomplete="off" [formField]="badgeownerForm.badgeNumber" />
         @if (badgeownerForm.badgeNumber().touched() && badgeownerForm.badgeNumber().invalid()) {
@@ -64,8 +64,8 @@ import { NewBadgeownerDraft } from '../services/new-badgeowner-draft';
         }
       </div>
 
-      <!-- Een langdurige badge heeft geen einddatum: dan staat er een kader met tekst, zonder vlak, waarin je niet kan klikken -->
-      <div class="field">
+      <!-- Een langdurige badge heeft geen einddatum: dan staat er een kader met tekst waarin je niet kan klikken -->
+      <div class="field end">
         <label class="form-label" for="validUntil">Geldig tot</label>
         @if (draft.model().type === 'temporary') {
           <app-date-picker><input id="validUntil" class="form-control" type="date" [formField]="badgeownerForm.validUntil" /></app-date-picker>
@@ -76,18 +76,32 @@ import { NewBadgeownerDraft } from '../services/new-badgeowner-draft';
           <div class="form-control info-field plain">Geen einddatum</div>
         }
       </div>
+      </div>
     </section>
   `,
   styles: [`
-    /* De velden in 3 kolommen zodat het kader laag blijft, op de gsm onder elkaar.
-       Dezelfde binnenmarge als het kader van een tabel, zodat alle koppen op dezelfde lijn beginnen. */
-    .stack { grid-template-columns: repeat(3, minmax(0, 1fr)); padding-top: var(--space-4); padding-inline: var(--space-5); }
-    .panel-head { grid-column: 1 / -1; }
+    /* De velden naast elkaar. Onder elk veld is er een vaste ruimte voor de fout: het venster wordt nooit groter. */
+    .fields { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 var(--space-4); }
+    .field { position: relative; padding-bottom: var(--space-5); }
     .field .form-select { width: 100%; }
+    .field-error {
+      position: absolute; left: 0; bottom: 0; height: var(--space-5); margin: 0;
+      font-size: 0.75rem; line-height: 1; white-space: nowrap;
+    }
+    /* In de laatste kolom staat de fout rechts uitgelijnd, zo steekt ze nooit buiten het venster */
+    .end .field-error { left: auto; right: 0; }
+    /* Een client heeft 4 velden naast elkaar; de kolommen met de langste fouten zijn het breedst */
+    .fields.four { grid-template-columns: minmax(0, 1.25fr) minmax(0, 0.85fr) minmax(0, 1fr) minmax(0, 1.25fr); }
     .wide { grid-column: span 2; }
+    /* Tablet: 2 kolommen, zodat elke fout onder haar eigen veld past */
+    @media (min-width: 768px) and (max-width: 1023.98px) {
+      .fields.four { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    /* Gsm: de velden onder elkaar */
     @media (max-width: 767.98px) {
-      .stack { grid-template-columns: minmax(0, 1fr); padding-inline: var(--space-4); }
+      .fields, .fields.four { grid-template-columns: minmax(0, 1fr); }
       .wide { grid-column: auto; }
+      .end .field-error { left: 0; right: auto; }
     }
   `]
 })

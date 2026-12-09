@@ -69,11 +69,13 @@ export class BadgeownerFilter {
     this.page.set(1);
   }
 
+  // De status komt als tekst uit de keuzelijst, vandaar "as"; ook dit filter gaat terug naar pagina 1
   setStatus(value: string) {
     this.status.set(value as BadgeStatus | '');
     this.page.set(1);
   }
 
+  // Filteren op company, ook terug naar pagina 1
   setCompany(value: string) {
     this.company.set(value);
     this.page.set(1);

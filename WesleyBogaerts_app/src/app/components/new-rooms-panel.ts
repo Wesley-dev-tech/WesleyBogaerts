@@ -2,17 +2,13 @@ import { Component, inject } from '@angular/core';
 import { Lookups } from '../services/lookups';
 import { NewBadgeownerDraft } from '../services/new-badgeowner-draft';
 
-// Nieuwe badgeowner, kader Serverruimtes over de volle breedte: de ruimtes van de gekozen company om aan te
-// vinken, in kolommen naast elkaar. Geen enkele ruimte kiezen mag ook. Het kader is zo hoog als zijn inhoud;
-// zijn er meer ruimtes dan er op het scherm passen, dan schuift de lijst binnen het kader.
+// Venster Nieuwe badgeowner, deel Serverruimtes: de ruimtes van de gekozen company om aan te vinken, in kolommen
+// naast elkaar. Geen enkele ruimte kiezen mag ook. Zijn er veel ruimtes, dan schuift de lijst binnen haar deel.
 @Component({
   selector: 'app-new-rooms-panel',
   template: `
-    <section class="panel table-panel rooms-panel">
-      <div class="panel-head">
-        <h2>Serverruimtes</h2>
-      </div>
-
+    <section class="dialog-section">
+      <h3>Serverruimtes ({{ draft.selectedRoomIds().length }} gekozen)</h3>
       <ul class="tiles">
         @for (room of lookups.rooms(); track room.id) {
           <li>
@@ -34,28 +30,22 @@ import { NewBadgeownerDraft } from '../services/new-badgeowner-draft';
     </section>
   `,
   styles: [`
-    /* Het kader wordt nooit hoger dan de plaats die de pagina geeft: dan schuiven de ruimtes, de kop blijft staan */
-    .rooms-panel { min-height: 0; }
+    /* De ruimtes in kolommen; hoogstens ongeveer 4 rijen zichtbaar, daarna schuift de lijst binnen haar deel */
     .tiles {
-      min-height: 0; overflow: auto; align-content: start;
-      display: grid; grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr)); gap: var(--space-3);
-      list-style: none; margin: 0; padding: 0;
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr)); gap: var(--space-2) var(--space-3);
+      max-height: 15rem; overflow-y: auto; list-style: none; margin: 0; padding: 0;
       scrollbar-width: thin; scrollbar-color: var(--color-line) transparent;
     }
     .empty { grid-column: 1 / -1; white-space: nowrap; }
     .tile {
       display: flex; align-items: center; gap: var(--space-3); cursor: pointer;
-      border: 1px solid var(--color-line); border-radius: var(--radius-md); padding: var(--space-2) var(--space-3);
+      border: 1px solid var(--color-line); border-radius: var(--radius-md); padding: var(--space-1) var(--space-3);
     }
     .tile.selected { border-color: var(--color-ink); }
     input { width: 1.125rem; height: 1.125rem; flex: none; accent-color: var(--color-ink); cursor: pointer; }
-    .name, .where { display: block; white-space: nowrap; }
+    .name, .where { display: block; white-space: nowrap; font-size: var(--text-sm); }
     .name { font-weight: 600; }
-    /* Smaller dan 1200px schuift de pagina, niet het kader */
-    @media (max-width: 1199.98px) {
-      .tiles { overflow: visible; }
-    }
-    /* Gsm: de ruimtes onder elkaar, de tekst links in het kader */
+    /* Gsm: de ruimtes onder elkaar */
     @media (max-width: 767.98px) {
       .tiles { grid-template-columns: minmax(0, 1fr); }
     }

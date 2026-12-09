@@ -67,6 +67,7 @@ export class NewBadgeownerDraft {
     await this.lookups.loadRooms(this.auth.hasRole('client') ? null : Number(companyId));
   }
 
+  // Een checkbox aan- of uitvinken: staat de ruimte al in de lijst, dan gaat ze eruit, anders komt ze erbij
   toggleRoom(id: number) {
     this.selectedRoomIds.update(ids => ids.includes(id) ? ids.filter(item => item !== id) : [...ids, id]);
   }

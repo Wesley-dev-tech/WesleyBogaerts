@@ -4,13 +4,14 @@ import { FaIconComponent } from '@fortawesome/angular-fontawesome';
 import { faCircleExclamation, faEye, faEyeSlash } from '@fortawesome/free-solid-svg-icons';
 import { NewBadgeownerDraft } from '../services/new-badgeowner-draft';
 
-// Nieuwe badgeowner, kader Persoon: 5 velden in 3 kolommen, net als het kader Badge ernaast
+// Venster Nieuwe badgeowner, deel Persoon: 5 velden in 3 kolommen (het formulier staat in NewBadgeownerDraft)
 @Component({
   selector: 'app-new-person-panel',
   imports: [FormField, FaIconComponent],
   template: `
-    <section class="panel stack">
-      <div class="panel-head"><h2>Persoon</h2></div>
+    <section class="dialog-section">
+      <h3>Persoon</h3>
+      <div class="fields">
 
       <div class="field">
         <label class="form-label" for="firstName">Voornaam</label>
@@ -52,7 +53,7 @@ import { NewBadgeownerDraft } from '../services/new-badgeowner-draft';
         }
       </div>
 
-      <div class="field">
+      <div class="field end">
         <label class="form-label" for="password">Wachtwoord</label>
         <div class="password-field">
           <input id="password" class="form-control" [type]="showPassword() ? 'text' : 'password'"
@@ -70,18 +71,26 @@ import { NewBadgeownerDraft } from '../services/new-badgeowner-draft';
           }
         }
       </div>
+      </div>
     </section>
   `,
   styles: [`
-    /* De velden in 3 kolommen zodat het kader laag blijft, op de gsm onder elkaar.
-       Dezelfde binnenmarge als het kader van een tabel, zodat alle koppen op dezelfde lijn beginnen. */
-    .stack { grid-template-columns: repeat(3, minmax(0, 1fr)); padding-top: var(--space-4); padding-inline: var(--space-5); }
-    .panel-head { grid-column: 1 / -1; }
+    /* De velden naast elkaar. Onder elk veld is er een vaste ruimte voor de fout: het venster wordt nooit groter. */
+    .fields { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 var(--space-4); }
+    .field { position: relative; padding-bottom: var(--space-5); }
     .field .form-select { width: 100%; }
+    .field-error {
+      position: absolute; left: 0; bottom: 0; height: var(--space-5); margin: 0;
+      font-size: 0.75rem; line-height: 1; white-space: nowrap;
+    }
+    /* In de laatste kolom staat de fout rechts uitgelijnd, zo steekt ze nooit buiten het venster */
+    .end .field-error { left: auto; right: 0; }
     .wide { grid-column: span 2; }
+    /* Gsm: de velden onder elkaar */
     @media (max-width: 767.98px) {
-      .stack { grid-template-columns: minmax(0, 1fr); padding-inline: var(--space-4); }
+      .fields { grid-template-columns: minmax(0, 1fr); }
       .wide { grid-column: auto; }
+      .end .field-error { left: 0; right: auto; }
     }
   `]
 })

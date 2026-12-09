@@ -1,142 +1,150 @@
-import { Component, OnDestroy, OnInit, computed, inject } from '@angular/core';
+import { Component, OnDestroy, OnInit, inject, signal } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
+import { FaIconComponent } from '@fortawesome/angular-fontawesome';
+import { faBuilding, faCircleExclamation, faXmark } from '@fortawesome/free-solid-svg-icons';
 import { Auth } from '../services/auth';
 import { BadgeownerStore } from '../services/badgeowner-store';
-import { BadgeownerMessage } from '../services/badgeowner-message';
-import { WelcomePanel } from '../components/welcome-panel';
-import { BadgeownerSummary } from '../components/badgeowner-summary';
-import { BadgeownerPersonInfo } from '../components/badgeowner-person-info';
-import { BadgeownerBadgeInfo } from '../components/badgeowner-badge-info';
+import { BadgeownerEdit } from '../services/badgeowner-edit';
+import { statusIcon } from '../services/badge-format';
 import { BadgeownerPersonForm } from '../components/badgeowner-person-form';
 import { BadgeownerBadgeForm } from '../components/badgeowner-badge-form';
 import { BadgeownerRooms } from '../components/badgeowner-rooms';
+import { BadgeownerFoot } from '../components/badgeowner-foot';
 
-// De detailpagina van 1 badgeowner, opgebouwd zoals elke pagina: de regel bovenaan met de naam en de begroeting,
-// de werkbalk (company, badge, status en de knoppen), 1 rij met 2 even hoge kaders (Persoon en Badge) en daaronder
-// het kader Serverruimtes over de volle breedte. Security en client lezen enkel; NOC en superadmin krijgen
-// formulieren en kunnen blokkeren, verwijderen en serverruimtes toekennen of intrekken.
+// Het venster "Bekijken" van 1 badgeowner, boven de lijst: in de kop de naam, de company en de status, in het
+// midden de delen Persoon, Badge en Serverruimtes en onderaan de voet met de melding en de knoppen.
+// NOC en superadmin kunnen alles aanpassen; security en client lezen enkel en krijgen geen voet.
+// Sluiten kan met de knop of met Escape. Het detail wordt elke 5 seconden opnieuw opgehaald.
 @Component({
   selector: 'app-badgeowner-detail-page',
-  imports: [
-    WelcomePanel, BadgeownerSummary, BadgeownerPersonInfo, BadgeownerBadgeInfo, BadgeownerPersonForm,
-    BadgeownerBadgeForm, BadgeownerRooms
-  ],
+  imports: [FaIconComponent, BadgeownerPersonForm, BadgeownerBadgeForm, BadgeownerRooms, BadgeownerFoot],
   template: `
-    <div class="page fill">
-      <header class="page-head">
-        <h1><span class="line-icon line-icon-user" aria-hidden="true"></span> {{ name() }}</h1>
-        <app-welcome-panel />
-      </header>
-
-      <!-- De werkbalk toont ook de fout als de badgeowner niet bestaat of niet bekeken mag worden -->
-      <app-badgeowner-summary />
-      @if (store.detail()) {
-        <div class="pair">
-          @if (canManage()) {
+    <div class="overlay">
+      @if (store.detail(); as detail) {
+        <section class="dialog" role="dialog" aria-modal="true" aria-labelledby="dialog-title">
+          <header class="dialog-head">
+            <h2 id="dialog-title">{{ detail.firstName }} {{ detail.lastName }}</h2>
+            <span class="info">
+              <span><fa-icon [icon]="faBuilding" /> {{ detail.companyName }}</span>
+              <span><fa-icon [icon]="statusIcon(detail.status)" /> {{ detail.status }}</span>
+            </span>
+            <button type="button" class="btn btn-outline" (click)="close()"><fa-icon [icon]="faXmark" /> Sluiten</button>
+          </header>
+          <div class="dialog-body">
             <app-badgeowner-person-form />
             <app-badgeowner-badge-form />
-          } @else {
-            <app-badgeowner-person-info />
-            <app-badgeowner-badge-info />
-          }
-        </div>
-        <app-badgeowner-rooms class="fit-row" />
+            <app-badgeowner-rooms />
+          </div>
+          @if (canManage()) { <app-badgeowner-foot /> }
+        </section>
+      } @else if (errorMessage()) {
+        <!-- De badgeowner bestaat niet (meer) of mag niet bekeken worden: een klein venster met de fout -->
+        <section class="dialog small" role="dialog" aria-modal="true" aria-labelledby="dialog-title">
+          <header class="dialog-head">
+            <h2 id="dialog-title">Badgeowner</h2>
+            <button type="button" class="btn btn-outline" (click)="close()"><fa-icon [icon]="faXmark" /> Sluiten</button>
+          </header>
+          <p class="dialog-body missing"><span><fa-icon [icon]="faCircleExclamation" /> {{ errorMessage() }}</span></p>
+        </section>
       }
     </div>
   `,
   styles: [`
-    /* Persoon en Badge: 2 even brede en even hoge kaders op hun natuurlijke hoogte */
-    .pair { flex: none; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-4); }
-    .pair > * { display: block; }
-    /* Serverruimtes loopt tot onderaan het scherm (zie .fit-row in styles.css). Is de lijst langer dan het scherm,
-       dan krimpt het kader mee met de pagina en schuift de lijst binnen het kader. */
-    .page.fill > .fit-row { display: flex; flex-direction: column; }
-    /* Smaller dan 1200px: alles onder elkaar en de pagina mag langer zijn dan het scherm */
-    @media (max-width: 1199.98px) {
-      .pair { grid-template-columns: minmax(0, 1fr); }
+    /* De titel in de marineblauwe kop is licht (de globale kleur van een titel is marineblauw) */
+    .dialog-head h2 { color: var(--color-surface); }
+    /* De company en de status naast elkaar in de kop, elk met hun icoon */
+    .info { display: flex; align-items: center; gap: var(--space-4); }
+    .missing { margin: 0; color: var(--color-danger); white-space: nowrap; }
+    /* Gsm: de naam en de knop Sluiten op de eerste regel, de company en de status eronder */
+    @media (max-width: 767.98px) {
+      .dialog-head { flex-wrap: wrap; row-gap: var(--space-2); padding-block: var(--space-2); }
+      .dialog-head .btn { margin-left: auto; }
+      .info { order: 1; flex-basis: 100%; margin-left: 0; }
     }
   `]
 })
 export class BadgeownerDetailPage implements OnInit, OnDestroy {
-  private route = inject(ActivatedRoute);
   private router = inject(Router);
   private auth = inject(Auth);
-  private message = inject(BadgeownerMessage);
+  private edit = inject(BadgeownerEdit);
   store = inject(BadgeownerStore);
-
-  private id = Number(this.route.snapshot.params['id']);   // het id uit de URL
+  faBuilding = faBuilding;
+  faCircleExclamation = faCircleExclamation;
+  faXmark = faXmark;
+  statusIcon = statusIcon;   // de gedeelde functie uit badge-format.ts, zodat de template ze kan gebruiken
+  private id = Number(inject(ActivatedRoute).snapshot.params['id']);   // het id uit de URL
   canManage = this.auth.canManageBadgeowners;              // enkel NOC en superadmin mogen wijzigen
-
-  // De titel van de pagina: de naam van de badgeowner zodra hij geladen is
-  name = computed(() => {
-    const detail = this.store.detail();
-    return detail === null ? 'Badgeowner' : detail.firstName + ' ' + detail.lastName;
-  });
-
+  errorMessage = signal('');                               // de fout als de badgeowner niet geladen kan worden
   private timer: ReturnType<typeof setInterval> | undefined;
   private refreshing = false;   // true: er loopt al een vraag naar de server, een nieuwe slaan we over
-  private destroyed = false;    // true: de pagina is gesloten, een laat antwoord mag niets meer zetten
-  private lastError = '';       // de laatste fout bij het ophalen, op de meldingsregel in de werkbalk
+  private destroyed = false;    // true: het venster is gesloten, een laat antwoord mag niets meer zetten
 
-  // Een pijlfunctie als veld, zodat removeEventListener dezelfde functie terugvindt
+  // Pijlfuncties als veld, zodat removeEventListener dezelfde functie terugvindt
   private onVisible = () => {
     if (document.visibilityState === 'visible') {
       this.refresh();
     }
   };
+  // Escape sluit het venster, behalve als er nog een kalender of keuzelijst open staat: die sluit dan eerst
+  private onKey = (event: KeyboardEvent) => {
+    if (event.key === 'Escape' && document.querySelector(':popover-open') === null) {
+      this.close();
+    }
+  };
 
   ngOnInit() {
-    // Toon nooit de gegevens of de melding van de vorige badgeowner terwijl deze nog laadt
+    // Toon nooit de gegevens van de vorige badgeowner terwijl deze nog laadt (fill wist ook de oude melding)
     this.store.detail.set(null);
-    this.message.text.set('');
-    this.message.rooms.set('');
     this.refresh();
     this.timer = setInterval(() => this.refresh(), 5000);
     document.addEventListener('visibilitychange', this.onVisible);
+    document.addEventListener('keydown', this.onKey);
   }
 
   ngOnDestroy() {
     this.destroyed = true;
     clearInterval(this.timer);
     document.removeEventListener('visibilitychange', this.onVisible);
+    document.removeEventListener('keydown', this.onKey);
   }
 
-  // Haalt de badgeowner opnieuw op. Het antwoord komt enkel in de store als de pagina nog open is
-  // en de gebruiker nog ingelogd is. Een fout (bv. 404) komt op de meldingsregel in de werkbalk, de pagina crasht niet.
+  // Het venster sluiten: terug naar de lijst erachter
+  close() {
+    this.router.navigate(['/badgeowners']);
+  }
+
+  // Haalt de badgeowner opnieuw op. Het antwoord komt enkel in de store als het venster nog open is en de
+  // gebruiker nog ingelogd is. De eerste keer vullen we ook het formulier.
   async refresh() {
     if (this.refreshing) {
       return;
     }
     this.refreshing = true;
-
     try {
       const detail = await this.store.fetchDetail(this.id);
       if (!this.destroyed && this.auth.isLoggedIn()) {
-        this.store.detail.set(detail);
-        // Enkel onze eigen fout wissen, niet die van blokkeren of verwijderen
-        if (this.lastError !== '' && this.message.text() === this.lastError) {
-          this.message.text.set('');
+        if (this.store.detail() === null) {
+          this.edit.fill(detail);
         }
-        this.lastError = '';
+        this.store.detail.set(detail);
+        this.errorMessage.set('');
       }
     } catch (error) {
       await this.handleError(error as Error);
     }
-
     this.refreshing = false;
   }
 
-  // Is de sessie verlopen, dan naar de loginpagina; anders de fout tonen
+  // Is de sessie verlopen, dan naar de loginpagina; anders de fout tonen (bv. 404: het kleine venster)
   private async handleError(error: Error) {
     await this.auth.loadMe();
     if (this.destroyed) {
       return;
     }
-    if (!this.auth.isLoggedIn()) {
+    if (this.auth.isLoggedIn()) {
+      this.errorMessage.set(error.message);
+    } else {
       this.router.navigate(['/login']);
-      return;
     }
-    this.lastError = error.message;
-    this.message.text.set(error.message);
   }
 }

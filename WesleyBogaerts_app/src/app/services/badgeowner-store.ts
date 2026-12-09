@@ -22,18 +22,21 @@ export class BadgeownerStore {
     return await api('/badgeowners/' + id);
   }
 
+  // Eerst aanmaken op de server, dan toevoegen aan de lijst; geeft de nieuwe badgeowner terug (de pagina heeft zijn id nodig)
   async create(data: NewBadgeowner) {
     const created: BadgeownerDetail = await sendJson('POST', '/badgeowners', data);
     this.badgeowners.update(list => [...list, created]);
     return created;
   }
 
+  // Wijzigen op de server en dan het antwoord in het detail en in de lijst zetten
   async update(id: number, data: BadgeownerUpdate) {
     const updated: BadgeownerDetail = await sendJson('PUT', '/badgeowners/' + id, data);
     this.detail.set(updated);
     this.badgeowners.update(list => list.map(item => item.id === updated.id ? updated : item));
   }
 
+  // Verwijderen op de server en dan uit de lijst halen; het detail bestaat niet meer
   async remove(id: number) {
     await api('/badgeowners/' + id, { method: 'DELETE' });
     this.badgeowners.update(list => list.filter(item => item.id !== id));
@@ -46,6 +49,7 @@ export class BadgeownerStore {
     this.detail.update(detail => detail === null ? null : { ...detail, rooms: rooms });
   }
 
+  // De toegang tot een serverruimte intrekken en de ruimte uit het detail halen
   async removeRoom(id: number, serverRoomId: number) {
     await api('/badgeowners/' + id + '/rooms/' + serverRoomId, { method: 'DELETE' });
     this.detail.update(detail => detail === null ? null : { ...detail, rooms: detail.rooms.filter(room => room.id !== serverRoomId) });

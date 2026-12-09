@@ -1,150 +1,107 @@
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
-import { form, FormField } from '@angular/forms/signals';
+import { Component, inject } from '@angular/core';
+import { FormField } from '@angular/forms/signals';
 import { FaIconComponent } from '@fortawesome/angular-fontawesome';
-import { faCircleCheck, faCircleExclamation, faFloppyDisk } from '@fortawesome/free-solid-svg-icons';
+import { faCircleExclamation } from '@fortawesome/free-solid-svg-icons';
 import { DatePicker } from './date-picker';
+import { Auth } from '../services/auth';
 import { BadgeownerStore } from '../services/badgeowner-store';
-import { badgeNumberError, badgeRules, untilError } from '../services/badge-rules';
-import { BadgeType } from '../models/own-badge';
+import { BadgeownerEdit } from '../services/badgeowner-edit';
+import { formatDate, typeName } from '../services/badge-format';
 
-// De badge van een badgeowner wijzigen: nummer, soort en geldigheid (enkel NOC en superadmin).
-// Het formulier vult zich enkel in ngOnInit, zodat de polling de invoer van de gebruiker nooit overschrijft.
+// Venster Bekijken, deel Badge: badgenummer, soort en geldigheid.
+// NOC en superadmin krijgen invoervelden (het formulier staat in BadgeownerEdit), security en client lezen enkel.
 @Component({
   selector: 'app-badgeowner-badge-form',
   imports: [FormField, FaIconComponent, DatePicker],
   template: `
-    <form class="panel stack" (submit)="save($event)" novalidate>
-      <div class="panel-head">
-        <h2>Badge</h2>
-        <span class="count" role="status" [class.error]="errorMessage() !== ''">
-          @if (errorMessage()) { <fa-icon [icon]="faCircleExclamation" /> {{ errorMessage() }} }
-          @else if (saved()) { <fa-icon [icon]="faCircleCheck" /> De badge is opgeslagen }
-        </span>
-      </div>
-      <div class="field">
-        <label class="form-label" for="badgeNumber">Badgenummer</label>
-        <input id="badgeNumber" class="form-control" inputmode="numeric" autocomplete="off" [formField]="badgeForm.badgeNumber" />
-        @if (badgeForm.badgeNumber().touched() && badgeForm.badgeNumber().invalid()) {
-          @for (error of badgeForm.badgeNumber().errors(); track error.kind) {
-            <p class="field-error"><fa-icon [icon]="faCircleExclamation" /> {{ error.message }}</p>
-          }
-        } @else if (badgeForm.badgeNumber().touched() && numberError()) {
-          <p class="field-error"><fa-icon [icon]="faCircleExclamation" /> {{ numberError() }}</p>
-        }
-      </div>
-      <div class="field">
-        <label class="form-label" for="type">Soort</label>
-        <select id="type" class="form-select" [formField]="badgeForm.type">
-          <option value="permanent">Langdurig</option>
-          <option value="temporary">Tijdelijk</option>
-        </select>
-      </div>
-      <div class="field">
-        <label class="form-label" for="validFrom">Geldig van</label>
-        <app-date-picker><input id="validFrom" class="form-control" type="date" [formField]="badgeForm.validFrom" /></app-date-picker>
-        @if (badgeForm.validFrom().touched() && badgeForm.validFrom().invalid()) {
-          @for (error of badgeForm.validFrom().errors(); track error.kind) {
-            <p class="field-error"><fa-icon [icon]="faCircleExclamation" /> {{ error.message }}</p>
-          }
-        }
-      </div>
-      <!-- Een langdurige badge heeft geen einddatum: dan staat er een kader met tekst waarin je niet kan klikken -->
-      <div class="field">
-        <label class="form-label" for="validUntil">Geldig tot</label>
-        @if (badgeModel().type === 'temporary') {
-          <app-date-picker><input id="validUntil" class="form-control" type="date" [formField]="badgeForm.validUntil" /></app-date-picker>
-          @if (badgeForm.validUntil().touched() && untilError()) {
-            <p class="field-error"><fa-icon [icon]="faCircleExclamation" /> {{ untilError() }}</p>
-          }
-        } @else {
-          <div class="form-control info-field plain">Geen einddatum</div>
-        }
-      </div>
-
-      <div class="actions">
-        <button type="submit" class="btn btn-primary" [disabled]="invalid() || sending()"
-                [title]="sending() ? 'Bezig met opslaan' : invalid() ? 'Vul een badgenummer en de datums correct in' : ''">
-          <fa-icon [icon]="faFloppyDisk" />
-          @if (sending()) { Bezig met opslaan } @else { Opslaan }
-        </button>
-      </div>
-    </form>
+    <section class="dialog-section">
+      <h3>Badge</h3>
+      @if (canManage()) {
+        <div class="fields">
+          <div class="field">
+            <label class="form-label" for="badgeNumber">Badgenummer</label>
+            <input id="badgeNumber" class="form-control" inputmode="numeric" autocomplete="off" [formField]="editForm.badgeNumber" />
+            @if (editForm.badgeNumber().touched() && editForm.badgeNumber().invalid()) {
+              @for (error of editForm.badgeNumber().errors(); track error.kind) {
+                <p class="field-error"><fa-icon [icon]="faCircleExclamation" /> {{ error.message }}</p>
+              }
+            } @else if (editForm.badgeNumber().touched() && edit.numberError()) {
+              <p class="field-error"><fa-icon [icon]="faCircleExclamation" /> {{ edit.numberError() }}</p>
+            }
+          </div>
+          <div class="field">
+            <label class="form-label" for="type">Soort</label>
+            <select id="type" class="form-select" [formField]="editForm.type">
+              <option value="permanent">Langdurig</option>
+              <option value="temporary">Tijdelijk</option>
+            </select>
+          </div>
+          <div class="field">
+            <label class="form-label" for="validFrom">Geldig van</label>
+            <app-date-picker><input id="validFrom" class="form-control" type="date" [formField]="editForm.validFrom" /></app-date-picker>
+            @if (editForm.validFrom().touched() && editForm.validFrom().invalid()) {
+              @for (error of editForm.validFrom().errors(); track error.kind) {
+                <p class="field-error"><fa-icon [icon]="faCircleExclamation" /> {{ error.message }}</p>
+              }
+            }
+          </div>
+          <!-- Een langdurige badge heeft geen einddatum: dan staat er een kader met tekst waarin je niet kan klikken -->
+          <div class="field end">
+            <label class="form-label" for="validUntil">Geldig tot</label>
+            @if (edit.model().type === 'temporary') {
+              <app-date-picker><input id="validUntil" class="form-control" type="date" [formField]="editForm.validUntil" /></app-date-picker>
+              @if (editForm.validUntil().touched() && edit.untilError()) {
+                <p class="field-error"><fa-icon [icon]="faCircleExclamation" /> {{ edit.untilError() }}</p>
+              }
+            } @else {
+              <div class="form-control info-field plain">Geen einddatum</div>
+            }
+          </div>
+        </div>
+      } @else if (store.detail(); as detail) {
+        <div class="fields">
+          <div class="field"><span class="form-label">Badgenummer</span><div class="form-control info-field">{{ detail.badgeNumber }}</div></div>
+          <div class="field"><span class="form-label">Soort</span><div class="form-control info-field">{{ typeName(detail.type) }}</div></div>
+          <div class="field"><span class="form-label">Geldig van</span><div class="form-control info-field">{{ formatDate(detail.validFrom) }}</div></div>
+          <div class="field"><span class="form-label">Geldig tot</span><div class="form-control info-field">{{ formatDate(detail.validUntil) }}</div></div>
+        </div>
+      }
+    </section>
   `,
   styles: [`
-    /* 3 kolommen zodat het kader laag blijft, de knop rechts in de laatste kolom, de melding in de kop.
-       Dezelfde binnenmarge als het kader van een tabel, zodat alle koppen op dezelfde lijn beginnen. */
-    .stack { grid-template-columns: repeat(3, minmax(0, 1fr)); padding-top: var(--space-4); padding-inline: var(--space-5); }
-    .panel-head { grid-column: 1 / -1; }
-    .count { display: flex; align-items: center; gap: var(--space-2); }
-    .count.error { color: var(--color-danger); }
+    /* De velden naast elkaar; de kolommen met de langste fouten (badgenummer, geldig tot) zijn het breedst.
+       Onder elk veld is er een vaste ruimte voor de fout: het venster wordt nooit groter. */
+    .fields { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 0.85fr) minmax(0, 1fr) minmax(0, 1.25fr); gap: 0 var(--space-4); }
+    .field { position: relative; padding-bottom: var(--space-5); }
     .field .form-select { width: 100%; }
-    .stack > .actions { grid-column: -2 / -1; justify-self: end; }
-    /* Gsm: de velden onder elkaar, de knop in het midden; de melding ligt in de ruimte onder de kop */
+    .field-error {
+      position: absolute; left: 0; bottom: 0; height: var(--space-5); margin: 0;
+      font-size: 0.75rem; line-height: 1; white-space: nowrap;
+    }
+    /* In de laatste kolom staat de fout rechts uitgelijnd, zo steekt ze nooit buiten het venster */
+    .end .field-error { left: auto; right: 0; }
+    .form-label { display: block; }
+    /* Tablet: 2 kolommen, zodat elke fout onder haar eigen veld past */
+    @media (min-width: 768px) and (max-width: 1023.98px) {
+      .fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    /* Gsm: de velden onder elkaar */
     @media (max-width: 767.98px) {
-      .stack { grid-template-columns: minmax(0, 1fr); padding-inline: var(--space-4); }
-      .panel-head { position: relative; }
-      .panel-head .count { position: absolute; top: 100%; left: 0; right: 0; height: var(--field-gap); justify-content: center; }
-      .stack > .actions { justify-self: center; }
+      .fields { grid-template-columns: minmax(0, 1fr); }
+      .end .field-error { left: 0; right: auto; }
     }
   `]
 })
-export class BadgeownerBadgeForm implements OnInit {
-  private store = inject(BadgeownerStore);
+export class BadgeownerBadgeForm {
+  store = inject(BadgeownerStore);
+  edit = inject(BadgeownerEdit);
+  editForm = this.edit.editForm;
 
-  faCircleCheck = faCircleCheck;
   faCircleExclamation = faCircleExclamation;
-  faFloppyDisk = faFloppyDisk;
+  // De gedeelde functies uit badge-format.ts, zodat de template ze kan gebruiken
+  formatDate = formatDate;
+  typeName = typeName;
 
-  // Alles als tekst, zoals de invoervelden het geven (het badgenummer wordt pas bij het opslaan een getal)
-  badgeModel = signal<{ badgeNumber: string; type: BadgeType; validFrom: string; validUntil: string }>({
-    badgeNumber: '', type: 'permanent', validFrom: '', validUntil: ''
-  });
-
-  // Dezelfde regels als checkBadge in de API (zie badge-rules.ts)
-  badgeForm = form(this.badgeModel, (field) => {
-    badgeRules(field);
-  });
-  numberError = computed(() => badgeNumberError(this.badgeModel().badgeNumber));
-  untilError = computed(() => untilError(this.badgeModel().type, this.badgeModel().validFrom, this.badgeModel().validUntil));
-  invalid = computed(() => this.badgeForm().invalid() || this.numberError() !== '' || this.untilError() !== '');
-
-  errorMessage = signal('');
-  saved = signal(false);
-  sending = signal(false);
-
-  ngOnInit() {
-    const detail = this.store.detail();
-    if (detail !== null) {
-      this.badgeModel.set({
-        badgeNumber: String(detail.badgeNumber), type: detail.type, validFrom: detail.validFrom, validUntil: detail.validUntil ?? ''
-      });
-    }
-  }
-
-  async save(event: Event) {
-    event.preventDefault();
-    const detail = this.store.detail();
-    if (this.invalid() || detail === null) {
-      return;
-    }
-    const values = this.badgeModel();
-    this.sending.set(true);
-    this.errorMessage.set('');
-    this.saved.set(false);
-    // De API wil altijd alles: de persoonlijke gegevens blijven zoals ze nu op de server staan
-    try {
-      await this.store.update(detail.id, {
-        email: detail.email, firstName: detail.firstName, lastName: detail.lastName, phone: detail.phone ?? '',
-        badgeNumber: Number(values.badgeNumber),
-        type: values.type,
-        validFrom: values.validFrom,
-        validUntil: values.type === 'temporary' ? values.validUntil : null,
-        blocked: detail.blocked === 1
-      });
-      this.saved.set(true);
-    } catch (error) {
-      this.errorMessage.set((error as Error).message);   // bv. "Dit badgenummer is al in gebruik"
-    }
-    this.sending.set(false);
-  }
+  // Enkel NOC en superadmin mogen wijzigen
+  canManage = inject(Auth).canManageBadgeowners;
 }

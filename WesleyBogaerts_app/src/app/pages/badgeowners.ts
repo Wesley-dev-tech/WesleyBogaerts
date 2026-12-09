@@ -1,31 +1,32 @@
 import { Component, OnDestroy, OnInit, inject } from '@angular/core';
-import { Router } from '@angular/router';
+import { Router, RouterOutlet } from '@angular/router';
 import { Auth } from '../services/auth';
 import { BadgeownerStore } from '../services/badgeowner-store';
 import { BadgeownerFilter } from '../services/badgeowner-filter';
 import { rowsThatFit } from '../services/page-rows';
 import { BadgeownerStats } from '../components/badgeowner-stats';
 import { BadgeownerTable } from '../components/badgeowner-table';
-import { WelcomePanel } from '../components/welcome-panel';
 
-// De lijst met badgeowners: bovenaan de titel en de begroeting, daaronder de tegels met de aantallen per status
+// De lijst met badgeowners: bovenaan de titel, daaronder de tegels met de aantallen per status
 // en dan het kader met de filters, de tabel en de paginering, dat de pagina vult tot onderaan.
 // Een pagina van de tabel heeft zoveel rijen als er op het scherm passen.
 // De lijst wordt elke 5 seconden opnieuw opgehaald, zodat een nieuwe status vanzelf verschijnt.
 @Component({
   selector: 'app-badgeowners',
-  imports: [BadgeownerStats, BadgeownerTable, WelcomePanel],
+  imports: [BadgeownerStats, BadgeownerTable, RouterOutlet],
   template: `
     <div class="page fill">
       <header class="page-head">
         <h1><span class="line-icon line-icon-users" aria-hidden="true"></span> Badgeowners</h1>
-        <app-welcome-panel />
       </header>
 
       <app-badgeowner-stats />
 
       <app-badgeowner-table />
     </div>
+
+    <!-- Het venster Bekijken of Nieuwe badgeowner opent hier, boven de lijst -->
+    <router-outlet />
   `,
   styles: [`
     /* Het component met het kader van de lijst neemt de rest van de hoogte, het kader erin vult die helemaal */
