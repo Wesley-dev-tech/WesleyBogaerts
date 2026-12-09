@@ -234,10 +234,10 @@ During the design step there is one temporary route `/paletten` to pick the colo
 
 | Item | Choice |
 | --- | --- |
-| Name | To choose together with the palette. Proposals: Toegangsbeheer, AccessDesk, Badge Registry, DC Access. |
+| Name | AccessDesk, with its own logo (an access badge with a red reader light) and favicon |
 | Tone | Dutch, short, plain language with "je", no jokes, no status texts |
 | Font | Public Sans from Google Fonts, `<link>` in `index.html` |
-| Colors | 3 to 4 palettes of 5 colors from coolors.co, shown in the running app on `/paletten`. Wesley chooses. After that only those 5 colors, as CSS variables in `tokens.css`. No white background, no extra greys. |
+| Colors | Palette A from coolors.co (`2b2d42`, `8d99ae`, `edf2f4`, `ef233c`, `d90429`), chosen on `/paletten` in the running app. Used soberly: light page, dark text, thin lines, 1 brand color (logo, main button, active link), red only as a signal. Only these 5 colors, as CSS variables in `tokens.css`. No white background, no extra greys. |
 | Icons | Font Awesome free solid and regular via `@fortawesome/angular-fontawesome`, always next to a word, in palette colors |
 | Photos | None. The assignment asks for no photos, so no uploads and no `multer`. |
 | Bootstrap | 5.3 as CSS only (grid, spacing, form layout). No Bootstrap JavaScript, no classes that bypass the tokens (`bg-white`, `text-primary`, ...) |
@@ -246,7 +246,7 @@ During the design step there is one temporary route `/paletten` to pick the colo
 | Corners | `border-radius` on every surface with its own background or border |
 | Forbidden look | Cream with copper, pill labels above titles, gradient blobs, tilted mockups, big number rows, 3 numbered steps, dark "Ready to" banner, glass, heavy shadows |
 
-The details go to `docs/huisstijl.md` once the palette is chosen.
+The details are in `docs/huisstijl.md`.
 
 ## 6. Git and branches
 
@@ -326,3 +326,7 @@ Commits: Conventional Commits (`feat(api): ...`, `fix(app): ...`, `docs: ...`), 
 | 2026-12-09 | Superadmin has access to everything, also `GET /scanner/check`: `scannerAuth` accepts the `SCANNER_TOKEN` or a login with role superadmin | Wesley |
 | 2026-12-09 | API documentation approved. The README tells the teacher where to find it: Swagger UI on `http://localhost:3000/docs.html`, the spec on `http://localhost:3000/openapi.yaml` and `WesleyBogaerts_api/requests.http`. Still no link to it in the app. | Wesley |
 | 2026-12-09 | Swagger UI (`openapi.yaml`, `docs.html`) in English. The error messages and status values the API really returns stay Dutch, so the documentation matches the API. `requests.http` stays Dutch. | Wesley |
+| 2026-12-09 | Name of the app: AccessDesk | Wesley |
+| 2026-12-09 | Palette A from coolors.co (`2b2d42-8d99ae-edf2f4-ef233c-d90429`), used soberly: color only where it means something, after rejecting dark, warm and very colorful proposals | Wesley |
+| 2026-12-09 | The UI follows the structure of Wesley's other apps (angular_app_bib): light header with a thin line, active link underlined, one centered content column, thin panels, tables with bold column titles and square icon buttons | Wesley |
+| 2026-12-09 | Own house style (`docs/huisstijl.md`), own logo and own favicon | Wesley |
