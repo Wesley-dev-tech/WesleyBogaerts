@@ -1403,10 +1403,10 @@ input[type='date'].form-control::-webkit-calendar-picker-indicator {
   line-height: 1;
 }
 
-/* Op een gsm: het venster tot tegen de rand, de knoppen zo nodig op 2 regels */
+/* Op een gsm: het venster neemt niet de hele breedte, links en rechts blijft de gedimde pagina zichtbaar */
 @media (max-width: 767.98px) {
   .overlay {
-    padding: var(--space-2);
+    padding: var(--space-5) var(--space-4);
   }
 
   .dialog-head,

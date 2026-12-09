@@ -41,6 +41,14 @@ import { Navbar } from './components/navbar/navbar';
     <main class="app-main" [class.full]="!auth.isLoggedIn()">
       <router-outlet />
     </main>
+
+    <!-- De voet staat er, net als de kop, enkel als je ingelogd bent: 2 korte regels in het midden -->
+    @if (auth.isLoggedIn()) {
+      <footer>
+        <p><strong>AccessDesk</strong> - Toegang onder controle</p>
+        <p>&copy; 2026 AccessDesk - Designed by Wesley Bogaerts</p>
+      </footer>
+    }
   `,
   styles: [`
     /* De kop: marineblauw met lichte tekst. Logo links, het menu ernaast, de gebruiker rechts. */
@@ -68,8 +76,15 @@ import { Navbar } from './components/navbar/navbar';
       --bs-btn-border-color: var(--color-surface);
     }
 
-    /* De inhoud vult de rest van het scherm; is een pagina langer, dan schuift ze onder de kop */
-    main { position: relative; z-index: 1; height: calc(100dvh - var(--header-height)); padding: var(--space-4) clamp(1.5rem, 4vw, 5rem); overflow: auto; }
+    /* De inhoud vult de ruimte tussen de kop en de voet; is een pagina langer, dan schuift ze daartussen */
+    /* De voet: 2 regels in het midden, met een dunne lijn erboven. Hij heeft een vaste hoogte (--footer-height). */
+    footer {
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.125rem;
+      height: var(--footer-height); padding-inline: var(--space-4); border-top: 1px solid var(--color-line);
+      font-size: var(--text-sm); text-align: center; white-space: nowrap;
+    }
+    footer p { margin: 0; }
+    main { position: relative; z-index: 1; height: calc(100dvh - var(--header-height) - var(--footer-height)); padding: var(--space-4) clamp(1.5rem, 4vw, 5rem); overflow: auto; }
     main.full { height: 100dvh; padding: 0; }
 
     /* Tablet: logo en uitloggen op de eerste rij, de links op een eigen rij eronder.
@@ -78,7 +93,7 @@ import { Navbar } from './components/navbar/navbar';
       header { flex-wrap: wrap; height: auto; gap: 0 var(--space-3); padding: var(--space-3) var(--space-4) 0; }
       app-navbar { order: 3; width: 100%; }
       .who { display: none; }
-      main { height: auto; min-height: calc(100dvh - 7rem); padding: var(--space-4); }
+      main { height: auto; min-height: calc(100dvh - 7rem - var(--footer-height)); padding: var(--space-4); }
       main.full { min-height: 100dvh; }
     }
 
