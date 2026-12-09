@@ -4,13 +4,13 @@ import { authGuard } from './guards/auth-guard';
 import { guestGuard } from './guards/guest-guard';
 import { roleGuard } from './guards/role-guard';
 import { Auth } from './services/auth';
-import { Login } from './pages/login';
-import { Profile } from './pages/profile';
-import { MyBadge } from './pages/my-badge';
-import { Badgeowners } from './pages/badgeowners';
-import { Clients } from './pages/clients';
-import { Infrastructure } from './pages/infrastructure';
-import { Contact } from './pages/contact';
+import { Login } from './pages/login/login';
+import { Profile } from './pages/profile/profile';
+import { MyBadge } from './pages/my-badge/my-badge';
+import { Badgeowners } from './pages/badgeowners/badgeowners';
+import { Clients } from './pages/clients/clients';
+import { Infrastructure } from './pages/infrastructure/infrastructure';
+import { Contact } from './pages/contact/contact';
 
 // De startpagina: een badgeowner gaat naar zijn eigen badge, de andere rollen naar de badgeowners.
 // Is de gebruiker nog niet opgehaald, dan kiezen we badgeowners: authGuard haalt hem dan op en roleGuard

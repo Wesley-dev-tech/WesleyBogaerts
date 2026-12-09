@@ -2,10 +2,10 @@ import { Component, inject } from '@angular/core';
 import { RouterLink, RouterOutlet } from '@angular/router';
 import { FaIconComponent } from '@fortawesome/angular-fontawesome';
 import { faRightFromBracket } from '@fortawesome/free-solid-svg-icons';
-import { Logo } from './brand/logo';
+import { Logo } from './components/logo/logo';
 import { Auth } from './services/auth';
 import { Logout } from './services/logout';
-import { Navbar } from './components/navbar';
+import { Navbar } from './components/navbar/navbar';
 
 // De schil van de app: de kop met het logo, het menu en de gebruiker, daaronder de pagina die de router kiest
 @Component({
