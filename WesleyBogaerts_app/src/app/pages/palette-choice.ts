@@ -13,6 +13,7 @@ interface Palette {
   ink: string;
   soft: string;
   accent: string;
+  onAccent: string;
 }
 
 @Component({
@@ -43,12 +44,12 @@ interface Palette {
             <span class="label" [style.background]="p.ink" [style.color]="p.bg"><fa-icon [icon]="faCircleCheck" /> Actief</span>
             <span class="label" [style.background]="p.surface"><fa-icon [icon]="faClock" /> Nog niet geldig</span>
             <span class="label" [style.border-color]="p.soft"><fa-icon [icon]="faCalendarXmark" /> Verlopen</span>
-            <span class="label blocked" [style.border-color]="p.accent"><fa-icon [icon]="faBan" [style.color]="p.accent" /> Geblokkeerd</span>
+            <span class="label" [style.background]="p.accent" [style.color]="p.onAccent"><fa-icon [icon]="faBan" /> Geblokkeerd</span>
           </div>
 
           <div class="actions">
             <button class="btn" [style.background]="p.ink" [style.color]="p.bg"><fa-icon [icon]="faEye" /> Bekijken</button>
-            <button class="btn" [style.border]="'1px solid ' + p.soft" [style.color]="p.ink"><fa-icon [icon]="faBan" [style.color]="p.accent" /> Blokkeren</button>
+            <button class="btn" [style.border]="'1px solid ' + p.soft" [style.color]="p.ink"><fa-icon [icon]="faBan" /> Blokkeren</button>
           </div>
 
           <label class="field">
@@ -76,7 +77,6 @@ interface Palette {
     .row-item { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; padding: 0.625rem 0.875rem; border: 1px solid; border-radius: var(--radius-small); font-size: var(--font-size-small); }
     .row-item > span:first-child { margin-right: auto; }
     .label { display: inline-flex; align-items: center; gap: 0.375rem; padding: 0.125rem 0.5rem; border-radius: var(--radius-small); border: 1px solid transparent; }
-    .blocked { border-width: 2px; }
     .actions { display: flex; gap: 0.5rem; }
     .btn { border: 0; }
     .field { display: flex; flex-direction: column; gap: 0.25rem; font-size: var(--font-size-small); }
@@ -93,17 +93,16 @@ export class PaletteChoice {
   faClock = faClock;
   faCalendarXmark = faCalendarXmark;
 
-  // 4 paletten van coolors.co met elk 5 kleuren, met een lichte achtergrond,
-  // in de richting van de andere projecten (warme achtergrond, diep groen, marine, goud)
+  // 4 frisse paletten van coolors.co met elk 5 kleuren, op een lichte of gekleurde achtergrond
   palettes: Palette[] = [
-    { name: 'Palet A: marine op gebroken wit', url: 'https://coolors.co/palette/0d1321-1d2d44-3e5c76-748cab-f0ebd8',
-      bg: '#f0ebd8', surface: '#748cab', ink: '#0d1321', soft: '#3e5c76', accent: '#1d2d44' },
-    { name: 'Palet B: marine en goud', url: 'https://coolors.co/palette/2b4162-385f71-f5f0f6-d7b377-8f754f',
-      bg: '#f5f0f6', surface: '#d7b377', ink: '#2b4162', soft: '#385f71', accent: '#8f754f' },
-    { name: 'Palet C: bosgroen en salie', url: 'https://coolors.co/palette/dad7cd-a3b18a-588157-3a5a40-344e41',
-      bg: '#dad7cd', surface: '#a3b18a', ink: '#344e41', soft: '#3a5a40', accent: '#588157' },
-    { name: 'Palet D: zwartblauw en petrol', url: 'https://coolors.co/palette/0b2027-40798c-70a9a1-cfd7c7-f6f1d1',
-      bg: '#f6f1d1', surface: '#cfd7c7', ink: '#0b2027', soft: '#40798c', accent: '#70a9a1' },
+    { name: 'Palet A: fris blauw', url: 'https://coolors.co/palette/03045e-0077b6-00b4d8-90e0ef-caf0f8',
+      bg: '#caf0f8', surface: '#90e0ef', ink: '#03045e', soft: '#0077b6', accent: '#00b4d8', onAccent: '#03045e' },
+    { name: 'Palet B: blauw naar groen', url: 'https://coolors.co/palette/22577a-38a3a5-57cc99-80ed99-c7f9cc',
+      bg: '#c7f9cc', surface: '#80ed99', ink: '#22577a', soft: '#22577a', accent: '#57cc99', onAccent: '#22577a' },
+    { name: 'Palet C: hemelsblauw, geel en oranje', url: 'https://coolors.co/palette/8ecae6-219ebc-023047-ffb703-fb8500',
+      bg: '#8ecae6', surface: '#ffb703', ink: '#023047', soft: '#023047', accent: '#fb8500', onAccent: '#023047' },
+    { name: 'Palet D: petrol, turkoois en koraal', url: 'https://coolors.co/palette/1a535c-4ecdc4-f7fff7-ff6b6b-ffe66d',
+      bg: '#f7fff7', surface: '#4ecdc4', ink: '#1a535c', soft: '#1a535c', accent: '#ff6b6b', onAccent: '#1a535c' },
   ];
 
   // De 5 kleuren van een palet, zoals op coolors.co
