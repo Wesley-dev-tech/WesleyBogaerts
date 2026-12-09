@@ -1,5 +1,5 @@
 import { IconDefinition, faBan, faCalendarXmark, faCircleCheck, faClock } from '@fortawesome/free-solid-svg-icons';
-import { BadgeStatus } from '../models/own-badge';
+import { BadgeStatus, BadgeType } from '../models/own-badge';
 
 // Gedeelde gewone functies om een badge leesbaar te tonen (zoals api.ts: geen service nodig)
 
@@ -13,7 +13,7 @@ export function formatDate(date: string | null) {
 }
 
 // De soort badge in gewone woorden
-export function typeName(type: 'permanent' | 'temporary') {
+export function typeName(type: BadgeType) {
   return type === 'temporary' ? 'Tijdelijk' : 'Langdurig';
 }
 
