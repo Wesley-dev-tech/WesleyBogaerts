@@ -58,7 +58,7 @@ Everything scales with the screen: 1rem is `clamp(14px, min(1.5vh, 1.1vw), 17px)
 
 Like Datacenter United: a navy header over the full width with the logo and slogan on the left, the links next to it, the user and the logout button on the right. The active link is underlined in coral (`--color-accent`). The page is light blue (`--color-page`). On a large screen the content fills exactly the height under the header: no empty strip under the panels, no stretched gaps between rows. Below 1024px the page may scroll and panels stand under each other.
 
-My profile opens with a band over the full width: a generated, animated SVG of a server room (`<app-server-room />`, own work, nothing downloaded) with the welcome ("Welkom, Jan" and role and company) on the left and one floating panel on the right. Under it a row of panels of equal height. The login page shows the same SVG behind the logo.
+My profile opens with a band over the full width: a generated, animated SVG of a server room (`<app-server-room />`, own work, nothing downloaded) with the welcome ("Welkom, Jan" and the company) on the left and floating panels on the right (Mijn badge and Serverruimtes for a badgeowner, Wat je mag doen for other roles). Under it Persoonlijke gegevens and Inloggegevens, equally high. The login page shows the same SVG behind the logo.
 
 ## Components
 
@@ -66,7 +66,7 @@ My profile opens with a band over the full width: a generated, animated SVG of a
 | --- | --- |
 | Buttons | All buttons look the same: navy with light text, hover light blue with navy text. Same height everywhere (`--button-height`), never stretched, always an icon next to a word. A button that cannot be used is the same navy at half opacity and its `title` says why. |
 | Input fields | `form-control` or `form-select`, 36px high, dark 1px border, label above the field (`form-label`), no help text. An error appears after leaving the field, with an icon, in `field-error`. |
-| Panels | `panel`, like the cards of Datacenter United: light surface, a thin light-blue border with a narrow light rim around it, a small radius and a soft navy shadow to the bottom right, so the panel floats above the page. The icon stands left of the title in its own column; everything under the title starts under the title, not under the icon. A panel never grows with its content: the page sets its size, what does not fit scrolls inside it. |
+| Panels | `panel`, exactly like the cards of Datacenter United: light surface, square corners, a 1px light-blue border, a navy shadow to the bottom right so the panel floats, generous padding. The title is large (1.5rem, 500) on the left, the line icon top right in light blue. Data inside a panel is one line per fact: the label in bold with a colon, then the value, no dividers. Every fact appears only once on a page. A panel never grows with its content. |
 | Lists and tables | Small bold column titles, a line between rows, the same buttons in the same order on every row. 10 per page with pagination; pagination buttons are as big as the icon buttons. Below 1200px a wide table becomes a list with labels. |
 | Status of a badge | A word with an icon, never color alone: Actief (`faCircleCheck`), Nog niet geldig (`faClock`), Verlopen (`faCalendarXmark`), Geblokkeerd (`faBan` in `--color-danger`). |
 | Corners | Every surface with its own background or border has a `border-radius`. |
