@@ -129,8 +129,14 @@ router.put('/me/password', auth, async (req, res) => {
     return res.status(400).json({ error: error });
   }
 
-  const user = await checkLogin(req.user.email, currentPassword);
-  if (!user || user.id !== req.user.id) {
+  // Opzoeken op id (uit het token): het e-mailadres kan intussen door de NOC aangepast zijn
+  const [rows] = await db.query('SELECT password_hash FROM users WHERE id = ?', [req.user.id]);
+  if (rows.length === 0) {
+    return res.status(404).json({ error: 'Gebruiker niet gevonden' });
+  }
+  const passwordIsCorrect = typeof currentPassword === 'string' &&
+    await bcrypt.compare(currentPassword, rows[0].password_hash);
+  if (!passwordIsCorrect) {
     return res.status(400).json({ error: 'Je huidige wachtwoord is fout' });
   }
 
