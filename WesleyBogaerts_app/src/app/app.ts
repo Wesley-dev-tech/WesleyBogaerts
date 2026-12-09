@@ -79,7 +79,7 @@ import { Navbar } from './components/navbar/navbar';
     /* De inhoud vult de ruimte tussen de kop en de voet; is een pagina langer, dan schuift ze daartussen */
     /* De voet: 2 regels in het midden, met een dunne lijn erboven. Hij heeft een vaste hoogte (--footer-height). */
     footer {
-      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.125rem;
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--space-2);
       height: var(--footer-height); padding-inline: var(--space-4); border-top: 1px solid var(--color-line);
       font-size: var(--text-sm); text-align: center; white-space: nowrap;
     }
@@ -90,21 +90,20 @@ import { Navbar } from './components/navbar/navbar';
     /* Tablet: logo en uitloggen op de eerste rij, de links op een eigen rij eronder.
        De pagina mag hier langer zijn dan het scherm, dus geen vaste hoogte. */
     @media (max-width: 1099.98px) {
-      header { flex-wrap: wrap; height: auto; gap: 0 var(--space-3); padding: var(--space-3) var(--space-4) 0; }
+      /* De kop blijft bovenaan staan als de pagina schuift (sticky), boven de pagina en onder een venster (z-index 30) */
+      header { position: sticky; top: 0; z-index: 20; flex-wrap: wrap; height: auto; gap: 0 var(--space-3); padding: var(--space-3) var(--space-4) 0; }
       app-navbar { order: 3; width: 100%; }
       .who { display: none; }
-      main { height: auto; min-height: calc(100dvh - 7rem - var(--footer-height)); padding: var(--space-4); }
+      main { z-index: auto; height: auto; min-height: calc(100dvh - 7rem - var(--footer-height)); padding: var(--space-4); }
       main.full { min-height: 100dvh; }
     }
 
     /* Gsm: de kop is 1 regel met het logo links en de knop Menu rechts (zie navbar.ts); de naam, de rol en
-       Uitloggen staan in het uitklapmenu. Kop en main maken hier geen eigen laag: zo ligt het uitklapmenu
-       boven de pagina en toch onder een venster (.overlay heeft z-index 30). */
+       Uitloggen staan in het uitklapmenu. Het uitklapmenu ligt met de kop boven de pagina en onder een venster. */
     @media (max-width: 767.98px) {
-      header { padding-bottom: var(--space-3); z-index: auto; }
+      header { padding-bottom: var(--space-3); }
       app-navbar { order: 0; width: auto; margin-left: auto; }
       .user { display: none; }
-      main { z-index: auto; }
       /* De voet heeft op een gsm dezelfde marineblauwe achtergrond en lichte tekst als de kop */
       footer { background: var(--color-header); color: var(--color-surface); border-top: 0; }
     }

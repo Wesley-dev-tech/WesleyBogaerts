@@ -90,8 +90,15 @@ import { ContactInfo } from '../../components/contact-info/contact-info';
     .actions { display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); flex: none; margin-top: var(--field-gap); }
     .status { display: flex; align-items: center; min-height: 1.5rem; }
     .status p { margin: 0; white-space: nowrap; }
-    /* Smaller dan 1200px staat de knop in het midden, met de melding erboven; op een gsm staan de velden onder elkaar */
-    @media (max-width: 1199.98px) { .cols { grid-template-columns: minmax(0, 1fr); } .actions { flex-direction: column; justify-content: center; gap: var(--space-3); } }
+    /* Smaller dan 1200px staat de knop in het midden, even ver van het bericht als de velden van elkaar.
+       De melding staat in die ruimte, boven de knop: ze neemt zelf geen plaats in. Op een gsm staan de velden onder elkaar. */
+    @media (max-width: 1199.98px) {
+      .cols { grid-template-columns: minmax(0, 1fr); }
+      /* Boven en onder de knop even veel ruimte als tussen 2 velden (het kader telt zelf al een deel mee) */
+      .actions { position: relative; justify-content: center; margin-top: calc(var(--field-gap) - var(--space-3)); margin-bottom: calc(var(--field-gap) - var(--space-4)); }
+      .status { position: absolute; left: 0; right: 0; bottom: calc(100% + var(--space-1)); justify-content: center; min-height: 0; }
+      .status p { font-size: 0.75rem; line-height: 1; }
+    }
     @media (max-width: 767.98px) { .fields { grid-template-columns: minmax(0, 1fr); } }
   `]
 })
