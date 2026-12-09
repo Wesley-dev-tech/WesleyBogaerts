@@ -1,12 +1,15 @@
 import { Component, inject } from '@angular/core';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { FaIconComponent } from '@fortawesome/angular-fontawesome';
-import { faRightFromBracket, faUser, faUsers } from '@fortawesome/free-solid-svg-icons';
+import { faRightFromBracket, faServer, faUser, faUserTie, faUsers } from '@fortawesome/free-solid-svg-icons';
 import { Logo } from './brand/logo';
 import { Auth } from './services/auth';
 import { BadgeownerStore } from './services/badgeowner-store';
 import { NewBadgeownerDraft } from './services/new-badgeowner-draft';
 import { Lookups } from './services/lookups';
+import { ClientStore } from './services/client-store';
+import { ClientDraft } from './services/client-draft';
+import { InfrastructureStore } from './services/infrastructure-store';
 
 @Component({
   selector: 'app-root',
@@ -21,6 +24,16 @@ import { Lookups } from './services/lookups';
           @if (auth.canViewBadgeowners()) {
             <a routerLink="/badgeowners" routerLinkActive="active">
               <fa-icon [icon]="faUsers" /> Badgeowners
+            </a>
+          }
+          @if (auth.canManageClients()) {
+            <a routerLink="/clients" routerLinkActive="active">
+              <fa-icon [icon]="faUserTie" /> Clients
+            </a>
+          }
+          @if (auth.canManageInfrastructure()) {
+            <a routerLink="/infrastructuur" routerLinkActive="active">
+              <fa-icon [icon]="faServer" /> Infrastructuur
             </a>
           }
           <a routerLink="/profile" routerLinkActive="active">
@@ -88,7 +101,8 @@ import { Lookups } from './services/lookups';
        De pagina mag hier langer zijn dan het scherm, dus geen vaste hoogte. */
     @media (max-width: 1023.98px) {
       header { flex-wrap: wrap; height: auto; gap: 0 var(--space-3); padding: var(--space-3) var(--space-4) 0; }
-      nav { order: 3; width: 100%; justify-content: center; }
+      /* Passen niet alle links op 1 rij (superadmin op een gsm), dan lopen ze door op een tweede rij */
+      nav { order: 3; width: 100%; justify-content: center; flex-wrap: wrap; column-gap: var(--space-5); row-gap: 0; }
       .who { display: none; }
       main { height: auto; min-height: calc(100dvh - 7rem); padding: var(--space-4); }
       main.full { min-height: 100dvh; }
@@ -101,10 +115,15 @@ export class App {
   private badgeownerStore = inject(BadgeownerStore);
   private draft = inject(NewBadgeownerDraft);
   private lookups = inject(Lookups);
+  private clientStore = inject(ClientStore);
+  private clientDraft = inject(ClientDraft);
+  private infrastructureStore = inject(InfrastructureStore);
 
   faRightFromBracket = faRightFromBracket;
   faUser = faUser;
   faUsers = faUsers;
+  faUserTie = faUserTie;
+  faServer = faServer;
 
   async logout() {
     await this.auth.logout();
@@ -112,6 +131,9 @@ export class App {
     this.badgeownerStore.clear();
     this.draft.reset();
     this.lookups.clear();
+    this.clientStore.clear();
+    this.clientDraft.startNew();
+    this.infrastructureStore.clear();
     this.router.navigate(['/login']);
   }
 }

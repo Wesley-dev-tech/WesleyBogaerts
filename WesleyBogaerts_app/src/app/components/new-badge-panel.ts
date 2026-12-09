@@ -81,12 +81,12 @@ import { NewBadgeownerDraft } from '../services/new-badgeowner-draft';
 export class NewBadgePanel implements OnInit {
   auth = inject(Auth);
   draft = inject(NewBadgeownerDraft);
+  lookups = inject(Lookups);
 
   badgeownerForm = this.draft.badgeownerForm;
 
   faCircleExclamation = faCircleExclamation;
 
-  lookups = inject(Lookups);
 
   // Superadmin en NOC kiezen een company uit de lijst, een client heeft enkel zijn eigen company
   async ngOnInit() {

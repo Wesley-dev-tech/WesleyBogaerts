@@ -105,7 +105,10 @@ a { color: var(--color-ink); text-underline-offset: 2px; }
   border-color: var(--color-ink);
 }
 
+/* Elk label staat als eigen regel boven zijn veld, ook het label van een infoveld (een span), zodat de velden
+   in kaders naast elkaar exact op dezelfde hoogte staan */
 .form-label {
+  display: block;
   font-size: var(--text-sm);
   font-weight: 500;
   margin-bottom: var(--space-1);
@@ -183,14 +186,30 @@ a { color: var(--color-ink); text-underline-offset: 2px; }
   font-size: 0.75rem;
 }
 
+/* De knop staat in het midden tussen het laatste veld en de rand van het kader: even veel ruimte erboven als eronder.
+   In de ruimte onder de knop staat de melding over het hele formulier, in het midden, zodat ze nooit tegen de
+   knop of de rand staat en het kader niet groter wordt als ze verschijnt. */
+.panel.stack {
+  --stack-bottom: calc((var(--field-gap) + var(--message-line) + var(--panel-padding)) / 2);
+  padding-bottom: var(--stack-bottom);
+}
+
+.panel.stack > .actions {
+  margin-top: calc(var(--stack-bottom) - var(--field-gap));
+}
+
 .stack > .form-error,
 .stack > .form-success {
   position: absolute;
   left: var(--panel-padding);
   right: var(--panel-padding);
   bottom: 0;
-  height: var(--panel-padding);
+  height: var(--stack-bottom);
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
   margin: 0;
+  line-height: 1;
   white-space: nowrap;
 }
 
@@ -233,6 +252,10 @@ a { color: var(--color-ink); text-underline-offset: 2px; }
   .panel {
     padding: var(--space-4);
     box-shadow: 0.375rem 0.375rem 0.5rem rgb(19 41 75 / 0.25);
+  }
+
+  .panel.stack {
+    --stack-bottom: calc((var(--field-gap) + var(--message-line) + var(--space-4)) / 2);
   }
 
   :root {

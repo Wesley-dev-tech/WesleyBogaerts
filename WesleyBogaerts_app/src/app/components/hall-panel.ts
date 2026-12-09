@@ -1,0 +1,97 @@
+import { Component, inject, signal } from '@angular/core';
+import { FaIconComponent } from '@fortawesome/angular-fontawesome';
+import { faFolderOpen, faTrash } from '@fortawesome/free-solid-svg-icons';
+import { InfrastructureStore } from '../services/infrastructure-store';
+import { Hall } from '../models/hall';
+import { HallForm } from './hall-form';
+
+// Kader Zalen: de zalen van het datacenter dat open staat. Bovenaan een nieuwe zaal toevoegen,
+// daaronder de lijst die binnen het kader schuift. Een zaal met serverruimtes kan je niet verwijderen.
+@Component({
+  selector: 'app-hall-panel',
+  imports: [FaIconComponent, HallForm],
+  template: `
+    <section class="panel column">
+      <h2 class="panel-title"><span class="line-icon line-icon-hall" aria-hidden="true"></span> Zalen</h2>
+      <app-hall-form />
+
+      <ul class="items">
+        @for (hall of store.datacenter()?.halls ?? []; track hall.id) {
+          <li class="item" [class.open]="hall.id === store.hall()?.id">
+            <span class="text">
+              <span class="name">{{ hall.name }}</span>
+              <span class="where">{{ hall.rooms.length }} {{ hall.rooms.length === 1 ? 'ruimte' : 'ruimtes' }}</span>
+            </span>
+            <span class="buttons">
+              <button type="button" class="btn btn-outline" (click)="store.selectedHallId.set(hall.id)"
+                      [disabled]="hall.id === store.hall()?.id"
+                      [title]="hall.id === store.hall()?.id ? 'Deze zaal staat al open' : ''">
+                <fa-icon [icon]="faFolderOpen" /> Openen
+              </button>
+              <button type="button" class="btn btn-outline" (click)="remove(hall)"
+                      [disabled]="hall.rooms.length > 0 || removing()" [title]="removeTitle(hall)">
+                <fa-icon [icon]="faTrash" /> Verwijderen
+              </button>
+            </span>
+          </li>
+        }
+      </ul>
+    </section>
+  `,
+  styles: [`
+    /* Het kader vult de hoogte: titel en formulier blijven staan, enkel de lijst schuift binnen het kader */
+    .column { display: flex; flex-direction: column; height: 100%; }
+    .column > * { flex: none; }
+    app-hall-form { display: block; }
+    .column > .items {
+      flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--color-line) transparent;
+      list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--color-line);
+    }
+    .item {
+      display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--space-2) var(--space-3);
+      padding: var(--space-2) 0 var(--space-2) var(--space-3); border-left: 3px solid transparent;
+    }
+    .item + .item { border-top: 1px solid var(--color-line); }
+    .item.open { border-left-color: var(--color-accent); }
+    .name, .where { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .name { font-weight: 700; }
+    .buttons { display: flex; gap: var(--space-3); }
+    /* Smalle kaders (kleine laptop en gsm): de knoppen onder de tekst */
+    @media (min-width: 1024px) and (max-width: 1279.98px), (max-width: 767.98px) {
+      .item { grid-template-columns: minmax(0, 1fr); }
+    }
+    /* Gsm: de knoppen in het midden */
+    @media (max-width: 767.98px) {
+      .buttons { justify-content: center; }
+    }
+  `]
+})
+export class HallPanel {
+  store = inject(InfrastructureStore);
+
+  faFolderOpen = faFolderOpen;
+  faTrash = faTrash;
+
+  removing = signal(false);
+
+  // Waarom verwijderen niet kan
+  removeTitle(hall: Hall) {
+    if (hall.rooms.length > 0) {
+      return 'Deze zaal heeft nog serverruimtes. Verwijder eerst de serverruimtes.';
+    }
+    return this.removing() ? 'Bezig met verwijderen' : '';
+  }
+
+  async remove(hall: Hall) {
+    this.removing.set(true);
+    this.store.actionError.set('');
+
+    try {
+      await this.store.removeHall(hall);
+    } catch (error) {
+      this.store.actionError.set((error as Error).message);
+    }
+
+    this.removing.set(false);
+  }
+}

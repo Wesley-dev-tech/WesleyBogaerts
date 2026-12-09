@@ -63,6 +63,7 @@ export class Badgeowners implements OnInit, OnDestroy {
 
   private timer: ReturnType<typeof setInterval> | undefined;
   private refreshing = false;   // true: er loopt al een vraag naar de server, een nieuwe slaan we over
+  private destroyed = false;    // true: de pagina is gesloten, een laat antwoord verandert niets meer
 
   // Een pijlfunctie als veld, zodat removeEventListener dezelfde functie terugvindt
   private onVisible = () => {
@@ -78,6 +79,7 @@ export class Badgeowners implements OnInit, OnDestroy {
   }
 
   ngOnDestroy() {
+    this.destroyed = true;
     clearInterval(this.timer);
     document.removeEventListener('visibilitychange', this.onVisible);
   }
@@ -92,7 +94,7 @@ export class Badgeowners implements OnInit, OnDestroy {
 
     try {
       const badgeowners = await this.store.fetchAll();
-      if (this.auth.isLoggedIn()) {
+      if (!this.destroyed && this.auth.isLoggedIn()) {
         this.store.badgeowners.set(badgeowners);
         this.errorMessage.set('');
       }
@@ -106,6 +108,9 @@ export class Badgeowners implements OnInit, OnDestroy {
   // Is de sessie verlopen, dan naar de loginpagina; anders de fout tonen
   private async handleError(error: Error) {
     await this.auth.loadMe();
+    if (this.destroyed) {
+      return;
+    }
     if (!this.auth.isLoggedIn()) {
       this.router.navigate(['/login']);
       return;

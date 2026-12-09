@@ -2,7 +2,7 @@ import express from 'express';
 import bcrypt from 'bcrypt';
 import db from '../db.js';
 import { auth, adminOnly } from '../middleware/auth.js';
-import { checkEmail, checkPassword, checkPersonalData, checkCompanyId } from '../rules.js';
+import { checkEmail, checkPassword, checkPersonalData, checkCompanyId, isId } from '../rules.js';
 
 const router = express.Router();
 
@@ -80,6 +80,10 @@ router.post('/clients', auth, adminOnly, async (req, res) => {
 
 // Client aanpassen (zonder wachtwoord)
 router.put('/clients/:id', auth, adminOnly, async (req, res) => {
+  if (!isId(req.params.id)) {
+    return res.status(404).json({ error: 'Client niet gevonden' });
+  }
+
   const { email, firstName, lastName, phone, companyId } = req.body ?? {};
 
   const error = checkEmail(email) ?? checkPersonalData(firstName, lastName, phone) ?? checkCompanyId(companyId);
@@ -113,6 +117,10 @@ router.put('/clients/:id', auth, adminOnly, async (req, res) => {
 
 // Client verwijderen
 router.delete('/clients/:id', auth, adminOnly, async (req, res) => {
+  if (!isId(req.params.id)) {
+    return res.status(404).json({ error: 'Client niet gevonden' });
+  }
+
   const [result] = await db.query("DELETE FROM users WHERE id = ? AND role = 'client'", [req.params.id]);
   if (result.affectedRows === 0) {
     return res.status(404).json({ error: 'Client niet gevonden' });

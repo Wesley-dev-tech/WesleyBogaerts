@@ -1,9 +1,15 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, OnInit, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { form, FormField, required } from '@angular/forms/signals';
 import { FaIconComponent } from '@fortawesome/angular-fontawesome';
 import { faCircleExclamation, faEye, faEyeSlash, faRightToBracket } from '@fortawesome/free-solid-svg-icons';
 import { Auth } from '../services/auth';
+import { BadgeownerStore } from '../services/badgeowner-store';
+import { NewBadgeownerDraft } from '../services/new-badgeowner-draft';
+import { Lookups } from '../services/lookups';
+import { ClientStore } from '../services/client-store';
+import { ClientDraft } from '../services/client-draft';
+import { InfrastructureStore } from '../services/infrastructure-store';
 import { Logo } from '../brand/logo';
 import { ServerRoom } from '../brand/server-room';
 
@@ -95,9 +101,15 @@ import { ServerRoom } from '../brand/server-room';
     .form-error { margin: 0 0 var(--space-3); }
   `]
 })
-export class Login {
+export class Login implements OnInit {
   private auth = inject(Auth);
   private router = inject(Router);
+  private badgeownerStore = inject(BadgeownerStore);
+  private draft = inject(NewBadgeownerDraft);
+  private lookups = inject(Lookups);
+  private clientStore = inject(ClientStore);
+  private clientDraft = inject(ClientDraft);
+  private infrastructureStore = inject(InfrastructureStore);
 
   faCircleExclamation = faCircleExclamation;
   faRightToBracket = faRightToBracket;
@@ -114,6 +126,16 @@ export class Login {
   errorMessage = signal('');
   sending = signal(false);   // true zolang we op de server wachten
   showPassword = signal(false);   // true: het wachtwoord staat als gewone tekst in het veld
+
+  // Wie op de loginpagina komt (uitgelogd of sessie verlopen), ziet niets meer van de vorige gebruiker
+  ngOnInit() {
+    this.badgeownerStore.clear();
+    this.draft.reset();
+    this.lookups.clear();
+    this.clientStore.clear();
+    this.clientDraft.startNew();
+    this.infrastructureStore.clear();
+  }
 
   async login(event: Event) {
     event.preventDefault();
