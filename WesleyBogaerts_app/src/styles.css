@@ -1,0 +1,145 @@
+/* Gedeelde stijlen voor de hele app. De kleuren en maten komen uit tokens.css.
+   Bootstrap volgt het palet doordat we zijn --bs-variabelen naar onze tokens laten wijzen.
+   We gebruiken geen klassen als bg-white of text-primary: die nemen de kleuren van Bootstrap. */
+
+:root {
+  --bs-body-bg: var(--color-bg);
+  --bs-body-color: var(--color-ink);
+  --bs-body-font-family: var(--font-body);
+  --bs-border-color: var(--color-line);
+  --bs-link-color: var(--color-ink);
+  --bs-link-hover-color: var(--color-ink);
+  --bs-border-radius: var(--radius-md);
+  --bs-emphasis-color: var(--color-ink);
+  --bs-secondary-color: var(--color-ink);
+  --bs-heading-color: var(--color-ink);
+}
+
+body {
+  font-family: var(--font-body);
+  font-size: var(--text-base);
+  background: var(--color-bg);
+  color: var(--color-ink);
+}
+
+h1 { font-size: var(--text-xl); font-weight: 700; }
+h2 { font-size: var(--text-lg); font-weight: 600; }
+
+a { color: var(--color-ink); text-underline-offset: 2px; }
+
+/* Focus: altijd dezelfde ring, ook op knoppen en invoervelden */
+:focus-visible,
+.btn:focus-visible,
+.form-control:focus,
+.form-select:focus {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+/* Knoppen: 14px tekst, 36px hoog, nooit uitgerekt */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  height: var(--button-height);
+  padding: 0 var(--space-3);
+  font-size: var(--button-font-size);
+  font-weight: 500;
+  border-radius: var(--radius-md);
+  white-space: nowrap;
+  width: auto;
+  transition: background-color var(--transition), color var(--transition);
+}
+
+/* Hoofdknop: de merkkleur */
+.btn-primary {
+  --bs-btn-bg: var(--color-primary);
+  --bs-btn-color: var(--color-bg);
+  --bs-btn-border-color: var(--color-primary);
+  --bs-btn-hover-bg: var(--color-line);
+  --bs-btn-hover-color: var(--color-ink);
+  --bs-btn-hover-border-color: var(--color-line);
+  --bs-btn-active-bg: var(--color-line);
+  --bs-btn-active-color: var(--color-ink);
+  --bs-btn-active-border-color: var(--color-line);
+}
+
+/* Gewone knop: enkel een rand */
+.btn-outline {
+  --bs-btn-bg: transparent;
+  --bs-btn-color: var(--color-ink);
+  --bs-btn-border-color: var(--color-ink);
+  --bs-btn-hover-bg: var(--color-line);
+  --bs-btn-hover-color: var(--color-ink);
+  --bs-btn-hover-border-color: var(--color-ink);
+  --bs-btn-active-bg: var(--color-line);
+  --bs-btn-active-color: var(--color-ink);
+  --bs-btn-active-border-color: var(--color-ink);
+}
+
+/* Knop die iets blokkeert of verwijdert: rood als signaal */
+.btn-danger-outline {
+  --bs-btn-bg: transparent;
+  --bs-btn-color: var(--color-danger);
+  --bs-btn-border-color: var(--color-danger);
+  --bs-btn-hover-bg: var(--color-danger);
+  --bs-btn-hover-color: var(--color-bg);
+  --bs-btn-hover-border-color: var(--color-danger);
+  --bs-btn-active-bg: var(--color-danger);
+  --bs-btn-active-color: var(--color-bg);
+  --bs-btn-active-border-color: var(--color-danger);
+}
+
+/* Een knop die niet kan: grijsblauw vlak, de title zegt waarom */
+.btn:disabled,
+.btn.disabled {
+  --bs-btn-disabled-bg: var(--color-line);
+  --bs-btn-disabled-color: var(--color-ink);
+  --bs-btn-disabled-border-color: var(--color-line);
+  --bs-btn-disabled-opacity: 1;
+  pointer-events: auto;
+  cursor: not-allowed;
+}
+
+/* Invoervelden: donkere rand (minstens 3:1), geen schaduw */
+.form-control,
+.form-select {
+  height: var(--button-height);
+  background-color: var(--color-bg);
+  color: var(--color-ink);
+  border: 1px solid var(--color-ink);
+  border-radius: var(--radius-md);
+  font-size: var(--text-sm);
+}
+
+.form-control:focus,
+.form-select:focus {
+  background-color: var(--color-bg);
+  color: var(--color-ink);
+  border-color: var(--color-ink);
+}
+
+.form-label {
+  font-size: var(--text-sm);
+  font-weight: 500;
+  margin-bottom: var(--space-1);
+}
+
+/* Foutmelding onder een veld of bovenaan een formulier, altijd met een icoon */
+.field-error,
+.form-error {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--color-danger);
+  font-size: var(--text-sm);
+  margin-top: var(--space-1);
+}
+
+/* Een kader: dunne lijn, afgeronde hoeken, geen schaduw */
+.panel {
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-lg);
+  padding: var(--space-4);
+}
