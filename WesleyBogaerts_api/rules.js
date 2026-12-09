@@ -17,6 +17,13 @@ function isDate(value) {
 }
 
 // De datum van vandaag in de tijdzone uit .env (TZ=Europe/Brussels), als JJJJ-MM-DD
+// Is het id uit de URL een positief geheel getal? Zo niet, dan bestaat het zeker niet (404).
+// Zonder deze controle geeft MySQL (strict mode) een fout bij UPDATE of DELETE ... WHERE id = 'abc'.
+export function isId(value) {
+  const id = Number(value);
+  return Number.isInteger(id) && id > 0;
+}
+
 export function today() {
   const now = new Date();
   const month = String(now.getMonth() + 1).padStart(2, '0');

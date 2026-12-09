@@ -2,7 +2,7 @@ import express from 'express';
 import bcrypt from 'bcrypt';
 import db from '../db.js';
 import { auth, adminOnly, allowRoles } from '../middleware/auth.js';
-import { checkEmail, checkPassword, checkPersonalData, checkCompanyId, checkBadge, badgeStatus } from '../rules.js';
+import { checkEmail, checkPassword, checkPersonalData, checkCompanyId, checkBadge, badgeStatus, isId } from '../rules.js';
 import { Resend } from 'resend';
 
 const router = express.Router();
@@ -252,6 +252,10 @@ router.put('/badgeowners/:id', auth, adminOnly, async (req, res) => {
 
 // Badgeowner verwijderen: zijn badge en toegang verdwijnen mee (ON DELETE CASCADE)
 router.delete('/badgeowners/:id', auth, adminOnly, async (req, res) => {
+  if (!isId(req.params.id)) {
+    return res.status(404).json({ error: 'Badgeowner niet gevonden' });
+  }
+
   const [result] = await db.query("DELETE FROM users WHERE id = ? AND role = 'badgeowner'", [req.params.id]);
   if (result.affectedRows === 0) {
     return res.status(404).json({ error: 'Badgeowner niet gevonden' });
@@ -293,6 +297,14 @@ router.post('/badgeowners/:id/rooms', auth, adminOnly, async (req, res) => {
 
 // Toegang tot een serverruimte intrekken
 router.delete('/badgeowners/:id/rooms/:roomId', auth, adminOnly, async (req, res) => {
+  if (!isId(req.params.id)) {
+    return res.status(404).json({ error: 'Badgeowner niet gevonden' });
+  }
+
+  if (!isId(req.params.roomId)) {
+    return res.status(404).json({ error: 'Deze badge heeft geen toegang tot deze serverruimte' });
+  }
+
   const badgeowner = await findBadgeowner(req.params.id, req.user);
   if (!badgeowner) {
     return res.status(404).json({ error: 'Badgeowner niet gevonden' });

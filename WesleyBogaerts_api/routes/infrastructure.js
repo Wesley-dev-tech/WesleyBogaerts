@@ -1,20 +1,13 @@
 import express from 'express';
 import db from '../db.js';
 import { auth, allowRoles } from '../middleware/auth.js';
-import { checkDatacenter, checkName, checkCompanyId } from '../rules.js';
+import { checkDatacenter, checkName, checkCompanyId, isId } from '../rules.js';
 
 const router = express.Router();
 
 // Datacenters, zalen en serverruimtes beheren mag enkel de superadmin: auth en allowRoles('superadmin') op elke route.
 // Een datacenter met zalen, een zaal met serverruimtes of een serverruimte waar nog badges toegang toe hebben,
 // kan je niet verwijderen: de foreign keys in de database houden dat tegen (ER_ROW_IS_REFERENCED_2) en wij sturen 409.
-
-// Is het id uit de URL een positief geheel getal? Zo niet, dan bestaat het zeker niet (404).
-// Zonder deze controle geeft MySQL (strict mode) een fout bij DELETE ... WHERE id = 'abc'.
-function isId(value) {
-  const id = Number(value);
-  return Number.isInteger(id) && id > 0;
-}
 
 // Haalt 1 serverruimte op met de naam van haar company, of null
 async function findServerRoom(id) {
