@@ -2,6 +2,9 @@
    Bootstrap volgt het palet doordat we zijn --bs-variabelen naar onze tokens laten wijzen.
    We gebruiken geen klassen als bg-white of text-primary: die nemen de kleuren van Bootstrap. */
 
+/* Onze eigen lijn-iconen, als CSS-klassen (zie icons.css) */
+@import './icons.css';
+
 :root {
   --bs-body-bg: var(--color-page);
   --bs-body-color: var(--color-ink);
@@ -13,6 +16,11 @@
   --bs-emphasis-color: var(--color-ink);
   --bs-secondary-color: var(--color-ink);
   --bs-heading-color: var(--color-ink);
+}
+
+/* Alles schaalt mee met het scherm: alle maten in de app zijn rem, 1rem volgt --root-size */
+html {
+  font-size: var(--root-size);
 }
 
 body {
@@ -36,7 +44,7 @@ a { color: var(--color-ink); text-underline-offset: 2px; }
   box-shadow: var(--focus-ring);
 }
 
-/* Knoppen: 14px tekst, 36px hoog, nooit uitgerekt */
+/* Knoppen: overal dezelfde maat (36px hoog en 14px tekst op een laptop), nooit uitgerekt */
 .btn {
   display: inline-flex;
   align-items: center;
@@ -52,8 +60,11 @@ a { color: var(--color-ink); text-underline-offset: 2px; }
   transition: background-color var(--transition), color var(--transition);
 }
 
-/* Hoofdknop: de merkkleur */
-.btn-primary {
+/* Alle knoppen zien er hetzelfde uit: marineblauw vlak met lichte tekst. Bij hover een lichtblauw vlak.
+   Wat een knop doet, zeggen het icoon en het woord, niet de kleur. */
+.btn-primary,
+.btn-outline,
+.btn-danger-outline {
   --bs-btn-bg: var(--color-primary);
   --bs-btn-color: var(--color-surface);
   --bs-btn-border-color: var(--color-primary);
@@ -65,39 +76,13 @@ a { color: var(--color-ink); text-underline-offset: 2px; }
   --bs-btn-active-border-color: var(--color-ink);
 }
 
-/* Gewone knop: enkel een rand */
-.btn-outline {
-  --bs-btn-bg: transparent;
-  --bs-btn-color: var(--color-ink);
-  --bs-btn-border-color: var(--color-ink);
-  --bs-btn-hover-bg: var(--color-ink);
-  --bs-btn-hover-color: var(--color-surface);
-  --bs-btn-hover-border-color: var(--color-ink);
-  --bs-btn-active-bg: var(--color-ink);
-  --bs-btn-active-color: var(--color-surface);
-  --bs-btn-active-border-color: var(--color-ink);
-}
-
-/* Knop die iets blokkeert of verwijdert: rood als signaal */
-.btn-danger-outline {
-  --bs-btn-bg: transparent;
-  --bs-btn-color: var(--color-danger);
-  --bs-btn-border-color: var(--color-danger);
-  --bs-btn-hover-bg: var(--color-danger);
-  --bs-btn-hover-color: var(--color-surface);
-  --bs-btn-hover-border-color: var(--color-danger);
-  --bs-btn-active-bg: var(--color-danger);
-  --bs-btn-active-color: var(--color-surface);
-  --bs-btn-active-border-color: var(--color-danger);
-}
-
-/* Een knop die niet kan: grijsblauw vlak, de title zegt waarom */
+/* Een knop die niet kan: hetzelfde marineblauw maar half doorzichtig, de title zegt waarom */
 .btn:disabled,
 .btn.disabled {
-  --bs-btn-disabled-bg: var(--color-line);
-  --bs-btn-disabled-color: var(--color-ink);
-  --bs-btn-disabled-border-color: var(--color-line);
-  --bs-btn-disabled-opacity: 1;
+  --bs-btn-disabled-bg: var(--color-primary);
+  --bs-btn-disabled-color: var(--color-surface);
+  --bs-btn-disabled-border-color: var(--color-primary);
+  --bs-btn-disabled-opacity: 0.5;
   pointer-events: auto;
   cursor: not-allowed;
 }
@@ -137,32 +122,37 @@ a { color: var(--color-ink); text-underline-offset: 2px; }
   margin-top: var(--space-1);
 }
 
-/* Een kader: licht vlak op de grijsblauwe pagina, afgeronde hoeken, geen schaduw */
+/* Een kader zoals de kaarten van Datacenter United: licht vlak, rechte hoeken, een dunne lichtblauwe rand
+   en een schaduw schuin rechts eronder, zodat het boven de pagina lijkt te zweven.
+   Een kader groeit nooit mee met zijn inhoud: de pagina bepaalt zijn maat, wat niet past schuift in het kader. */
 .panel {
   background: var(--color-surface);
-  border-radius: var(--radius-lg);
-  padding: var(--space-4);
+  border: 1px solid var(--color-line);
+  border-radius: 0;
+  box-shadow: var(--shadow-float);
+  padding: var(--space-5);
+  min-height: 0;
+  overflow: auto;
 }
 
-/* Een formulier in een kader: velden onder elkaar, de knop altijd onderaan.
-   Zo eindigen 2 kaders naast elkaar met hun knop op dezelfde lijn. */
+/* Een formulier in een kader: titel, velden en knop onder elkaar met overal dezelfde ruimte ertussen */
 .stack {
   display: flex;
   flex-direction: column;
+  gap: var(--space-3);
   height: 100%;
 }
 
 .stack h2 {
-  margin-bottom: var(--space-4);
+  margin: 0;
 }
 
 .field {
-  margin-bottom: var(--space-3);
+  margin: 0;
 }
 
 .actions {
-  margin-top: auto;
-  padding-top: var(--space-2);
+  margin: 0;
 }
 
 /* Bevestiging na opslaan, met een icoon */
@@ -204,16 +194,16 @@ a { color: var(--color-ink); text-underline-offset: 2px; }
 }
 
 .password-field .form-control {
-  padding-right: 40px;
+  padding-right: 2.5rem;
 }
 
 .password-field .eye {
   position: absolute;
   top: 50%;
-  right: 4px;
+  right: 0.25rem;
   transform: translateY(-50%);
-  width: 32px;
-  height: 28px;
+  width: 2rem;
+  height: 1.75rem;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -224,7 +214,89 @@ a { color: var(--color-ink); text-underline-offset: 2px; }
   cursor: pointer;
 }
 
-/* Een veld dat je enkel kan lezen (bv. je e-mailadres): grijsblauw vlak, zo zie je dat je het niet kan aanpassen */
+/* Een veld dat je enkel kan lezen (bv. je e-mailadres): lichtblauw vlak, zo zie je dat je het niet kan aanpassen */
 .form-control[readonly] {
   background-color: var(--color-line);
+}
+
+/* De pagina in main vult de volle hoogte van main. De pagina zelf is een element dat de router maakt,
+   daarom staat deze regel hier en niet in app.ts. */
+.app-main {
+  display: flex;
+  flex-direction: column;
+}
+
+.app-main > :not(router-outlet) {
+  display: block;
+  flex: 1;
+  min-height: 0;
+}
+
+/* Een pagina: titel bovenaan, de kaders vullen de rest */
+.page {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: var(--space-4);
+  height: 100%;
+}
+
+.page h1 {
+  margin: 0;
+}
+
+@media (max-width: 1023.98px) {
+  .page {
+    grid-template-rows: auto auto;
+  }
+}
+
+/* Titel van een kader: icoon en woord, een lijn eronder */
+/* Titel van een kader: groot en rustig links, het icoon rechtsboven in lichtblauw */
+.panel-title {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin: 0;
+  font-size: var(--text-panel-title);
+  font-weight: 500;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.panel-title .line-icon {
+  order: 2;
+  width: var(--panel-icon);
+  height: var(--panel-icon);
+  color: var(--color-line);
+}
+
+/* Rijen met gegevens zoals in een tabel: elke rij even hoog, een dunne lijn ertussen,
+   het label links in een vaste breedte zodat alle waarden recht onder elkaar staan */
+.info-rows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.info-rows > li {
+  display: grid;
+  grid-template-columns: 7.5rem minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-3);
+  height: var(--button-height);
+  border-bottom: 1px solid var(--color-line);
+  white-space: nowrap;
+}
+
+.info-rows .label {
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.info-rows .value {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
 }

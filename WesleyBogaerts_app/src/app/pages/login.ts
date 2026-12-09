@@ -5,15 +5,17 @@ import { FaIconComponent } from '@fortawesome/angular-fontawesome';
 import { faCircleExclamation, faEye, faEyeSlash, faRightToBracket } from '@fortawesome/free-solid-svg-icons';
 import { Auth } from '../services/auth';
 import { Logo } from '../brand/logo';
+import { ServerRoom } from '../brand/server-room';
 
 @Component({
   selector: 'app-login',
-  imports: [FormField, FaIconComponent, Logo],
+  imports: [FormField, FaIconComponent, Logo, ServerRoom],
   template: `
     <!-- Het scherm in 2 vlakken: links het logo, rechts het formulier. Samen vullen ze het hele scherm. -->
     <div class="screen">
       <section class="brand">
-        <!-- Het logo met naam en slogan, groot -->
+        <!-- Het beeld van een serverruimte vult het vlak, het logo met naam en slogan staat erop -->
+        <app-server-room class="art" />
         <div class="big-logo"><app-logo /></div>
       </section>
 
@@ -59,10 +61,17 @@ import { Logo } from '../brand/logo';
   styles: [`
     .screen { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); min-height: 100dvh; }
     .brand {
+      position: relative; overflow: hidden;
       display: flex; align-items: center; justify-content: center;
       padding: var(--space-6); background: var(--color-header); color: var(--color-surface);
     }
-    .big-logo { zoom: 2; }
+    .art { position: absolute; inset: 0; display: block; }
+    /* Het logo op een licht zwevend kader, zoals de kaarten in de app: het springt zo uit het donkere beeld */
+    .big-logo {
+      position: relative; zoom: 2; padding: var(--space-3) var(--space-4);
+      background: var(--color-surface); color: var(--color-ink);
+      border: 1px solid var(--color-line); box-shadow: var(--shadow-float);
+    }
     .login {
       display: flex; flex-direction: column; justify-content: center;
       padding: var(--space-6) max(var(--space-6), calc(50% - 200px)); background: var(--color-surface);

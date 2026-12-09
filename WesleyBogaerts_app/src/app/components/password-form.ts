@@ -11,7 +11,7 @@ import { Auth } from '../services/auth';
   imports: [FormField, FaIconComponent],
   template: `
     <form class="panel stack" (submit)="save($event)" novalidate>
-      <h2>Inloggegevens</h2>
+      <h2 class="panel-title"><span class="line-icon line-icon-lock" aria-hidden="true"></span> Inloggegevens</h2>
 
       <div class="field">
         <label class="form-label" for="loginEmail">E-mail</label>
