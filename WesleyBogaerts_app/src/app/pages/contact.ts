@@ -84,7 +84,8 @@ import { ContactInfo } from '../components/contact-info';
     .field { position: relative; }
     .field-error { position: absolute; top: calc(100% + var(--space-1)); left: 0; margin: 0; font-size: 0.75rem; line-height: 1; white-space: nowrap; }
     .message { grid-column: 1 / -1; }
-    .message textarea { display: block; resize: none; }
+    /* Het bericht is een vast kader van 5 regels: het groeit niet mee, een langer bericht schuift erin */
+    .message textarea { display: block; height: 8.5rem; padding-block: var(--space-2); line-height: 1.5; resize: none; overflow-y: auto; scrollbar-gutter: stable; scrollbar-width: thin; scrollbar-color: var(--color-line) transparent; }
     /* De melding links en de knop rechts. De melding heeft altijd haar plaats: het kader verandert er niet door van maat. */
     .actions { display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); flex: none; margin-top: var(--field-gap); }
     .status { display: flex; align-items: center; min-height: 1.5rem; }
