@@ -183,10 +183,16 @@ a { color: var(--color-ink); text-underline-offset: 2px; }
   font-size: 0.75rem;
 }
 
-/* Onder de knop is altijd een vaste regel voor de melding over het hele formulier, zodat de melding
-   nooit tegen de rand van het kader staat en het kader niet groter wordt als ze verschijnt */
+/* De knop staat in het midden tussen het laatste veld en de rand van het kader: even veel ruimte erboven als eronder.
+   In de ruimte onder de knop staat de melding over het hele formulier, in het midden, zodat ze nooit tegen de
+   knop of de rand staat en het kader niet groter wordt als ze verschijnt. */
 .panel.stack {
-  padding-bottom: calc(var(--panel-padding) + var(--message-line));
+  --stack-bottom: calc((var(--field-gap) + var(--message-line) + var(--panel-padding)) / 2);
+  padding-bottom: var(--stack-bottom);
+}
+
+.panel.stack > .actions {
+  margin-top: calc(var(--stack-bottom) - var(--field-gap));
 }
 
 .stack > .form-error,
@@ -194,10 +200,10 @@ a { color: var(--color-ink); text-underline-offset: 2px; }
   position: absolute;
   left: var(--panel-padding);
   right: var(--panel-padding);
-  bottom: var(--panel-padding);
-  height: var(--message-line);
+  bottom: 0;
+  height: var(--stack-bottom);
   display: flex;
-  align-items: flex-end;
+  align-items: center;
   gap: var(--space-2);
   margin: 0;
   line-height: 1;
@@ -246,7 +252,7 @@ a { color: var(--color-ink); text-underline-offset: 2px; }
   }
 
   .panel.stack {
-    padding-bottom: calc(var(--space-4) + var(--message-line));
+    --stack-bottom: calc((var(--field-gap) + var(--message-line) + var(--space-4)) / 2);
   }
 
   :root {
@@ -258,7 +264,6 @@ a { color: var(--color-ink); text-underline-offset: 2px; }
   .stack > .form-success {
     left: var(--space-4);
     right: var(--space-4);
-    bottom: var(--space-4);
     justify-content: center;
   }
 }
