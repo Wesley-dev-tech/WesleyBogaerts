@@ -1,17 +1,17 @@
 import { Component, inject } from '@angular/core';
-import { FaIconComponent } from '@fortawesome/angular-fontawesome';
-import { faCircleExclamation, faUserPlus } from '@fortawesome/free-solid-svg-icons';
 import { Lookups } from '../services/lookups';
 import { NewBadgeownerDraft } from '../services/new-badgeowner-draft';
 
-// Nieuwe badgeowner, kader Serverruimtes: de ruimtes van de company als tegels met een checkbox,
-// onderaan de knop die het hele formulier verstuurt. Geen enkele ruimte kiezen mag ook.
+// Nieuwe badgeowner, kader Serverruimtes over de volle breedte: de ruimtes van de gekozen company om aan te
+// vinken, in kolommen naast elkaar. Geen enkele ruimte kiezen mag ook. Het kader is zo hoog als zijn inhoud;
+// zijn er meer ruimtes dan er op het scherm passen, dan schuift de lijst binnen het kader.
 @Component({
   selector: 'app-new-rooms-panel',
-  imports: [FaIconComponent],
   template: `
-    <section class="panel rooms-panel">
-      <h2 class="panel-title"><span class="line-icon line-icon-door" aria-hidden="true"></span> Serverruimtes</h2>
+    <section class="panel table-panel rooms-panel">
+      <div class="panel-head">
+        <h2>Serverruimtes</h2>
+      </div>
 
       <ul class="tiles">
         @for (room of lookups.rooms(); track room.id) {
@@ -26,54 +26,42 @@ import { NewBadgeownerDraft } from '../services/new-badgeowner-draft';
             </label>
           </li>
         } @empty {
-          <li>
+          <li class="empty">
             @if (draft.model().companyId === '') { Kies eerst een company } @else { Geen serverruimtes }
           </li>
         }
       </ul>
-
-      <div class="bottom">
-        @if (draft.errorMessage()) {
-          <p class="form-error"><fa-icon [icon]="faCircleExclamation" /> {{ draft.errorMessage() }}</p>
-        }
-        <div class="actions">
-          <button type="submit" class="btn btn-primary"
-                  [disabled]="draft.invalid() || draft.sending()"
-                  [title]="draft.sending() ? 'Bezig met aanmaken' : draft.invalid() ? 'Vul alle velden van Persoon en Badge correct in' : ''">
-            <fa-icon [icon]="faUserPlus" />
-            @if (draft.sending()) { Bezig met aanmaken } @else { Badgeowner aanmaken }
-          </button>
-        </div>
-      </div>
     </section>
   `,
   styles: [`
-    /* Het kader vult de hoogte: de tegels schuiven, de knop staat altijd onderaan */
-    .rooms-panel { display: flex; flex-direction: column; height: 100%; }
+    /* Het kader wordt nooit hoger dan de plaats die de pagina geeft: dan schuiven de ruimtes, de kop blijft staan */
+    .rooms-panel { min-height: 0; }
     .tiles {
-      flex: 1; min-height: 0; overflow: auto; align-content: start;
-      display: grid; grid-template-columns: repeat(auto-fill, minmax(min(15rem, 100%), 1fr)); gap: var(--space-3);
+      min-height: 0; overflow: auto; align-content: start;
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr)); gap: var(--space-3);
       list-style: none; margin: 0; padding: 0;
+      scrollbar-width: thin; scrollbar-color: var(--color-line) transparent;
     }
+    .empty { grid-column: 1 / -1; white-space: nowrap; }
     .tile {
       display: flex; align-items: center; gap: var(--space-3); cursor: pointer;
-      border: 1px solid var(--color-line); border-radius: var(--radius-md); padding: var(--space-3);
+      border: 1px solid var(--color-line); border-radius: var(--radius-md); padding: var(--space-2) var(--space-3);
     }
     .tile.selected { border-color: var(--color-ink); }
     input { width: 1.125rem; height: 1.125rem; flex: none; accent-color: var(--color-ink); cursor: pointer; }
     .name, .where { display: block; white-space: nowrap; }
-    .name { font-weight: 700; }
-    .bottom { display: flex; align-items: center; justify-content: flex-end; gap: var(--space-4); padding-top: var(--space-4); }
-    .bottom .form-error { margin: 0; white-space: nowrap; }
+    .name { font-weight: 600; }
+    /* Smaller dan 1200px schuift de pagina, niet het kader */
+    @media (max-width: 1199.98px) {
+      .tiles { overflow: visible; }
+    }
+    /* Gsm: de ruimtes onder elkaar, de tekst links in het kader */
     @media (max-width: 767.98px) {
-      .bottom { flex-direction: column; }
+      .tiles { grid-template-columns: minmax(0, 1fr); }
     }
   `]
 })
 export class NewRoomsPanel {
   draft = inject(NewBadgeownerDraft);
   lookups = inject(Lookups);
-
-  faCircleExclamation = faCircleExclamation;
-  faUserPlus = faUserPlus;
 }

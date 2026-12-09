@@ -4,21 +4,8 @@ import { Auth } from './auth';
 import { Lookups } from './lookups';
 import { badgeNumberError, badgeRules, personRules, untilError } from './badge-rules';
 import { BadgeType } from '../models/own-badge';
+import { DraftModel } from '../models/draft-model';
 
-// De velden van het formulier, als tekst zoals de invoervelden ze geven
-// (badgenummer en company worden pas bij het opslaan een getal)
-interface DraftModel {
-  firstName: string;
-  lastName: string;
-  email: string;
-  phone: string;
-  password: string;
-  companyId: string;
-  badgeNumber: string;
-  type: BadgeType;
-  validFrom: string;
-  validUntil: string;   // enkel gebruikt bij een tijdelijke badge
-}
 
 // Het formulier "Nieuwe badgeowner" bestaat uit 3 kaders (3 componenten) die samen 1 formulier vormen:
 // ze delen het model, de regels, de gekozen serverruimtes en de foutmelding via deze service.
@@ -32,7 +19,7 @@ export class NewBadgeownerDraft {
   // Dezelfde regels als checkEmail, checkPassword, checkPersonalData, checkCompanyId en checkBadge in de API
   badgeownerForm = form(this.model, (field) => {
     personRules(field);
-    required(field.password, { message: 'Kies een startwachtwoord' });
+    required(field.password, { message: 'Kies een wachtwoord' });
     minLength(field.password, 8, { message: 'Minstens 8 tekens' });
     maxLength(field.password, 72, { message: 'Maximaal 72 tekens' });
     required(field.companyId, { message: 'Kies een company' });

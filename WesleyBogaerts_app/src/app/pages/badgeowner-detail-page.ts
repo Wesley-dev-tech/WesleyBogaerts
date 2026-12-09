@@ -1,10 +1,9 @@
-import { Component, OnDestroy, OnInit, inject, signal } from '@angular/core';
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { FaIconComponent } from '@fortawesome/angular-fontawesome';
-import { faCircleExclamation, faList } from '@fortawesome/free-solid-svg-icons';
-import { AccessDoor } from '../brand/access-door';
+import { Component, OnDestroy, OnInit, computed, inject } from '@angular/core';
+import { ActivatedRoute, Router } from '@angular/router';
 import { Auth } from '../services/auth';
 import { BadgeownerStore } from '../services/badgeowner-store';
+import { BadgeownerMessage } from '../services/badgeowner-message';
+import { WelcomePanel } from '../components/welcome-panel';
 import { BadgeownerSummary } from '../components/badgeowner-summary';
 import { BadgeownerPersonInfo } from '../components/badgeowner-person-info';
 import { BadgeownerBadgeInfo } from '../components/badgeowner-badge-info';
@@ -12,34 +11,27 @@ import { BadgeownerPersonForm } from '../components/badgeowner-person-form';
 import { BadgeownerBadgeForm } from '../components/badgeowner-badge-form';
 import { BadgeownerRooms } from '../components/badgeowner-rooms';
 
-// De detailpagina van 1 badgeowner. Bovenaan een band met het beeld en daarop het kader met naam, company en status.
-// Daaronder 3 even hoge kaders: Persoon, Badge en Serverruimtes. Security en client lezen enkel;
-// NOC en superadmin krijgen formulieren en kunnen blokkeren, verwijderen en toegang geven.
+// De detailpagina van 1 badgeowner, opgebouwd zoals elke pagina: de regel bovenaan met de naam en de begroeting,
+// de werkbalk (company, badge, status en de knoppen), 1 rij met 2 even hoge kaders (Persoon en Badge) en daaronder
+// het kader Serverruimtes over de volle breedte. Security en client lezen enkel; NOC en superadmin krijgen
+// formulieren en kunnen blokkeren, verwijderen en serverruimtes toekennen of intrekken.
 @Component({
   selector: 'app-badgeowner-detail-page',
   imports: [
-    RouterLink, FaIconComponent, AccessDoor, BadgeownerSummary, BadgeownerPersonInfo, BadgeownerBadgeInfo,
-    BadgeownerPersonForm, BadgeownerBadgeForm, BadgeownerRooms
+    WelcomePanel, BadgeownerSummary, BadgeownerPersonInfo, BadgeownerBadgeInfo, BadgeownerPersonForm,
+    BadgeownerBadgeForm, BadgeownerRooms
   ],
   template: `
-    <div class="detail">
-      <div class="banner">
-        <app-access-door class="art" />
-        <div class="cards">
-          <app-badgeowner-summary />
-          @if (errorMessage()) {
-            <section class="panel error">
-              <p class="form-error"><fa-icon [icon]="faCircleExclamation" /> {{ errorMessage() }}</p>
-              @if (!store.detail()) {
-                <a class="btn btn-outline" routerLink="/badgeowners"><fa-icon [icon]="faList" /> Terug naar de lijst</a>
-              }
-            </section>
-          }
-        </div>
-      </div>
+    <div class="page fill">
+      <header class="page-head">
+        <h1><span class="line-icon line-icon-user" aria-hidden="true"></span> {{ name() }}</h1>
+        <app-welcome-panel />
+      </header>
 
+      <!-- De werkbalk toont ook de fout als de badgeowner niet bestaat of niet bekeken mag worden -->
+      <app-badgeowner-summary />
       @if (store.detail()) {
-        <div class="row">
+        <div class="pair">
           @if (canManage()) {
             <app-badgeowner-person-form />
             <app-badgeowner-badge-form />
@@ -47,35 +39,21 @@ import { BadgeownerRooms } from '../components/badgeowner-rooms';
             <app-badgeowner-person-info />
             <app-badgeowner-badge-info />
           }
-          <div class="fixed"><app-badgeowner-rooms /></div>
         </div>
+        <app-badgeowner-rooms class="fit-row" />
       }
     </div>
   `,
   styles: [`
-    /* De band neemt de hoogte die over is, de rij kaders zo veel als de formulieren nodig hebben */
-    .detail { display: grid; grid-template-rows: minmax(0, 1fr) auto; gap: var(--space-5); height: 100%; }
-    .banner {
-      position: relative; min-height: 0; overflow: hidden; border-radius: var(--radius-md);
-      display: flex; align-items: center; padding: var(--space-6);
-    }
-    .art { position: absolute; inset: 0; display: block; }
-    .cards { position: relative; display: flex; flex-direction: column; gap: var(--space-4); max-width: 100%; }
-    .error { padding: var(--space-4) var(--space-6); display: flex; align-items: center; gap: var(--space-4); }
-    .error p { margin: 0; white-space: nowrap; }
-    .row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-5); }
-    .row > * { display: block; }
-    /* Serverruimtes bepaalt de hoogte van de rij niet: even hoog als de kaders ernaast, de lijst schuift erin */
-    .fixed { contain: size; }
-    .fixed > * { display: block; height: 100%; }
-    /* Gsm en tablet: alles onder elkaar, de band zo hoog als het kader erop */
-    @media (max-width: 1023.98px) {
-      .detail { grid-template-rows: auto auto; height: auto; }
-      .banner { min-height: 12rem; padding: var(--space-4); }
-      .cards { width: 100%; }
-      .error { flex-direction: column; }
-      .row { grid-template-columns: minmax(0, 1fr); }
-      .fixed { contain: none; }
+    /* Persoon en Badge: 2 even brede en even hoge kaders op hun natuurlijke hoogte */
+    .pair { flex: none; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-4); }
+    .pair > * { display: block; }
+    /* Serverruimtes is zo hoog als zijn inhoud (zie .fit-row in styles.css). Is de lijst langer dan het scherm,
+       dan krimpt het kader mee met de pagina en schuift de lijst binnen het kader. */
+    .page.fill > .fit-row { display: flex; flex-direction: column; }
+    /* Smaller dan 1200px: alles onder elkaar en de pagina mag langer zijn dan het scherm */
+    @media (max-width: 1199.98px) {
+      .pair { grid-template-columns: minmax(0, 1fr); }
     }
   `]
 })
@@ -83,22 +61,22 @@ export class BadgeownerDetailPage implements OnInit, OnDestroy {
   private route = inject(ActivatedRoute);
   private router = inject(Router);
   private auth = inject(Auth);
+  private message = inject(BadgeownerMessage);
   store = inject(BadgeownerStore);
 
-  faList = faList;
-  faCircleExclamation = faCircleExclamation;
+  private id = Number(this.route.snapshot.params['id']);   // het id uit de URL
+  canManage = this.auth.canManageBadgeowners;              // enkel NOC en superadmin mogen wijzigen
 
-  // Het id uit de URL
-  id = Number(this.route.snapshot.params['id']);
-
-  // Enkel NOC en superadmin mogen wijzigen
-  canManage = this.auth.canManageBadgeowners;
-
-  errorMessage = signal('');
+  // De titel van de pagina: de naam van de badgeowner zodra hij geladen is
+  name = computed(() => {
+    const detail = this.store.detail();
+    return detail === null ? 'Badgeowner' : detail.firstName + ' ' + detail.lastName;
+  });
 
   private timer: ReturnType<typeof setInterval> | undefined;
   private refreshing = false;   // true: er loopt al een vraag naar de server, een nieuwe slaan we over
   private destroyed = false;    // true: de pagina is gesloten, een laat antwoord mag niets meer zetten
+  private lastError = '';       // de laatste fout bij het ophalen, op de meldingsregel in de werkbalk
 
   // Een pijlfunctie als veld, zodat removeEventListener dezelfde functie terugvindt
   private onVisible = () => {
@@ -108,8 +86,10 @@ export class BadgeownerDetailPage implements OnInit, OnDestroy {
   };
 
   ngOnInit() {
-    // Toon nooit de gegevens van de vorige badgeowner terwijl deze nog laadt
+    // Toon nooit de gegevens of de melding van de vorige badgeowner terwijl deze nog laadt
     this.store.detail.set(null);
+    this.message.text.set('');
+    this.message.rooms.set('');
     this.refresh();
     this.timer = setInterval(() => this.refresh(), 5000);
     document.addEventListener('visibilitychange', this.onVisible);
@@ -122,7 +102,7 @@ export class BadgeownerDetailPage implements OnInit, OnDestroy {
   }
 
   // Haalt de badgeowner opnieuw op. Het antwoord komt enkel in de store als de pagina nog open is
-  // en de gebruiker nog ingelogd is. Een fout (bv. 404) komt in errorMessage, de pagina crasht niet.
+  // en de gebruiker nog ingelogd is. Een fout (bv. 404) komt op de meldingsregel in de werkbalk, de pagina crasht niet.
   async refresh() {
     if (this.refreshing) {
       return;
@@ -133,7 +113,11 @@ export class BadgeownerDetailPage implements OnInit, OnDestroy {
       const detail = await this.store.fetchDetail(this.id);
       if (!this.destroyed && this.auth.isLoggedIn()) {
         this.store.detail.set(detail);
-        this.errorMessage.set('');
+        // Enkel onze eigen fout wissen, niet die van blokkeren of verwijderen
+        if (this.lastError !== '' && this.message.text() === this.lastError) {
+          this.message.text.set('');
+        }
+        this.lastError = '';
       }
     } catch (error) {
       await this.handleError(error as Error);
@@ -152,6 +136,7 @@ export class BadgeownerDetailPage implements OnInit, OnDestroy {
       this.router.navigate(['/login']);
       return;
     }
-    this.errorMessage.set(error.message);
+    this.lastError = error.message;
+    this.message.text.set(error.message);
   }
 }

@@ -1,17 +1,19 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { form, FormField, required } from '@angular/forms/signals';
 import { FaIconComponent } from '@fortawesome/angular-fontawesome';
-import { faCircleExclamation, faPlus } from '@fortawesome/free-solid-svg-icons';
+import { faPlus } from '@fortawesome/free-solid-svg-icons';
 import { BadgeownerStore } from '../services/badgeowner-store';
+import { BadgeownerMessage } from '../services/badgeowner-message';
 import { Lookups } from '../services/lookups';
 
-// Toegang geven tot een serverruimte (enkel NOC en superadmin): een keuzelijst met de ruimtes van de company
-// van de badgeowner waar zijn badge nog niet in kan, en een knop. Staat bovenaan in het kader Serverruimtes.
+// Een serverruimte toekennen (enkel NOC en superadmin): een keuzelijst met de ruimtes van de company van de
+// badgeowner waar zijn badge nog geen toegang toe heeft, en de knop Toekennen. Staat op 1 regel in de kop van het
+// kader Serverruimtes. Een fout komt op de meldingsplaats van dat kader (zie badgeowner-message.ts).
 @Component({
   selector: 'app-badgeowner-room-access',
   imports: [FormField, FaIconComponent],
   template: `
-    <form class="add" (submit)="grant($event)" novalidate>
+    <form class="actions add" (submit)="grant($event)" novalidate>
       <select class="form-select" aria-label="Serverruimte" [formField]="roomForm.serverRoomId">
         <option value="">Kies een serverruimte</option>
         @for (room of available(); track room.id) {
@@ -21,21 +23,16 @@ import { Lookups } from '../services/lookups';
       <button type="submit" class="btn btn-primary" [disabled]="roomForm().invalid() || sending()"
               [title]="sending() ? 'Bezig met opslaan' : roomForm().invalid() ? 'Kies eerst een serverruimte' : ''">
         <fa-icon [icon]="faPlus" />
-        @if (sending()) { Bezig met opslaan } @else { Toegang geven }
+        @if (sending()) { Bezig } @else { Toekennen }
       </button>
     </form>
-    @if (errorMessage()) {
-      <p class="form-error"><fa-icon [icon]="faCircleExclamation" /> {{ errorMessage() }}</p>
-    }
   `,
   styles: [`
-    .add { display: flex; flex-wrap: wrap; gap: var(--space-3); margin-bottom: var(--space-3); }
-    .add .form-select { flex: 1 1 10rem; width: auto; min-width: 0; }
-    .form-error { white-space: nowrap; }
-    /* Gsm: de keuzelijst over de hele breedte, de knop eronder in het midden */
+    /* De keuzelijst heeft een vaste breedte waarin de langste serverruimte volledig leesbaar is, de knop staat ernaast */
+    .add .form-select { width: 22rem; }
+    /* Gsm: de keuzelijst over de volle breedte, de knop eronder in het midden */
     @media (max-width: 767.98px) {
-      .add { flex-direction: column; align-items: center; }
-      .add .form-select { flex: none; width: 100%; }
+      .add .form-select { width: 100%; }
     }
   `]
 })
@@ -43,7 +40,6 @@ export class BadgeownerRoomAccess implements OnInit {
   private store = inject(BadgeownerStore);
   private lookups = inject(Lookups);
 
-  faCircleExclamation = faCircleExclamation;
   faPlus = faPlus;
 
   // Enkel de ruimtes van de company waar de badge nog niet in kan
@@ -58,7 +54,8 @@ export class BadgeownerRoomAccess implements OnInit {
     required(field.serverRoomId, { message: 'Kies een serverruimte' });
   });
 
-  errorMessage = signal('');
+  // De meldingsplaats in de kop van het kader Serverruimtes
+  errorMessage = inject(BadgeownerMessage).rooms;
   sending = signal(false);
 
   async ngOnInit() {

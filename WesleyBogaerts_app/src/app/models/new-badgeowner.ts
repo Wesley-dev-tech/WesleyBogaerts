@@ -3,7 +3,7 @@ import { BadgeType } from './own-badge';
 // De body van POST /badgeowners
 export interface NewBadgeowner {
   email: string;
-  password: string;                  // het startwachtwoord, minstens 8 tekens
+  password: string;                  // het wachtwoord, minstens 8 tekens
   firstName: string;
   lastName: string;
   phone: string;

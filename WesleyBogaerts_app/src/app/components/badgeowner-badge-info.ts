@@ -3,13 +3,13 @@ import { BadgeownerStore } from '../services/badgeowner-store';
 import { formatDate, typeName } from '../services/badge-format';
 
 // Kader Badge om enkel te lezen (security en client): nummer, soort en geldigheid.
-// De status staat al in het kader op de band.
+// De status staat al in de werkbalk bovenaan de pagina.
 @Component({
   selector: 'app-badgeowner-badge-info',
   template: `
     @if (store.detail(); as detail) {
       <section class="panel card">
-        <h2 class="panel-title"><span class="line-icon line-icon-badge" aria-hidden="true"></span> Badge</h2>
+        <div class="panel-head"><h2>Badge</h2></div>
         <ul class="info-rows">
           <li><span class="label">Badgenummer</span><span class="value">{{ detail.badgeNumber }}</span></li>
           <li><span class="label">Soort</span><span class="value">{{ typeName(detail.type) }}</span></li>
@@ -20,8 +20,13 @@ import { formatDate, typeName } from '../services/badge-format';
     }
   `,
   styles: [`
-    .card { height: 100%; }
-    .card .panel-title { margin-bottom: var(--field-gap); }
+    /* Zelfde opbouw als de formulieren van NOC: de kop met de titel, daaronder de gegevens.
+       Het kader is even hoog als de kaders ernaast. */
+    .card { height: 100%; padding-top: var(--space-4); padding-inline: var(--space-5); }
+    @media (max-width: 767.98px) {
+      .card { padding-inline: var(--space-4); }
+    }
+    .card .panel-head { margin-bottom: var(--field-gap); }
     .card .info-rows { gap: var(--space-3); }
   `]
 })

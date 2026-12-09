@@ -1,43 +1,49 @@
 import { Component, inject, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { FaIconComponent } from '@fortawesome/angular-fontawesome';
-import { faBan, faCircleExclamation, faList, faTrash, faUnlock, faXmark } from '@fortawesome/free-solid-svg-icons';
+import { faBan, faBuilding, faCircleExclamation, faIdCard, faList, faTrash, faUnlock, faXmark } from '@fortawesome/free-solid-svg-icons';
 import { Auth } from '../services/auth';
 import { BadgeownerStore } from '../services/badgeowner-store';
+import { BadgeownerMessage } from '../services/badgeowner-message';
 import { statusIcon } from '../services/badge-format';
 
-// Het zwevende kader op de band van de detailpagina: de naam, company en status van de badgeowner.
+// De werkbalk van de detailpagina: links de kerngegevens (company, badgenummer en status), rechts de knoppen.
 // NOC en superadmin kunnen hier blokkeren, deblokkeren en verwijderen (verwijderen vraagt eerst een bevestiging).
+// De melding (een fout of de vraag om te bevestigen) heeft een vaste plaats: op desktop tussen de gegevens en de
+// knoppen, op de gsm op de plaats van de gegevens. De werkbalk verandert zo nooit van hoogte. Bestaat de badgeowner niet (meer), dan blijven enkel de fout
+// en de knop terug naar de lijst over.
 @Component({
   selector: 'app-badgeowner-summary',
   imports: [RouterLink, FaIconComponent],
   template: `
-    @if (store.detail(); as detail) {
-      <section class="panel summary">
-        <h1 class="panel-title">
-          <span class="line-icon line-icon-user" aria-hidden="true"></span> {{ detail.firstName }} {{ detail.lastName }}
-        </h1>
-        <ul class="info-rows">
-          <li><span class="label">Company</span><span class="value">{{ detail.companyName }}</span></li>
-          <li>
-            <span class="label">Status</span>
-            <span class="value" [class.blocked]="detail.status === 'Geblokkeerd'">
-              <fa-icon [icon]="statusIcon(detail.status)" /> {{ detail.status }}
-            </span>
-          </li>
-        </ul>
-
-        @if (errorMessage()) {
-          <p class="form-error"><fa-icon [icon]="faCircleExclamation" /> {{ errorMessage() }}</p>
+    @if (store.detail() || errorMessage()) {
+      <section class="panel toolbar">
+        <div class="info" [class.alone]="store.detail() === null">
+        @if (store.detail(); as detail) {
+          <ul class="figures">
+            <li><fa-icon [icon]="faBuilding" /> <span class="label">Company:</span> <span class="value">{{ detail.companyName }}</span></li>
+            <li><fa-icon [icon]="faIdCard" /> <span class="label">Badge:</span> <span class="value">{{ detail.badgeNumber }}</span></li>
+            <li [class.blocked]="detail.status === 'Geblokkeerd'">
+              <fa-icon [icon]="statusIcon(detail.status)" /> <span class="label">Status:</span> <span class="value">{{ detail.status }}</span>
+            </li>
+          </ul>
         }
 
-        <div class="buttons">
-          @if (canManage()) {
+        <p class="message" role="status" [class.error]="errorMessage() !== ''"
+           [class.shown]="errorMessage() !== '' || confirming()">
+          @if (errorMessage()) {
+            <fa-icon [icon]="faCircleExclamation" /> {{ errorMessage() }}
+          } @else if (confirming()) {
+            <fa-icon [icon]="faTrash" /> Deze badgeowner verwijderen?
+          }
+        </p>
+        </div>
+        <div class="actions">
+          @if (canManage() && store.detail(); as detail) {
             @if (confirming()) {
               <button type="button" class="btn btn-danger-outline" (click)="remove()"
                       [disabled]="sending()" [title]="sending() ? 'Bezig met verwijderen' : ''">
-                <fa-icon [icon]="faTrash" />
-                @if (sending()) { Bezig met verwijderen } @else { Ja, verwijderen }
+                <fa-icon [icon]="faTrash" /> @if (sending()) { Bezig } @else { Ja, verwijderen }
               </button>
               <button type="button" class="btn btn-outline" (click)="confirming.set(false)"
                       [disabled]="sending()" [title]="sending() ? 'Bezig met verwijderen' : ''">
@@ -47,7 +53,7 @@ import { statusIcon } from '../services/badge-format';
               <button type="button" class="btn btn-danger-outline" (click)="toggleBlocked()"
                       [disabled]="sending()" [title]="sending() ? 'Bezig met opslaan' : ''">
                 <fa-icon [icon]="detail.blocked === 1 ? faUnlock : faBan" />
-                @if (sending()) { Bezig met opslaan } @else if (detail.blocked === 1) { Deblokkeren } @else { Blokkeren }
+                @if (sending()) { Bezig } @else if (detail.blocked === 1) { Deblokkeren } @else { Blokkeren }
               </button>
               <button type="button" class="btn btn-danger-outline" (click)="confirming.set(true)"
                       [disabled]="sending()" [title]="sending() ? 'Bezig met opslaan' : ''">
@@ -55,24 +61,31 @@ import { statusIcon } from '../services/badge-format';
               </button>
             }
           }
-          <!-- Iedereen kan terug naar de lijst; past het niet meer op de regel, dan komt deze knop eronder -->
           <a class="btn btn-outline" routerLink="/badgeowners"><fa-icon [icon]="faList" /> Terug naar de lijst</a>
         </div>
       </section>
     }
   `,
   styles: [`
-    /* Even breed als de begroeting op Mijn profiel, zodat het kader nooit over de plattegronden valt */
-    .summary { position: relative; width: 26rem; max-width: 100%; }
-    .summary .panel-title { font-size: 2rem; }
     .blocked fa-icon { color: var(--color-danger); }
-    .form-error { margin: var(--space-3) 0 0; white-space: nowrap; }
-    .buttons { display: flex; flex-wrap: wrap; gap: var(--space-3); margin-top: var(--space-4); }
-    /* Gsm en tablet: het kader over de hele breedte, de knoppen in het midden */
-    @media (max-width: 1023.98px) {
-      .summary { width: 100%; min-width: 0; }
-      .summary .panel-title { font-size: var(--text-2xl); }
-      .buttons { justify-content: center; }
+    /* Op desktop staan de gegevens en de melding naast elkaar: de melding neemt de ruimte tot aan de knoppen */
+    .info { display: contents; }
+    .toolbar .message {
+      flex: 1 1 0; min-width: 0; align-self: center; display: flex; align-items: center; gap: var(--space-2);
+      margin: 0; font-size: var(--text-sm); white-space: nowrap;
+    }
+    .toolbar .message.error { color: var(--color-danger); }
+    .toolbar .actions { margin-left: auto; }
+    /* Gsm: de melding komt op de plaats van de gegevens. Zo is er geen lege regel en verschuift er niets. */
+    @media (max-width: 767.98px) {
+      .info { display: block; position: relative; }
+      .toolbar .figures { justify-content: center; }
+      .toolbar .message { display: none; }
+      .toolbar .message.shown {
+        display: flex; position: absolute; inset: 0; align-self: stretch; justify-content: center; background: var(--color-surface);
+      }
+      .alone .message.shown { position: static; }
+      .toolbar .actions { margin-left: 0; flex-wrap: wrap; }
     }
   `]
 })
@@ -82,21 +95,22 @@ export class BadgeownerSummary {
   private router = inject(Router);
 
   faBan = faBan;
+  faBuilding = faBuilding;
   faCircleExclamation = faCircleExclamation;
+  faIdCard = faIdCard;
   faList = faList;
   faTrash = faTrash;
   faUnlock = faUnlock;
   faXmark = faXmark;
-
   // De gedeelde functie uit badge-format.ts, zodat de template ze kan gebruiken
   statusIcon = statusIcon;
-
   // Enkel NOC en superadmin mogen blokkeren en verwijderen
   canManage = this.auth.canManageBadgeowners;
 
   confirming = signal(false);
-  errorMessage = signal('');
   sending = signal(false);
+  // De meldingsregel, gedeeld met de pagina (zie badgeowner-message.ts)
+  errorMessage = inject(BadgeownerMessage).text;
 
   // Zelfde gegevens als nu op de server, enkel blocked omgedraaid
   async toggleBlocked() {
@@ -104,26 +118,17 @@ export class BadgeownerSummary {
     if (detail === null) {
       return;
     }
-
     this.sending.set(true);
     this.errorMessage.set('');
-
     try {
       await this.store.update(detail.id, {
-        email: detail.email,
-        firstName: detail.firstName,
-        lastName: detail.lastName,
-        phone: detail.phone ?? '',
-        badgeNumber: detail.badgeNumber,
-        type: detail.type,
-        validFrom: detail.validFrom,
-        validUntil: detail.validUntil,
+        email: detail.email, firstName: detail.firstName, lastName: detail.lastName, phone: detail.phone ?? '',
+        badgeNumber: detail.badgeNumber, type: detail.type, validFrom: detail.validFrom, validUntil: detail.validUntil,
         blocked: detail.blocked !== 1
       });
     } catch (error) {
       this.errorMessage.set((error as Error).message);
     }
-
     this.sending.set(false);
   }
 
@@ -132,17 +137,14 @@ export class BadgeownerSummary {
     if (detail === null) {
       return;
     }
-
     this.sending.set(true);
     this.errorMessage.set('');
-
     try {
       await this.store.remove(detail.id);
       this.router.navigate(['/badgeowners']);
     } catch (error) {
       this.errorMessage.set((error as Error).message);
     }
-
     this.sending.set(false);
   }
 }

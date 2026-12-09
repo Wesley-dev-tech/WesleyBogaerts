@@ -7,7 +7,7 @@ import { BadgeownerStore } from '../services/badgeowner-store';
   template: `
     @if (store.detail(); as detail) {
       <section class="panel card">
-        <h2 class="panel-title"><span class="line-icon line-icon-user" aria-hidden="true"></span> Persoon</h2>
+        <div class="panel-head"><h2>Persoon</h2></div>
         <ul class="info-rows">
           <li><span class="label">Voornaam</span><span class="value">{{ detail.firstName }}</span></li>
           <li><span class="label">Achternaam</span><span class="value">{{ detail.lastName }}</span></li>
@@ -18,8 +18,13 @@ import { BadgeownerStore } from '../services/badgeowner-store';
     }
   `,
   styles: [`
-    .card { height: 100%; }
-    .card .panel-title { margin-bottom: var(--field-gap); }
+    /* Zelfde opbouw als de formulieren van NOC: de kop met de titel, daaronder de gegevens.
+       Het kader is even hoog als de kaders ernaast. */
+    .card { height: 100%; padding-top: var(--space-4); padding-inline: var(--space-5); }
+    @media (max-width: 767.98px) {
+      .card { padding-inline: var(--space-4); }
+    }
+    .card .panel-head { margin-bottom: var(--field-gap); }
     .card .info-rows { gap: var(--space-3); }
   `]
 })

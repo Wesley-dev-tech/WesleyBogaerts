@@ -2,6 +2,7 @@ import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { form, FormField } from '@angular/forms/signals';
 import { FaIconComponent } from '@fortawesome/angular-fontawesome';
 import { faCircleCheck, faCircleExclamation, faFloppyDisk } from '@fortawesome/free-solid-svg-icons';
+import { DatePicker } from './date-picker';
 import { BadgeownerStore } from '../services/badgeowner-store';
 import { badgeNumberError, badgeRules, untilError } from '../services/badge-rules';
 import { BadgeType } from '../models/own-badge';
@@ -10,11 +11,16 @@ import { BadgeType } from '../models/own-badge';
 // Het formulier vult zich enkel in ngOnInit, zodat de polling de invoer van de gebruiker nooit overschrijft.
 @Component({
   selector: 'app-badgeowner-badge-form',
-  imports: [FormField, FaIconComponent],
+  imports: [FormField, FaIconComponent, DatePicker],
   template: `
     <form class="panel stack" (submit)="save($event)" novalidate>
-      <h2 class="panel-title"><span class="line-icon line-icon-badge" aria-hidden="true"></span> Badge</h2>
-
+      <div class="panel-head">
+        <h2>Badge</h2>
+        <span class="count" role="status" [class.error]="errorMessage() !== ''">
+          @if (errorMessage()) { <fa-icon [icon]="faCircleExclamation" /> {{ errorMessage() }} }
+          @else if (saved()) { <fa-icon [icon]="faCircleCheck" /> De badge is opgeslagen }
+        </span>
+      </div>
       <div class="field">
         <label class="form-label" for="badgeNumber">Badgenummer</label>
         <input id="badgeNumber" class="form-control" inputmode="numeric" autocomplete="off" [formField]="badgeForm.badgeNumber" />
@@ -26,7 +32,6 @@ import { BadgeType } from '../models/own-badge';
           <p class="field-error"><fa-icon [icon]="faCircleExclamation" /> {{ numberError() }}</p>
         }
       </div>
-
       <div class="field">
         <label class="form-label" for="type">Soort</label>
         <select id="type" class="form-select" [formField]="badgeForm.type">
@@ -34,36 +39,27 @@ import { BadgeType } from '../models/own-badge';
           <option value="temporary">Tijdelijk</option>
         </select>
       </div>
-
       <div class="field">
         <label class="form-label" for="validFrom">Geldig van</label>
-        <input id="validFrom" class="form-control" type="date" [formField]="badgeForm.validFrom" />
+        <app-date-picker><input id="validFrom" class="form-control" type="date" [formField]="badgeForm.validFrom" /></app-date-picker>
         @if (badgeForm.validFrom().touched() && badgeForm.validFrom().invalid()) {
           @for (error of badgeForm.validFrom().errors(); track error.kind) {
             <p class="field-error"><fa-icon [icon]="faCircleExclamation" /> {{ error.message }}</p>
           }
         }
       </div>
-
-      <!-- Een langdurige badge heeft geen einddatum: dan staat er een veld dat je enkel kan lezen -->
+      <!-- Een langdurige badge heeft geen einddatum: dan staat er een kader met tekst waarin je niet kan klikken -->
       <div class="field">
         <label class="form-label" for="validUntil">Geldig tot</label>
         @if (badgeModel().type === 'temporary') {
-          <input id="validUntil" class="form-control" type="date" [formField]="badgeForm.validUntil" />
+          <app-date-picker><input id="validUntil" class="form-control" type="date" [formField]="badgeForm.validUntil" /></app-date-picker>
           @if (badgeForm.validUntil().touched() && untilError()) {
             <p class="field-error"><fa-icon [icon]="faCircleExclamation" /> {{ untilError() }}</p>
           }
         } @else {
-          <input id="validUntil" class="form-control" readonly value="Geen einddatum" />
+          <div class="form-control info-field plain">Geen einddatum</div>
         }
       </div>
-
-      @if (errorMessage()) {
-        <p class="form-error"><fa-icon [icon]="faCircleExclamation" /> {{ errorMessage() }}</p>
-      }
-      @if (saved()) {
-        <p class="form-success"><fa-icon [icon]="faCircleCheck" /> De badge is opgeslagen</p>
-      }
 
       <div class="actions">
         <button type="submit" class="btn btn-primary" [disabled]="invalid() || sending()"
@@ -73,7 +69,24 @@ import { BadgeType } from '../models/own-badge';
         </button>
       </div>
     </form>
-  `
+  `,
+  styles: [`
+    /* 3 kolommen zodat het kader laag blijft, de knop rechts in de laatste kolom, de melding in de kop.
+       Dezelfde binnenmarge als het kader van een tabel, zodat alle koppen op dezelfde lijn beginnen. */
+    .stack { grid-template-columns: repeat(3, minmax(0, 1fr)); padding-top: var(--space-4); padding-inline: var(--space-5); }
+    .panel-head { grid-column: 1 / -1; }
+    .count { display: flex; align-items: center; gap: var(--space-2); }
+    .count.error { color: var(--color-danger); }
+    .field .form-select { width: 100%; }
+    .stack > .actions { grid-column: -2 / -1; justify-self: end; }
+    /* Gsm: de velden onder elkaar, de knop in het midden; de melding ligt in de ruimte onder de kop */
+    @media (max-width: 767.98px) {
+      .stack { grid-template-columns: minmax(0, 1fr); padding-inline: var(--space-4); }
+      .panel-head { position: relative; }
+      .panel-head .count { position: absolute; top: 100%; left: 0; right: 0; height: var(--field-gap); justify-content: center; }
+      .stack > .actions { justify-self: center; }
+    }
+  `]
 })
 export class BadgeownerBadgeForm implements OnInit {
   private store = inject(BadgeownerStore);
@@ -110,17 +123,14 @@ export class BadgeownerBadgeForm implements OnInit {
 
   async save(event: Event) {
     event.preventDefault();
-
     const detail = this.store.detail();
     if (this.invalid() || detail === null) {
       return;
     }
-
     const values = this.badgeModel();
     this.sending.set(true);
     this.errorMessage.set('');
     this.saved.set(false);
-
     // De API wil altijd alles: de persoonlijke gegevens blijven zoals ze nu op de server staan
     try {
       await this.store.update(detail.id, {
@@ -135,7 +145,6 @@ export class BadgeownerBadgeForm implements OnInit {
     } catch (error) {
       this.errorMessage.set((error as Error).message);   // bv. "Dit badgenummer is al in gebruik"
     }
-
     this.sending.set(false);
   }
 }
