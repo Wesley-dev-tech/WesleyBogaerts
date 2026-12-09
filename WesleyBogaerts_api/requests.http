@@ -1209,3 +1209,15 @@ GET {{base}}/me
 ### Wie ben ik? na het uitloggen met het bearer token (verwacht: 200, een JWT blijft geldig tot het vervalt)
 GET {{base}}/me
 Authorization: Bearer {{tokenClient}}
+
+### Profielfoto uploaden (verwacht: 200 en de gebruiker met het veld avatar). Zet een kleine foto.png naast dit bestand.
+POST {{baseUrl}}/me/avatar
+Authorization: Bearer {{token}}
+Content-Type: multipart/form-data; boundary=grens
+
+--grens
+Content-Disposition: form-data; name="avatar"; filename="foto.png"
+Content-Type: image/png
+
+< ./foto.png
+--grens--

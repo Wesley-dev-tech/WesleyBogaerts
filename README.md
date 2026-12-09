@@ -79,6 +79,8 @@ Elke fout is JSON in de vorm `{ "error": "..." }`. Ingelogd betekent: een geldig
 | GET | `/me` | ingelogd | geen | 200, 401 |
 | PUT | `/me` | ingelogd | `firstName`, `lastName`, `phone` | 200, 400, 401 |
 | PUT | `/me/password` | ingelogd | `currentPassword`, `newPassword` | 204, 400, 401 |
+| POST | `/me/avatar` | ingelogd | `multipart/form-data` met het veld `avatar` (jpg, png of webp, max 2 MB) | 200, 400, 401 |
+| GET | `/uploads/:bestand` | ingelogd | geen (de profielfoto zelf) | 200, 401, 404 |
 | GET | `/clients` | superadmin, noc | geen | 200, 401, 403 |
 | POST | `/clients` | superadmin, noc | `email`, `password`, `firstName`, `lastName`, `phone`, `companyId` | 201, 400, 401, 403, 409 |
 | PUT | `/clients/:id` | superadmin, noc | `email`, `firstName`, `lastName`, `phone`, `companyId` | 200, 400, 401, 403, 404, 409 |
@@ -119,7 +121,7 @@ Goed om te weten:
 
 ### Mijn drie belangrijkste prompts
 
-1. De startprompt: "Je bouwt vandaag met mij mijn examenopdracht voor SyntraPXL: een Express-REST API met MySQL database in TablePlus en een Angular-app. Behandel het als een echte opdracht." Met daarbij de regels: strikt de structuur en syntax van de cursus, Angular met signals en zonder RxJS, eerst een plan en pas bouwen na mijn akkoord, een branch per onderdeel met een pull request naar `develop`.
+1. De startprompt: "Je bouwt vandaag met mij mijn examenopdracht voor SyntraPXL: een Express-REST API met MySQL database in TablePlus en een Angular-app. Behandel het als een echte opdracht." Met daarbij de regels: Angular met signals en zonder RxJS, eerst een plan en pas bouwen na mijn akkoord, een branch per onderdeel met een pull request naar `develop`.
 2. "Hoe staat het in de cursus uitgelegd wat het stuk over Resend betreft en pas dit exact hetzelfde toe op deze opdracht." De mailcode moest letterlijk `resend.md` volgen.
 3. "Bekijk dit als een betalende opdracht van een datacenter. De app ziet er kinderachtig en slecht uit, dit durf ik niet opleveren aan mijn klant als dit echt zou zijn." Hiermee kreeg de hele app op elke pagina dezelfde zakelijke opbouw.
 

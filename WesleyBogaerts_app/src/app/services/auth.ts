@@ -19,6 +19,24 @@ export class Auth {
   isLoggedIn = computed(() => this.user() !== null);
 
   // Voornaam en achternaam voor in de kop
+  // Het adres van de profielfoto, of null als er geen is. /api ervoor: de foto komt via de proxy van de API.
+  avatarUrl = computed(() => {
+    const user = this.user();
+    if (user === null || !user.avatar) {
+      return null;
+    }
+    return '/api/uploads/' + user.avatar;
+  });
+
+  // De eerste letter van de voornaam en van de achternaam, voor wie nog geen foto heeft
+  initials = computed(() => {
+    const user = this.user();
+    if (user === null) {
+      return '';
+    }
+    return (user.firstName.charAt(0) + user.lastName.charAt(0)).toUpperCase();
+  });
+
   fullName = computed(() => {
     const user = this.user();
     if (user === null) {
@@ -78,6 +96,16 @@ export class Auth {
     } catch {
       // Geen verbinding met de server: de gebruiker blijft zoals hij was
     }
+  }
+
+  // Een profielfoto uploaden. Een bestand sturen we als FormData, niet als JSON: de browser zet dan zelf de
+  // juiste Content-Type. De naam avatar is dezelfde als in upload.single('avatar') op de server.
+  async uploadAvatar(file: File) {
+    const formData = new FormData();
+    formData.append('avatar', file);
+
+    const user = await api('/me/avatar', { method: 'POST', body: formData });
+    this.user.set(user);   // de server stuurt de gebruiker met zijn nieuwe foto terug
   }
 
   // Eigen gegevens aanpassen: de server stuurt de bijgewerkte gebruiker terug

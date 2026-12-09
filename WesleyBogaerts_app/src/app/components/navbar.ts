@@ -23,7 +23,7 @@ import { NavLinks } from './nav-links';
       <div id="main-menu" class="menu">
         <nav aria-label="Hoofdmenu" (click)="closeMenu()"><app-nav-links /></nav>
         <div class="account">
-          <span class="who"><span class="name">{{ auth.fullName() }}</span><span class="role">{{ auth.roleName() }}</span></span>
+          <span class="who">@if (auth.avatarUrl()) { <img class="avatar" [src]="auth.avatarUrl()" alt="" width="28" height="28" /> }<span class="name">{{ auth.fullName() }}</span><span class="role">{{ auth.roleName() }}</span></span>
           <button type="button" class="btn btn-outline" (click)="logout()">
             <fa-icon [icon]="faRightFromBracket" /> Uitloggen
           </button>
@@ -59,6 +59,8 @@ import { NavLinks } from './nav-links';
       }
       .who { display: inline-flex; align-items: center; gap: var(--space-2); white-space: nowrap; }
       .who .name { font-weight: 600; }
+      /* De profielfoto, klein en rond, links van de naam */
+      .who .avatar { width: 1.75rem; height: 1.75rem; border-radius: 50%; object-fit: cover; }
       .who .role { padding-left: var(--space-2); border-left: 1px solid var(--color-line); color: var(--color-line); }
     }
   `]

@@ -3,18 +3,20 @@ import { ProfileStats } from '../components/profile-stats';
 import { PersonalDataForm } from '../components/personal-data-form';
 import { PasswordForm } from '../components/password-form';
 import { ProfileRights } from '../components/profile-rights';
+import { ProfilePhoto } from '../components/profile-photo';
 
 // Mijn profiel (voor elke rol): bovenaan 1 kader met de titel en de tegels, daaronder 2 even hoge kaders
 // naast elkaar met de eigen gegevens en het wachtwoord, en dan het kader "Wat je mag doen" met de rechten
 // van de rol, dat de pagina vult tot onderaan. Zelfde opbouw als de lijst van badgeowners.
 @Component({
   selector: 'app-profile',
-  imports: [ProfileStats, PersonalDataForm, PasswordForm, ProfileRights],
+  imports: [ProfileStats, PersonalDataForm, PasswordForm, ProfileRights, ProfilePhoto],
   template: `
     <div class="page fill">
       <section class="panel page-top">
         <header class="page-head">
           <h1><span class="line-icon line-icon-user" aria-hidden="true"></span> Mijn profiel</h1>
+          <app-profile-photo />
         </header>
         <app-profile-stats />
       </section>

@@ -13,12 +13,15 @@ import companyRoutes from './routes/companies.js';
 import infrastructureRoutes from './routes/infrastructure.js';
 import scannerRoutes from './routes/scanner.js';
 import contactRoutes from './routes/contact.js';
+import { auth } from './middleware/auth.js';
 
 const app = express();
 // Deze 3 lopen voor elke request, nog voor een route aan de beurt komt
 app.use(express.json());              // body van requests als JSON inlezen
 app.use(cookieParser());              // cookies inlezen in req.cookies
 app.use(express.static('public'));    // docs.html en openapi.yaml serveren
+// De profielfoto's uit de map uploads. auth staat ervoor: enkel wie ingelogd is, kan een foto opvragen.
+app.use('/uploads', auth, express.static('uploads'));
 
 // De routes, per onderwerp in een eigen bestand.
 // Elke route schrijft haar volledige pad (bv. /clients/:id), daarom staat hier geen prefix.
@@ -45,6 +48,10 @@ app.use((err, req, res, next) => {
   // De client stuurde geen geldige JSON (bv. een vergeten aanhalingsteken): dat is een 400, geen 500
   if (err.type === 'entity.parse.failed') {
     return res.status(400).json({ error: 'De body is geen geldige JSON' });
+  }
+  // multer weigerde het bestand, bv. omdat het groter is dan 2 MB: ook dat is een fout van de client
+  if (err.name === 'MulterError') {
+    return res.status(400).json({ error: 'Kies een foto van hoogstens 2 MB' });
   }
   // Andere fouten van de client krijgen van Express zelf een status tussen 400 en 499 mee in err.status:
   // een te grote body (413), een charset die we niet kennen (415) of een kapotte code in de URL zoals %zz (400).

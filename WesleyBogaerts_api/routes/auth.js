@@ -5,6 +5,9 @@
 import express from 'express';
 import bcrypt from 'bcrypt';
 import jwt from 'jsonwebtoken';
+import multer from 'multer';
+import fs from 'fs';
+import path from 'path';
 import db from '../db.js';
 import { auth } from '../middleware/auth.js';
 import { checkPassword, checkPersonalData, badgeStatus } from '../rules.js';
@@ -66,7 +69,7 @@ async function setLoginCookie(res, user) {
 async function findUserById(id) {
   const [rows] = await db.query(
     `SELECT u.id, u.email, u.role, u.first_name AS firstName, u.last_name AS lastName,
-            u.phone, u.company_id AS companyId, c.name AS companyName
+            u.phone, u.avatar, u.company_id AS companyId, c.name AS companyName
      FROM users u
      LEFT JOIN companies c ON c.id = u.company_id
      WHERE u.id = ?`,
@@ -175,6 +178,57 @@ router.get('/me', auth, async (req, res) => {
   if (typeof req.cookies.token === 'string') {
     await setLoginCookie(res, { id: user.id, email: user.email, role: user.role, company_id: user.companyId });
   }
+  res.json(user);
+});
+
+// Profielfoto's. multer leest het formulier (multipart/form-data) en bewaart het bestand in de map uploads.
+// Die map staat in .gitignore: geuploade bestanden komen nooit in git.
+const UPLOAD_DIR = 'uploads';
+fs.mkdirSync(UPLOAD_DIR, { recursive: true });
+
+// De types die we aanvaarden, met de extensie die het bestand krijgt
+const AVATAR_TYPES = { 'image/jpeg': '.jpg', 'image/png': '.png', 'image/webp': '.webp' };
+
+const storage = multer.diskStorage({
+  destination: (req, file, cb) => {
+    cb(null, UPLOAD_DIR);
+  },
+  // We kiezen de naam zelf (user-<id>-<tijd>.<ext>), nooit de naam die de gebruiker aan zijn bestand gaf
+  filename: (req, file, cb) => {
+    cb(null, 'user-' + req.user.id + '-' + Date.now() + AVATAR_TYPES[file.mimetype]);
+  },
+});
+
+const upload = multer({
+  storage: storage,
+  limits: { fileSize: 2 * 1024 * 1024 },   // hoogstens 2 MB, anders geeft multer een fout (400, zie server.js)
+  // Een ander type dan jpg, png of webp slaan we over: req.file is dan leeg
+  fileFilter: (req, file, cb) => {
+    cb(null, file.mimetype in AVATAR_TYPES);
+  },
+});
+
+// Een profielfoto uploaden, enkel voor jezelf (het id komt uit het token).
+// Het veld in het formulier heet avatar, zoals in upload.single('avatar').
+// In de database staat enkel de naam van het bestand. Het antwoord is de gebruiker met zijn nieuwe foto (200).
+router.post('/me/avatar', auth, upload.single('avatar'), async (req, res) => {
+  if (!req.file) {
+    return res.status(400).json({ error: 'Kies een foto (jpg, png of webp, maximaal 2 MB)' });
+  }
+
+  const [rows] = await db.query('SELECT avatar FROM users WHERE id = ?', [req.user.id]);
+  if (rows.length === 0) {
+    return res.status(404).json({ error: 'Gebruiker niet gevonden' });
+  }
+
+  await db.query('UPDATE users SET avatar = ? WHERE id = ?', [req.file.filename, req.user.id]);
+
+  // De vorige foto van deze gebruiker mag weg van de schijf. Lukt dat niet, dan is dat geen fout voor de gebruiker.
+  if (rows[0].avatar) {
+    fs.unlink(path.join(UPLOAD_DIR, rows[0].avatar), () => {});
+  }
+
+  const user = await findMe(req.user.id);
   res.json(user);
 });
 

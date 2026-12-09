@@ -21,7 +21,12 @@ import { Navbar } from './components/navbar';
 
         <div class="user">
           <span class="who">
-            <span class="line-icon line-icon-user" aria-hidden="true"></span>
+            <!-- Heeft de gebruiker een profielfoto, dan staat die hier klein en rond; anders het icoon -->
+            @if (auth.avatarUrl()) {
+              <img class="avatar" [src]="auth.avatarUrl()" alt="" width="28" height="28" />
+            } @else {
+              <span class="line-icon line-icon-user" aria-hidden="true"></span>
+            }
             <span class="name">{{ auth.fullName() }}</span>
             <span class="role">{{ auth.roleName() }}</span>
           </span>
@@ -55,6 +60,7 @@ import { Navbar } from './components/navbar';
       height: var(--button-height); font-size: var(--button-font-size); white-space: nowrap;
     }
     .who .line-icon { width: 1.25rem; height: 1.25rem; color: var(--color-line); }
+    .who .avatar { width: 1.75rem; height: 1.75rem; border-radius: 50%; object-fit: cover; }
     .who .name { font-weight: 600; }
     .who .role { padding-left: var(--space-2); border-left: 1px solid var(--color-line); color: var(--color-line); }
     /* Uitloggen: dezelfde marineblauwe knop, met een lichte rand zodat hij zichtbaar is op de marineblauwe kop */

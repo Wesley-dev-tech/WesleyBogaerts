@@ -63,6 +63,7 @@ CREATE TABLE users (
   first_name VARCHAR(100) NOT NULL,
   last_name VARCHAR(100) NOT NULL,
   phone VARCHAR(30) NULL,
+  avatar VARCHAR(255) NULL,          -- bestandsnaam van de profielfoto in de map uploads, NULL = geen foto
   company_id INT NULL,
   created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
   FOREIGN KEY (company_id) REFERENCES companies(id)
