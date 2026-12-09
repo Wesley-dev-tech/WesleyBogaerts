@@ -19,6 +19,7 @@ const badgeownerColumns = `
 
 // Een client ziet enkel de badgeowners van zijn eigen company.
 // De company komt uit het token, nooit uit de request.
+// Het extra stukje SQL is vaste tekst; de waarde gaat altijd via een ? mee (geen SQL-injectie).
 function reachFilter(user) {
   if (user.role === 'client') {
     return { sql: ' AND u.company_id = ?', params: [user.companyId] };
@@ -31,12 +32,13 @@ function withStatus(badgeowner) {
   return { ...badgeowner, status: badgeStatus(badgeowner) };
 }
 
-// Een duidelijke melding bij ER_DUP_ENTRY, afhankelijk van welke unieke sleutel botst
+// Een duidelijke melding bij ER_DUP_ENTRY, afhankelijk van welke unieke sleutel botst.
+// MySQL eindigt de melding met de naam van de sleutel, bv. "for key 'badges.badge_number'".
 function duplicateMessage(error) {
-  if (error.sqlMessage.includes('badge_number')) {
+  if (error.sqlMessage.endsWith("badge_number'")) {
     return 'Dit badgenummer is al in gebruik';
   }
-  if (error.sqlMessage.includes('email')) {
+  if (error.sqlMessage.endsWith("email'")) {
     return 'Dit e-mailadres is al in gebruik';
   }
   return 'Deze badge heeft al toegang tot deze serverruimte';
@@ -115,11 +117,13 @@ router.get('/badgeowners/:id', auth, allowRoles('superadmin', 'noc', 'security',
 
 // Nieuwe badgeowner met een langdurige of tijdelijke badge
 router.post('/badgeowners', auth, allowRoles('superadmin', 'noc', 'client'), async (req, res) => {
-  const { email, password, firstName, lastName, phone, badgeNumber, type, validFrom, validUntil } = req.body ?? {};
-  const serverRoomIds = req.body?.serverRoomIds ?? [];
+  const {
+    email, password, firstName, lastName, phone, companyId: bodyCompanyId,
+    badgeNumber, type, validFrom, validUntil, serverRoomIds = [],
+  } = req.body ?? {};
 
-  // Een client maakt altijd badgeowners aan voor zijn eigen company
-  const companyId = req.user.role === 'client' ? req.user.companyId : req.body?.companyId;
+  // Een client maakt altijd badgeowners aan voor zijn eigen company (uit het token, niet uit de body)
+  const companyId = req.user.role === 'client' ? req.user.companyId : bodyCompanyId;
 
   const error = checkEmail(email) ?? checkPassword(password) ??
     checkPersonalData(firstName, lastName, phone) ?? checkCompanyId(companyId) ??
