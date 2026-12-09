@@ -174,7 +174,13 @@ a { color: var(--color-ink); text-underline-offset: 2px; }
   left: 0;
   height: var(--field-gap);
   margin: 0;
+  font-size: 0.75rem;
+  line-height: 1;
   white-space: nowrap;
+}
+
+.stack .field-error fa-icon {
+  font-size: 0.75rem;
 }
 
 .stack > .form-error,

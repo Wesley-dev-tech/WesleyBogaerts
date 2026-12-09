@@ -1,150 +1,206 @@
 import { Component } from '@angular/core';
 
-// De toegang tot een serverruimte, zelf getekend: een gesloten deur in een donkere gang met een badgelezer ernaast.
-// Beweging enkel met CSS, in een lus van 8 seconden: een hand houdt een badge tegen de lezer, het lampje springt
-// van koraal naar lichtblauw, de deur draait open en licht uit de serverruimte valt op de vloer. Daarna gaat ze weer dicht.
+// Toegang in beeld in blueprintstijl: dunne lichtblauwe lijnen op marineblauw. Achteraan vult een raster met een
+// zachte gloed de hele band. Vooraan staan rechts van het kader met de begroeting 2 even grote tekeningen die als
+// geheel schalen, zodat nooit iets wordt afgesneden: de kaart van Belgie met een netwerk als neuronen
+// (cellen, axonen en dendrieten) en de plattegrond van een datacenter, waar 2 badges door de gangen rijden en
+// elke ruimte zacht oplicht als de badge passeert (lichtblauw: toegang, koraal: geen toegang).
 
-// De vloer in perspectief: alle voegen lopen naar 1 punt achter de deur (VX, VY). De vloer begint op FLOOR.
-const VX = 385, VY = 300, FLOOR = 470, BOTTOM = 600;
+const RIDE = 20;                                   // een badge doet 20 s over een gang
+const FROM = 14, TO = 396;                         // de gangen lopen van x 14 tot 396
+const LANES = [{ y: 97, start: -6 }, { y: 233, start: -16 }];   // 2 gangen, elk met een badge
 
-function floorJoints(): string {
-  let d = '';
-  const k = (BOTTOM - VY) / (FLOOR - VY);
-  for (let x = -455; x <= 1225; x += 70) d += `M${x} ${FLOOR}L${(VX + (x - VX) * k).toFixed(1)} ${BOTTOM}`;
-  for (const y of [478, 490, 508, 534, 570]) d += `M0 ${y}H800`;
-  return d;
+type Point = [number, number];
+
+// Lengte- en breedtegraad naar de kaart: 1 graad breedte is in Belgie ongeveer 1.57 keer 1 graad lengte
+const geo = ([lon, lat]: Point): Point => [12 + (lon - 2.54) * 100, 8 + (51.5 - lat) * 157];
+const BELGIUM: Point[] = [
+  [2.54, 51.09], [3.36, 51.37], [3.8, 51.2], [4.24, 51.37], [4.55, 51.48], [5.0, 51.47], [5.1, 51.43], [5.24, 51.26],
+  [5.82, 51.17], [5.69, 50.85], [5.68, 50.76], [6.02, 50.75], [6.27, 50.62], [6.4, 50.32], [6.12, 50.13], [5.75, 50.06],
+  [5.86, 49.73], [5.9, 49.5], [5.47, 49.5], [5.07, 49.78], [4.87, 49.8], [4.85, 50.14], [4.6, 49.98], [4.23, 49.96],
+  [4.11, 50.3], [3.68, 50.41], [3.17, 50.62], [3.22, 50.75], [2.95, 50.77], [2.87, 50.7], [2.63, 50.82],
+];
+const dist = (p: Point, list: Point[]) => Math.min(...list.map(q => Math.hypot(p[0] - q[0], p[1] - q[1])));
+// Kruisen de lijnstukken ab en cd elkaar?
+function cross(a: Point, b: Point, c: Point, d: Point): boolean {
+  const side = (p: Point, q: Point, r: Point) => Math.sign((q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0]));
+  return side(a, b, c) !== side(a, b, d) && side(c, d, a) !== side(c, d, b);
+}
+// Een licht gebogen lijn van a naar b: het controlepunt ligt een deel (bend) van de lengte opzij van het midden
+function curve(a: Point, b: Point, bend: number): string {
+  const mx = (a[0] + b[0]) / 2 - (b[1] - a[1]) * bend, my = (a[1] + b[1]) / 2 + (b[0] - a[0]) * bend;
+  return `M${a[0].toFixed(1)} ${a[1].toFixed(1)}Q${mx.toFixed(1)} ${my.toFixed(1)} ${b[0].toFixed(1)} ${b[1].toFixed(1)}`;
+}
+
+// Vaste "toeval" tussen 0 en 1: elke keer hetzelfde beeld
+const chance = (n: number) => { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
+// Ligt een punt binnen de omtrek? (een straal naar rechts snijdt de rand een oneven aantal keer)
+function inside([x, y]: Point, poly: Point[]): boolean {
+  let hit = false;
+  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+    const [[xi, yi], [xj, yj]] = [poly[i], poly[j]];
+    if ((yi > y) !== (yj > y) && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) hit = !hit;
+  }
+  return hit;
+}
+
+// Het netwerk als neuronen. 11 cellichamen liggen gelijkmatig over het land, minstens 22 binnen de grens: telkens het
+// punt dat het verst van de vorige ligt. Naburige cellen krijgen een gebogen axon, de kortste eerst en enkel als het
+// geen ander axon kruist. Elke cel krijgt 3 tot 5 korte gebogen dendrieten weg van haar axonen, met een bolletje.
+function network() {
+  const shape = BELGIUM.map(geo), spots: Point[] = [], cells: Point[] = [], axons: [number, number][] = [];
+  const fits = (p: Point, m: number) => [0, 1, 2, 3, 4, 5, 6, 7].every(k => inside([p[0] + m * Math.cos(k * 0.785), p[1] + m * Math.sin(k * 0.785)], shape));
+  for (let x = 0; x < 410; x += 6) for (let y = 0; y < 330; y += 6) if (fits([x, y], 22)) spots.push([x, y]);
+  cells.push(spots[Math.floor(spots.length / 2)]);
+  while (cells.length < 11) cells.push(spots.reduce((a, b) => (dist(b, cells) > dist(a, cells) ? b : a)));
+  const pairs = cells.flatMap((a, i) => cells.map((b, j): [number, number] => [i, j]).filter(([, j]) => j > i));
+  const len = ([i, j]: [number, number]) => Math.hypot(cells[i][0] - cells[j][0], cells[i][1] - cells[j][1]);
+  for (const e of pairs.sort((a, b) => len(a) - len(b))) {
+    const free = axons.every(f => f.some(n => e.includes(n)) || !cross(cells[e[0]], cells[e[1]], cells[f[0]], cells[f[1]]));
+    if (len(e) < 125 && free) axons.push(e);
+  }
+  let dendrites = '', tips = '';
+  const ends: Point[] = [];
+  cells.forEach((c, i) => {
+    const away = axons.filter(e => e.includes(i)).map(e => cells[e[0] === i ? e[1] : e[0]]).map(([x, y]) => Math.atan2(y - c[1], x - c[0]));
+    let made = 0;
+    for (let k = 0; k < 12 && made < 5; k++) {
+      const a = i * 0.9 + k * 0.524, r = 17 + chance(i * 12 + k) * 9, tip: Point = [c[0] + r * Math.cos(a), c[1] + r * Math.sin(a)];
+      const clear = away.every(b => Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b))) > 0.6);
+      if (clear && fits(tip, 7) && dist(tip, cells.filter(q => q !== c)) > 30 && (ends.length === 0 || dist(tip, ends) > 12)) {
+        dendrites += curve(c, tip, k % 2 ? 0.2 : -0.2);
+        tips += `M${tip[0].toFixed(1)} ${tip[1].toFixed(1)}h0`;
+        ends.push(tip);
+        made++;
+      }
+    }
+  });
+  return {
+    outline: 'M' + shape.map(p => p.map(n => n.toFixed(1)).join(' ')).join('L') + 'Z', dendrites, tips,
+    cells: cells.map(([x, y], i) => ({ x, y, delay: `${(-chance(i + 0.8) * 7).toFixed(2)}s` })),
+    axons: axons.map(([i, j], k) => ({ d: curve(cells[i], cells[j], k % 2 ? 0.1 : -0.1), delay: `${(-chance(k + 0.3) * 6).toFixed(2)}s` })),
+  };
+}
+
+// Wanneer de badge op een gang langs x komt, als negatieve vertraging binnen de rit
+function arrival(x: number, lane: number): string {
+  const t = ((lane === 0 ? x - FROM : TO - x) / (TO - FROM)) * RIDE + LANES[lane].start;
+  return `${(((t % RIDE) + RIDE) % RIDE - RIDE).toFixed(2)}s`;
+}
+
+// 2 zalen van 190 op 320 met 3 kolommen serverruimtes en 4 rijen: elke gang heeft ruimtes aan beide kanten.
+// Elke ruimte krijgt 2 rijen rekken en een deur naar de gang met een lezer ernaast.
+function plan() {
+  const rows = [{ y: 17, h: 68, door: 85, lane: 0 }, { y: 109, h: 50, door: 109, lane: 0 },
+    { y: 171, h: 50, door: 221, lane: 1 }, { y: 245, h: 68, door: 245, lane: 1 }];
+  const out = { halls: '', walls: '', racks: '', doors: '', readers: '', rooms: [] as { d: string; deny: boolean; delay: string }[] };
+  for (const hx of [5, 215]) {
+    out.halls += `M${hx} 5h190v320h-190Z`;
+    for (let c = 0; c < 3; c++) for (const r of rows) {
+      const x = hx + 10 + c * 60, w = 52, cx = x + w / 2, room = `M${x} ${r.y}h${w}v${r.h}h${-w}Z`;
+      out.walls += room;
+      for (const f of [0.28, 0.6]) out.racks += `M${x + 8} ${r.y + r.h * f}h${w - 16}v5h${16 - w}Z`;
+      out.doors += `M${cx - 8} ${r.door}h16`;
+      out.readers += `M${cx + 13} ${r.door + (r.door === r.y ? -4 : 4)}h0`;
+      out.rooms.push({ d: room, deny: out.rooms.length % 7 === 4, delay: arrival(cx, r.lane) });
+    }
+  }
+  return out;
 }
 
 @Component({
   selector: 'app-access-door',
   template: `
-    <svg viewBox="100 70 640 480" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-      <defs>
-        <linearGradient id="ad-room" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" class="stop-surface" stop-opacity="0.95" /><stop offset="1" class="stop-line" stop-opacity="0.75" />
-        </linearGradient>
-        <linearGradient id="ad-spill" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" class="stop-line" stop-opacity="0.45" /><stop offset="1" class="stop-line" stop-opacity="0" />
-        </linearGradient>
-        <radialGradient id="ad-shade" cx="420" cy="300" r="420" gradientUnits="userSpaceOnUse">
-          <stop offset="0.45" class="stop-ink" stop-opacity="0" /><stop offset="1" class="stop-ink" stop-opacity="0.8" />
-        </radialGradient>
-      </defs>
-
-      <!-- De muur met panelen, een plint en de vloer. Getekend op 800 x 600, het beeld toont het middelste stuk. -->
-      <rect class="wall" width="800" height="600" />
-      <path class="seam" d="M110 0V462M200 0V462M570 0V462M680 0V462M0 60H800" />
-      <rect class="base" y="462" width="800" height="8" />
-      <rect class="floor" y="470" width="800" height="130" />
-      <path class="joint" [attr.d]="joints" />
-
-      <!-- Achter de deur: de verlichte serverruimte met 2 kasten -->
-      <rect fill="url(#ad-room)" x="300" y="150" width="160" height="320" />
-      <g class="racks">
-        <rect x="356" y="214" width="42" height="256" /><rect x="408" y="214" width="42" height="256" />
-      </g>
-      <path class="rack-led" d="M362 232h8v3h-8zM362 252h8v3h-8zM362 290h8v3h-8zM414 240h8v3h-8zM414 272h8v3h-8zM414 318h8v3h-8z" />
-      <path class="spill" fill="url(#ad-spill)" d="M300 470H460L540 600H190Z" />
-
-      <!-- Het deurblad draait naar binnen rond de scharnieren links -->
-      <g class="leaf">
-        <rect class="door-base" x="300" y="150" width="160" height="320" />
-        <rect class="door" x="300" y="150" width="160" height="320" />
-        <rect class="plate" x="350" y="196" width="60" height="38" rx="3" />
-        <path class="lock" d="M372 213v-4a8 8 0 0 1 16 0v4M368 213h24v14h-24z" />
-        <path class="handle" d="M436 318h-26" />
-        <rect class="handle-rose" x="432" y="308" width="10" height="34" rx="3" />
-      </g>
-      <rect class="frame" x="292" y="142" width="176" height="328" />
-
-      <!-- De badgelezer met het lampje: koraal is dicht, lichtblauw is open -->
-      <rect class="reader" x="516" y="254" width="48" height="104" rx="6" />
-      <path class="reader-mark" d="M530 300a14 14 0 0 1 20 0M534 306a8 8 0 0 1 12 0" />
-      <circle class="led-closed" cx="540" cy="272" r="6" />
-      <circle class="led-open" cx="540" cy="272" r="6" />
-      <circle class="ring" cx="540" cy="306" r="40" />
-
-      <!-- De hand met de badge komt van rechts -->
-      <g class="hand">
-        <g transform="rotate(-8 540 330)">
-          <path class="sleeve" d="M640 318H860V400H640Z" />
-          <rect class="cuff" x="628" y="314" width="16" height="90" rx="3" />
-          <path class="palm" d="M566 322C580 310 612 310 630 318V398C608 408 580 404 566 390Z" />
-          <rect class="card" x="508" y="288" width="66" height="94" rx="5" />
-          <path class="card-top" d="M508 293a5 5 0 0 1 5-5h56a5 5 0 0 1 5 5v9h-66z" />
-          <rect class="card-photo" x="516" y="312" width="20" height="24" rx="2" />
-          <path class="card-text" d="M542 316h22M542 326h16M516 348h44M516 358h30" />
-          <rect class="thumb" x="556" y="338" width="50" height="18" rx="9" transform="rotate(-18 581 347)" />
-        </g>
-      </g>
-
-      <rect fill="url(#ad-shade)" width="800" height="600" />
-    </svg>
+    <div class="ad" aria-hidden="true">
+      <svg class="ad-bg" viewBox="0 0 1600 400" preserveAspectRatio="xMidYMid slice">
+        <defs>
+          <pattern id="ad-grid" width="40" height="40" patternUnits="userSpaceOnUse"><path class="grid" d="M40 0H0V40" /></pattern>
+          <radialGradient id="ad-wash" cx="1000" cy="200" r="900" gradientUnits="userSpaceOnUse">
+            <stop offset="0" class="stop-line" stop-opacity="0.14" /><stop offset="1" class="stop-line" stop-opacity="0.03" />
+          </radialGradient>
+          <radialGradient id="ad-glow"><stop offset="0" class="stop-line" stop-opacity="0.5" /><stop offset="1" class="stop-line" stop-opacity="0" /></radialGradient>
+        </defs>
+        <rect class="base" width="1600" height="400" />
+        <rect fill="url(#ad-wash)" width="1600" height="400" /><rect fill="url(#ad-grid)" width="1600" height="400" />
+      </svg>
+      <div class="ad-row">
+        <!-- De kaart van Belgie met het netwerk -->
+        <div class="ad-cell"><svg viewBox="0 0 410 330">
+          <path class="country" [attr.d]="net.outline" />
+          @for (a of net.axons; track $index) {
+            <path class="axon" [attr.d]="a.d" /><path class="spark" pathLength="100" [attr.d]="a.d" [style.animation-delay]="a.delay" />
+          }
+          <path class="dendrite" [attr.d]="net.dendrites" /><path class="tip" [attr.d]="net.tips" />
+          @for (c of net.cells; track $index) {
+            <circle class="halo" fill="url(#ad-glow)" r="15" [attr.cx]="c.x" [attr.cy]="c.y" [style.animation-delay]="c.delay" />
+            <circle class="cell" r="5" [attr.cx]="c.x" [attr.cy]="c.y" />
+          }
+        </svg></div>
+        <!-- De plattegrond: zalen, serverruimtes die oplichten, rekken, deuren, lezers en 2 badges -->
+        <div class="ad-cell"><svg viewBox="0 0 410 330">
+          <path class="hall" [attr.d]="plan.halls" />
+          <path class="lane" d="M0 97H410M0 233H410" />
+          @for (r of plan.rooms; track $index) {
+            <path [attr.class]="r.deny ? 'room deny' : 'room'" [attr.d]="r.d" [style.animation-delay]="r.delay" />
+          }
+          <path class="wall" [attr.d]="plan.walls" /><path class="rack" [attr.d]="plan.racks" />
+          <path class="door" [attr.d]="plan.doors" /><path class="reader" [attr.d]="plan.readers" />
+          @for (lane of lanes; track $index) {
+            <g [attr.class]="'ad-badge b' + $index" [style.animation-delay]="lane.start + 's'">
+              <circle fill="url(#ad-glow)" r="13" /><rect class="ad-card" x="-7" y="-5" width="14" height="10" rx="2" />
+            </g>
+          }
+        </svg></div>
+      </div>
+    </div>
   `,
   styles: [`
-    svg { width: 100%; height: 100%; display: block; }
-    .stop-ink { stop-color: var(--color-ink); }
-    .stop-line { stop-color: var(--color-line); }
-    .stop-surface { stop-color: var(--color-surface); }
-    .wall { fill: var(--color-header); }
-    .seam, .joint { fill: none; stroke: var(--color-line); stroke-width: 1; stroke-opacity: 0.12; }
-    .base { fill: var(--color-line); fill-opacity: 0.12; }
-    .floor { fill: var(--color-line); fill-opacity: 0.05; }
-    .joint { stroke-opacity: 0.1; }
-    .racks { fill: var(--color-ink); fill-opacity: 0.85; }
-    .rack-led { fill: var(--color-line); }
-    .door-base { fill: var(--color-ink); }
-    .door { fill: var(--color-line); fill-opacity: 0.16; stroke: var(--color-line); stroke-opacity: 0.4; stroke-width: 1; }
-    .plate { fill: var(--color-surface); fill-opacity: 0.85; }
-    .lock { fill: none; stroke: var(--color-ink); stroke-width: 3; stroke-linejoin: round; }
-    .handle { stroke: var(--color-line); stroke-width: 6; stroke-linecap: round; stroke-opacity: 0.8; }
-    .handle-rose { fill: var(--color-line); fill-opacity: 0.5; }
-    .frame { fill: none; stroke: var(--color-line); stroke-width: 6; stroke-opacity: 0.35; }
-    .reader { fill: var(--color-ink); stroke: var(--color-line); stroke-width: 2; stroke-opacity: 0.5; }
-    .reader-mark { fill: none; stroke: var(--color-line); stroke-width: 2.5; stroke-linecap: round; stroke-opacity: 0.6; }
-    .led-closed { fill: var(--color-accent); }
-    .led-open { fill: var(--color-line); opacity: 0; }
-    .ring { fill: none; stroke: var(--color-line); stroke-width: 2; opacity: 0; }
-    .sleeve { fill: var(--color-line); fill-opacity: 0.22; }
-    .cuff { fill: var(--color-line); fill-opacity: 0.4; }
-    .palm, .thumb { fill: var(--color-line); stroke: var(--color-ink); stroke-width: 2; }
-    .card { fill: var(--color-surface); }
-    .card-top { fill: var(--color-ink); }
-    .card-photo { fill: var(--color-line); }
-    .card-text { stroke: var(--color-ink); stroke-width: 3; stroke-opacity: 0.45; stroke-linecap: round; }
-    .spill { opacity: 0; }
-
-    /* 1 lus van 8 s: de hand komt (1 tot 2.4 s), het lampje springt om (2.6 s), de hand gaat weg en
-       de deur draait open (3 tot 4 s), blijft open tot 6.2 s en valt dicht; daarna springt het lampje terug */
-    .hand, .leaf, .led-open, .ring, .spill { animation: 8s ease-in-out infinite; }
-    .hand { animation-name: hand; }
-    .leaf { transform-box: view-box; transform-origin: 300px 310px; animation-name: leaf; }
-    .led-open { animation-name: led; animation-timing-function: steps(1, end); }
-    .ring { transform-box: fill-box; transform-origin: center; animation-name: ring; animation-timing-function: ease-out; }
-    .spill { animation-name: spill; }
-    @keyframes hand {
-      0%, 12% { transform: translate(320px, 60px); opacity: 0; }
-      16% { opacity: 1; }
-      30%, 38% { transform: translate(0, 0); }
-      52% { opacity: 1; }
-      56%, 100% { transform: translate(320px, 60px); opacity: 0; }
-    }
-    @keyframes led { 0% { opacity: 0; } 32% { opacity: 1; } 92% { opacity: 0; } }
-    @keyframes ring { 0%, 31% { transform: scale(0.5); opacity: 0; } 33% { opacity: 0.8; } 44%, 100% { transform: scale(1.5); opacity: 0; } }
-    @keyframes leaf {
-      0%, 38% { transform: scaleX(1); }
-      50%, 77% { transform: scaleX(0.28); }
-      90%, 100% { transform: scaleX(1); }
-    }
-    @keyframes spill { 0%, 38% { opacity: 0; } 50%, 77% { opacity: 1; } 90%, 100% { opacity: 0; } }
-
-    /* Wie minder beweging wil, ziet een stilstaand beeld: de deur dicht, het lampje koraal en geen hand */
+    .ad { position: relative; width: 100%; height: 100%; overflow: hidden; }
+    .ad-bg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+    /* Rechts van het kader: kaart en plattegrond even groot naast elkaar, met minstens 2rem en verder gelijke ruimte
+       ervoor, ertussen en erna. Is de band te smal, dan krimpen ze allebei evenveel en blijven ze verticaal gecentreerd.
+       De klassen beginnen met ad-, want Bootstrap heeft zelf al .row, .card en .badge. */
+    .ad-row { position: absolute; top: var(--space-6); bottom: var(--space-6); left: calc(var(--space-6) + 26rem); right: 0;
+      display: flex; justify-content: space-evenly; gap: var(--space-6); padding: 0 var(--space-6); }
+    .ad-cell { height: 100%; aspect-ratio: 41 / 33; min-width: 0; flex: 0 1 auto; }
+    .ad-cell svg { display: block; width: 100%; height: 100%; }
+    /* Op gsm en tablet ligt het kader over de volle breedte: dan enkel het raster */
+    @media (max-width: 1023.98px) { .ad-row { display: none; } }
+    .base { fill: var(--color-header); } .stop-line { stop-color: var(--color-line); }
+    .grid, .axon, .dendrite, .lane, .wall { fill: none; stroke: var(--color-line); stroke-width: 1; stroke-linecap: round; }
+    .grid { stroke-width: 0.5; stroke-opacity: 0.1; } .axon { stroke-width: 1.8; stroke-opacity: 0.5; } .dendrite { stroke-opacity: 0.45; }
+    .lane { stroke-opacity: 0.25; stroke-dasharray: 4 6; } .wall { stroke-opacity: 0.5; }
+    .country, .hall { fill: var(--color-line); fill-opacity: 0.06; stroke: var(--color-line); stroke-width: 1.5; stroke-opacity: 0.6; stroke-linejoin: round; }
+    .rack { fill: var(--color-line); fill-opacity: 0.12; stroke: var(--color-line); stroke-width: 0.6; stroke-opacity: 0.4; }
+    .door { stroke: var(--color-surface); stroke-width: 2.5; stroke-opacity: 0.6; }
+    .reader { stroke: var(--color-line); stroke-width: 3.5; stroke-linecap: round; }
+    .cell, .ad-card { fill: var(--color-surface); }
+    .tip { stroke: var(--color-line); stroke-width: 4.5; stroke-linecap: round; stroke-opacity: 0.7; }
+    /* Een zacht lichtpuntje reist langs het axon van cel naar cel, de cellen gloeien traag op en af */
+    .spark { fill: none; stroke: var(--color-surface); stroke-width: 4; stroke-linecap: round; stroke-opacity: 0.55;
+      stroke-dasharray: 0 100; animation: spark 6s ease-in-out infinite; }
+    .halo { opacity: 0.4; animation: halo 7s ease-in-out infinite; }
+    .room { fill: var(--color-line); opacity: 0; animation: grant 20s ease-out infinite; }
+    .deny { fill: var(--color-accent); animation-name: deny; }
+    .ad-badge { animation: 20s linear infinite; } .b0 { animation-name: ride0; } .b1 { animation-name: ride1; }
+    @keyframes spark { 0% { stroke-dashoffset: 100; opacity: 0; } 15%, 85% { opacity: 1; } 100% { stroke-dashoffset: 0; opacity: 0; } }
+    @keyframes halo { 0%, 100% { opacity: 0.25; } 50% { opacity: 0.6; } }
+    /* De badge verschijnt aan het begin van de gang en verdwijnt aan het einde */
+    @keyframes ride0 { 0% { transform: translate(14px, 97px); opacity: 0; } 4%, 96% { opacity: 1; } 100% { transform: translate(396px, 97px); opacity: 0; } }
+    @keyframes ride1 { 0% { transform: translate(396px, 233px); opacity: 0; } 4%, 96% { opacity: 1; } 100% { transform: translate(14px, 233px); opacity: 0; } }
+    /* De ruimte licht zacht op als de badge aan de deur is en dooft traag uit; geen toegang knippert 2 keer */
+    @keyframes grant { 0% { opacity: 0; } 3% { opacity: 0.2; } 30%, 100% { opacity: 0; } }
+    @keyframes deny { 0%, 6% { opacity: 0; } 2%, 8% { opacity: 0.28; } 14%, 100% { opacity: 0; } }
+    /* Wie minder beweging wil, ziet een stilstaand beeld: de badges staan stil in de gang, geen pulsen */
     @media (prefers-reduced-motion: reduce) {
-      .hand, .leaf, .led-open, .ring, .spill { animation: none; }
-      .hand { opacity: 0; }
+      .spark, .halo, .room, .ad-badge { animation: none; }
+      .spark { opacity: 0; }
+      .b0 { transform: translate(130px, 97px); } .b1 { transform: translate(300px, 233px); }
     }
   `]
 })
 export class AccessDoor {
-  readonly joints = floorJoints();
+  readonly net = network();
+  readonly plan = plan();
+  readonly lanes = LANES;
 }
