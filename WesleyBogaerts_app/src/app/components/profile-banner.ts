@@ -15,9 +15,12 @@ import { AccessDoor } from '../brand/access-door';
         <section class="panel welcome">
           <h1 class="panel-title"><span class="line-icon line-icon-user" aria-hidden="true"></span> Welkom bij AccessDesk</h1>
           <p class="name">{{ auth.fullName() }}</p>
-          @if (user.companyName) {
-            <p class="company"><span class="line-icon line-icon-company" aria-hidden="true"></span> {{ user.companyName }}</p>
-          }
+          <ul class="info-rows">
+            <li><span class="label">Rol</span><span class="value">{{ auth.roleName() }}</span></li>
+            @if (user.companyName) {
+              <li><span class="label">Company</span><span class="value">{{ user.companyName }}</span></li>
+            }
+          </ul>
         </section>
       }
     </div>
@@ -29,12 +32,15 @@ import { AccessDoor } from '../brand/access-door';
     }
     .art { position: absolute; inset: 0; display: block; }
     .welcome { position: relative; width: 26rem; }
-    .welcome { display: flex; flex-direction: column; gap: var(--space-3); }
-    .welcome .panel-title { font-size: 1.75rem; white-space: nowrap; }
-    /* De naam groot en vet, de company met een icoon ervoor */
-    .name { margin: 0; font-size: 2.25rem; font-weight: 600; line-height: 1.15; white-space: nowrap; }
-    .company { margin: 0; display: flex; align-items: center; gap: var(--space-2); font-size: var(--text-lg); white-space: nowrap; }
-    .company .line-icon { width: 1.4rem; height: 1.4rem; color: var(--color-line); }
+    /* Opbouw zoals de andere kaders: titel met icoon rechts, de naam groot, een dunne lijn en dan de gegevens.
+       Alles begint op dezelfde lijn links en de ruimtes ertussen zijn gelijk. */
+    .welcome { display: flex; flex-direction: column; gap: var(--space-4); }
+    .welcome .panel-title { margin: 0; font-size: var(--text-panel-title); white-space: nowrap; }
+    .name {
+      margin: 0; padding-bottom: var(--space-4); border-bottom: 1px solid var(--color-line);
+      font-size: 2.25rem; font-weight: 600; line-height: 1.15; white-space: nowrap;
+    }
+    .welcome .info-rows { gap: var(--space-2); }
     @media (max-width: 1023.98px) {
       .banner { padding: var(--space-4); }
       .welcome { width: 100%; }
