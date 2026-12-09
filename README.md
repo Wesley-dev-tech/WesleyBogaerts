@@ -129,10 +129,10 @@ Goed om te weten:
 
 ### Waar ik de code van de AI heb aangepast of verbeterd
 
-1. **Resend.** De AI zette de mailcode in een apart bestand `mail.js`. In de cursus (`resend.md`) staan de Resend-client en `resend.emails.send` rechtstreeks in de route, met `replyTo`. Ik liet het herschrijven zoals de cursus, want de cursus gaat voor op eigen gewoontes van de AI.
+1. **Resend.** De AI zette de mailcode in een apart bestand `mail.js`. In de cursus (`resend.md`) staan de Resend-client en `resend.emails.send` rechtstreeks in de route, met `replyTo`.
 2. **Superadmin en de scanner.** De AI liet op `GET /scanner/check` enkel het scanner-token toe, waardoor de superadmin 401 kreeg. De opdracht zegt dat de superadmin overal toegang toe heeft, dus `scannerAuth` aanvaardt nu ook een ingelogde superadmin.
 3. **Een id zoals `6abc`.** De AI liet `GET /badgeowners/6abc` de badgeowner met id 6 teruggeven, omdat MySQL `6abc` leest als 6. Na mijn eindtest controleert elke route met een id eerst met `isId()` en antwoordt ze 404.
-4. **Child routes, `@Injectable` en `pattern()`.** De AI gebruikte child routes, `@Injectable` en de validator `pattern()`. Dat staat niet in de cursus. Het werden platte routes, `@Service()` en enkel `required`, `minLength`, `maxLength` en `email`.
+4. **Child routes, `@Injectable` en `pattern()`.** De AI gebruikte child routes, `@Injectable` en de validator `pattern()`. Dat staat niet in de cursus. Het werden routes, `@Service()` en enkel `required`, `minLength`, `maxLength` en `email`.
 5. **Foutmeldingen.** De AI liet een kader of venster groeien zodra er een foutmelding verscheen, waardoor de pagina versprong. Een melding heeft nu een vaste plaats onder haar veld en in de voet van een venster, zodat kaders en vensters altijd even groot blijven.
 6. **Van kaarten naar een zakelijke opbouw.** De AI bouwde de lijsten eerst als kaarten onder een grote illustratie. Ik vond dat niet professioneel genoeg voor een datacenter en liet de hele app herbouwen: 1 lichte achtergrond, een kader met tegels en 1 kader met een compacte tabel, filters en paginering, op elke pagina hetzelfde.
 7. **Vanzelf uitgelogd.** De AI gaf de login-cookie 1 uur en logde de gebruiker uit bij elke fout van de server. Ik werd daardoor zelf geregeld uitgelogd. De cookie is nu 30 dagen geldig, wordt vernieuwd bij elk bezoek, en de app logt enkel nog uit als je zelf op Uitloggen klikt of als de server zegt dat je sessie ongeldig is.
