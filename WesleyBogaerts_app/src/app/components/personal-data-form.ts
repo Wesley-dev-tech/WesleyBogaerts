@@ -1,5 +1,5 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
-import { form, FormField, required, maxLength } from '@angular/forms/signals';
+import { form, FormField, required, maxLength, pattern } from '@angular/forms/signals';
 import { FaIconComponent } from '@fortawesome/angular-fontawesome';
 import { faCircleCheck, faCircleExclamation, faFloppyDisk } from '@fortawesome/free-solid-svg-icons';
 import { Auth } from '../services/auth';
@@ -72,8 +72,10 @@ export class PersonalDataForm implements OnInit {
   // Dezelfde regels als checkPersonalData in de API
   personalForm = form(this.personalModel, (field) => {
     required(field.firstName, { message: 'Vul je voornaam in' });
+    pattern(field.firstName, /\S/, { message: 'Vul je voornaam in' });   // enkel spaties telt niet als ingevuld
     maxLength(field.firstName, 100, { message: 'Maximaal 100 tekens' });
     required(field.lastName, { message: 'Vul je achternaam in' });
+    pattern(field.lastName, /\S/, { message: 'Vul je achternaam in' });
     maxLength(field.lastName, 100, { message: 'Maximaal 100 tekens' });
     maxLength(field.phone, 30, { message: 'Maximaal 30 tekens' });
   });

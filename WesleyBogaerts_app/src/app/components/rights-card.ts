@@ -28,7 +28,7 @@ const ROLE_RIGHTS = {
   `]
 })
 export class RightsCard {
-  auth = inject(Auth);
+  private auth = inject(Auth);
 
   // Wat de ingelogde gebruiker mag, volgens zijn rol
   rights = computed(() => {

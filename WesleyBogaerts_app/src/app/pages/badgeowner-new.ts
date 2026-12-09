@@ -54,7 +54,7 @@ export class BadgeownerNew implements OnInit {
   private auth = inject(Auth);
   private store = inject(BadgeownerStore);
   private router = inject(Router);
-  draft = inject(NewBadgeownerDraft);
+  private draft = inject(NewBadgeownerDraft);
 
   faList = faList;
 

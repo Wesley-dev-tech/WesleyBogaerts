@@ -63,6 +63,7 @@ export class NewBadgeownerDraft {
   reset() {
     this.badgeownerForm().reset(this.emptyDraft());
     this.selectedRoomIds.set([]);
+    this.lookups.clearRooms();   // geen ruimtes van een company die eerder gekozen was
     this.errorMessage.set('');
     this.sending.set(false);
   }
