@@ -47,6 +47,8 @@ import { LoginForm } from '../../components/login-form/login-form';
       display: flex; flex-direction: column; justify-content: center;
       padding: var(--space-6) max(var(--space-6), calc(50% - 200px)); background: var(--color-surface);
     }
+    /* De titel en het formulier van login-form.ts staan zelf in dit vlak, alsof ze hier in de template stonden */
+    app-login-form { display: contents; }
     /* Gsm: het formulier onderaan, het donkere vlak met het logo vult de rest van het scherm */
     @media (max-width: 767.98px) {
       .screen { grid-template-columns: minmax(0, 1fr); grid-template-rows: 1fr auto; }

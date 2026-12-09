@@ -32,13 +32,19 @@ import { Lookups } from '../../services/lookups';
       @if (draft.showHall()) {
         <div class="field">
           <label class="form-label" for="new-hall">Zaal</label>
-          <select id="new-hall" class="form-select" [formField]="draft.draftForm.hallId"
-                  [title]="draft.model().datacenterId === '' ? 'Kies eerst een datacenter' : ''">
-            <option value="">{{ draft.model().datacenterId === '' ? 'Kies eerst een datacenter' : 'Kies een zaal' }}</option>
-            @for (item of halls(); track item.id) {
-              <option [value]="item.id">{{ item.name }}</option>
-            }
-          </select>
+          <!-- De zaal kan je pas kiezen als er een datacenter gekozen is: tot dan staat er een keuzelijst die uit staat -->
+          @if (draft.model().datacenterId === '') {
+            <select id="new-hall" class="form-select" disabled title="Kies eerst een datacenter">
+              <option value="">Kies een zaal</option>
+            </select>
+          } @else {
+            <select id="new-hall" class="form-select" [formField]="draft.draftForm.hallId">
+              <option value="">Kies een zaal</option>
+              @for (item of halls(); track item.id) {
+                <option [value]="item.id">{{ item.name }}</option>
+              }
+            </select>
+          }
           @if (draft.draftForm.hallId().touched() && draft.hallError()) {
             <p class="field-error"><fa-icon [icon]="faCircleExclamation" /> {{ draft.hallError() }}</p>
           }

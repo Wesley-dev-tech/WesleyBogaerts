@@ -26,7 +26,8 @@ import { ContactInfo } from '../../components/contact-info/contact-info';
   styles: [`
     /* Het formulier en de uitleg naast elkaar, even hoog en zo hoog als hun inhoud: niets rekt uit */
     .cols { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: var(--space-4); }
-    app-contact-form, app-contact-info { display: block; min-width: 0; }
+    /* Het formulier van contact-form.ts staat zelf in het raster, alsof het hier in de template stond */
+    app-contact-form { display: contents; }
     /* Smaller dan 1200px staan de 2 kaders onder elkaar */
     @media (max-width: 1199.98px) {
       .cols { grid-template-columns: minmax(0, 1fr); }

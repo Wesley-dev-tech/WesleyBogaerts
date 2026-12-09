@@ -64,8 +64,6 @@ import { sendJson } from '../../services/api';
     </form>
   `,
   styles: [`
-    /* Het kader vult zijn kolom: het is even hoog als de uitleg ernaast (zie pages/contact/contact.ts) */
-    .panel { height: 100%; }
     /* Naam en e-mail naast elkaar, het bericht eronder over de hele breedte */
     .fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--field-gap) var(--space-4); }
     /* Onder elk veld is er vaste ruimte voor zijn fout: de fout staat vlak onder haar veld en raakt niets */
