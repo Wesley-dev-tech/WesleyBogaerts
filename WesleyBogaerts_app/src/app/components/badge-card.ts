@@ -39,6 +39,9 @@ import { formatDate, statusIcon, typeName } from '../services/badge-format';
        schuift binnen het kader als er meer ruimtes zijn dan er passen */
     .card { height: 100%; display: flex; flex-direction: column; }
     .card > * { flex: none; }
+    /* Zelfde ruimte onder de titel als in de formulieren ernaast, en wat meer lucht tussen de rijen */
+    .card > .panel-title { margin-bottom: var(--field-gap); }
+    .card .info-rows { gap: var(--space-3); }
     .card > .rooms { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--color-line) transparent; }
     /* Tussentitel in het kader, met een dunne lijn erboven */
     .sub { margin: var(--space-4) 0 var(--space-2); padding-top: var(--space-3); border-top: 1px solid var(--color-line); font-size: var(--text-lg); font-weight: 500; }
