@@ -342,3 +342,10 @@ Commits: Conventional Commits (`feat(api): ...`, `fix(app): ...`, `docs: ...`), 
 | 2026-12-09 | Every UI rule applies literally: a label and its value stand on 1 line, no text wraps over 2 lines | Wesley |
 | 2026-12-09 | More datacenter locations, halls and server rooms, more companies and clients; the superadmin can add and delete datacenters, halls and server rooms (replaces "seed and read only") | Wesley |
 | 2026-12-09 | The database stays in 3NF | Wesley |
+| 2026-12-09 | Own palette in the style of Datacenter United: 13294b, 9dbdf5, f2705e, eef3fa, b80c09 (coolors.co); navy header, light-blue page, light panels | Wesley |
+| 2026-12-09 | The main button is navy instead of coral; all buttons share the same navy background with light text | Wesley |
+| 2026-12-09 | Header like Datacenter United: logo with slogan left, links next to it, user and logout right | Wesley |
+| 2026-12-09 | Everything scales with the screen (rem on a fluid root size); panels have a fixed size set by the page and never grow with their content; no empty space and no stretched gaps | Wesley |
+| 2026-12-09 | Panels like the Datacenter United cards: thin light-blue border, light rim, soft shadow so they float, icon left of the title | Wesley |
+| 2026-12-09 | Own line icons for panel titles (icons.css), drawn for AccessDesk, nothing downloaded | Wesley |
+| 2026-12-09 | A generated, animated SVG of a server room (own work, nothing downloaded) as the band on My profile with a welcome, and behind the logo on the login page | Wesley |
