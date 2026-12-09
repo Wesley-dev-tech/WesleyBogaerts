@@ -78,11 +78,12 @@ a { color: var(--color-ink); text-underline-offset: 2px; }
   --bs-btn-active-border-color: var(--color-line);
 }
 
-/* Een knop die niet kan: lichtblauw vlak met marineblauwe tekst (7.6:1), de title zegt waarom.
-   Niet half doorzichtig: zo is ook deze knop exact een kleur uit het palet. */
+/* Klikbaar of niet zie je overal aan hetzelfde: wat je kan aanklikken heeft een gevuld vlak (marineblauw voor
+   een knop, lichtblauw voor een keuze), wat enkel info is of nu niet kan, heeft GEEN vlak maar enkel een dunne
+   lichtblauwe rand. Een knop die niet kan is dus een leeg kader met marineblauwe tekst; de title zegt waarom. */
 .btn:disabled,
 .btn.disabled {
-  --bs-btn-disabled-bg: var(--color-line);
+  --bs-btn-disabled-bg: transparent;
   --bs-btn-disabled-color: var(--color-ink);
   --bs-btn-disabled-border-color: var(--color-line);
   --bs-btn-disabled-opacity: 1;
@@ -372,14 +373,16 @@ input[type='date'].form-control::-webkit-calendar-picker-indicator {
   cursor: pointer;
 }
 
-/* Een veld dat je enkel kan lezen (bv. je e-mailadres): lichtblauw vlak, zo zie je dat je het niet kan aanpassen */
+/* Een veld dat je enkel kan lezen (bv. je e-mailadres) heeft geen vlak en een lichtblauwe rand; een veld waar je
+   in kan typen heeft een marineblauwe rand. Zo zie je meteen wat je kan aanpassen. */
 /* Een gegeven enkel ter info in een formulier: ziet eruit als een veld, maar je kan er niet in klikken */
 .info-field,
 .form-control[readonly] {
   display: flex;
   align-items: center;
   height: var(--button-height);
-  background-color: var(--color-line);
+  background-color: transparent;
+  border-color: var(--color-line);
   cursor: default;
   white-space: nowrap;
   overflow: hidden;
@@ -520,6 +523,19 @@ input[type='date'].form-control::-webkit-calendar-picker-indicator {
   white-space: nowrap;
 }
 
+/* De titel van de pagina en de tegels eronder staan samen in 1 kader bovenaan */
+.panel.page-top {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  flex: none;
+  padding: var(--space-4) var(--space-5);
+}
+
+.panel.page-top > :not(.page-head) {
+  display: block;
+}
+
 .page-head h1 {
   display: flex;
   align-items: center;
@@ -610,12 +626,36 @@ input[type='date'].form-control::-webkit-calendar-picker-indicator {
   gap: var(--space-2);
   min-height: var(--row-height);
   padding: 0 var(--space-4);
-  /* Een tegel is een lichtblauw vlak met marineblauwe tekst (7.6:1): zo springen de cijfers eruit */
-  background: var(--color-line);
+  /* Een tegel is enkel info: geen vlak, een dunne lichtblauwe rand (je kan er niet op klikken) */
+  background: transparent;
   border: 1px solid var(--color-line);
   border-radius: var(--radius-md);
   font-weight: 600;
   white-space: nowrap;
+}
+
+/* Een tegel waarmee je kiest wat je ziet (bv. op Infrastructuur) is een knop: lichtblauw vlak, een handje,
+   een marineblauwe rand als je erboven staat, en marineblauw met lichte tekst als hij gekozen is */
+.stats button.stat {
+  width: 100%;
+  font: inherit;
+  font-weight: 600;
+  color: var(--color-ink);
+  text-align: left;
+  background: var(--color-line);
+  cursor: pointer;
+}
+
+.stats button.stat:hover,
+.stats button.stat:focus-visible {
+  border-color: var(--color-ink);
+  outline: none;
+}
+
+.stats button.stat[aria-pressed='true'] {
+  background: var(--color-primary);
+  border-color: var(--color-primary);
+  color: var(--color-surface);
 }
 
 .stats .stat-value {
@@ -692,6 +732,26 @@ input[type='date'].form-control::-webkit-calendar-picker-indicator {
 
 .filter-row .btn {
   flex: none;
+}
+
+/* De knop Filters bestaat enkel op een gsm: daar klappen de filters open en dicht (uitklapmenu met flexbox).
+   Op een groter scherm staan de filters altijd open en is de knop er niet. */
+.filter-toggle {
+  display: none;
+}
+
+@media (max-width: 767.98px) {
+  .filter-toggle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-2);
+    align-self: center;
+  }
+
+  .filter-row:not(.open) {
+    display: none;
+  }
 }
 
 /* De tabel: compacte rijen van dezelfde hoogte, dunne lijnen, elke cel op 1 regel */
@@ -1138,6 +1198,18 @@ input[type='date'].form-control::-webkit-calendar-picker-indicator {
   font-size: 0.75rem;
 }
 
+/* Heeft een veld 2 fouten tegelijk, dan is enkel de eerste zichtbaar: er is plaats voor 1 regel */
+.dialog .field-error + .field-error {
+  display: none;
+}
+
+/* Een venster groeit niet mee met zijn inhoud: een lijst of tabel in een deel schuift binnen dat deel
+   (ongeveer 6 rijen zichtbaar, de kolomkoppen blijven staan) */
+.dialog-section .table-scroll {
+  max-height: calc(7 * var(--row-height));
+  overflow-y: auto;
+}
+
 /* Een deel met een eigen knop (bv. in Mijn profiel): onder de velden staat de melding links en de knop rechts
    op 1 regel. De melding heeft altijd haar plaats, ook als ze leeg is. */
 .dialog .section-foot {
@@ -1172,25 +1244,38 @@ input[type='date'].form-control::-webkit-calendar-picker-indicator {
   border-bottom: 2px solid var(--color-accent);
 }
 
+/* De voet: de knoppen staan in het midden, met boven en onder even veel ruimte. De melding (opgeslagen of een
+   fout) staat in het midden van de ruimte boven de knoppen: ze raakt de lijn en de knoppen niet en het venster
+   wordt er niet hoger door. */
 .dialog-foot {
+  position: relative;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  justify-content: flex-end;
+  justify-content: center;
   gap: var(--space-3);
   flex: none;
-  min-height: 3.5rem;
-  padding: 0 var(--space-5);
+  padding: 1.75rem var(--space-5);
   border-top: 1px solid var(--color-line);
   white-space: nowrap;
 }
 
-/* De melding (opgeslagen of een fout) staat links van de knoppen en verandert de hoogte van het venster niet */
 .dialog-foot .message {
-  margin-right: auto;
-  font-size: var(--text-sm);
+  position: absolute;
+  top: 0;
+  left: var(--space-3);
+  right: var(--space-3);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 1.75rem;
+  min-height: 0;
+  margin: 0;
+  font-size: 0.75rem;
+  line-height: 1;
 }
 
-/* Op een gsm: het venster tot tegen de rand, de knoppen in het midden en zo nodig op 2 regels */
+/* Op een gsm: het venster tot tegen de rand, de knoppen zo nodig op 2 regels */
 @media (max-width: 767.98px) {
   .overlay {
     padding: var(--space-2);
@@ -1216,27 +1301,5 @@ input[type='date'].form-control::-webkit-calendar-picker-indicator {
     margin: 0;
   }
 
-  /* De knoppen staan in het midden met boven en onder even veel ruimte. De melding staat in het midden van de
-     ruimte boven de knoppen: ze raakt de lijn en de knoppen niet en het venster wordt er niet hoger door. */
-  .dialog-foot {
-    position: relative;
-    flex-wrap: wrap;
-    justify-content: center;
-    padding-block: 1.75rem;
-  }
 
-  .dialog-foot .message {
-    position: absolute;
-    top: 0;
-    left: var(--space-3);
-    right: var(--space-3);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    height: 1.75rem;
-    min-height: 0;
-    margin: 0;
-    font-size: 0.75rem;
-    line-height: 1;
-  }
 }
