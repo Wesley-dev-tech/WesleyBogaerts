@@ -4,13 +4,20 @@ import { FaIconComponent } from '@fortawesome/angular-fontawesome';
 import { faCircleCheck, faCircleExclamation, faEye, faEyeSlash, faKey } from '@fortawesome/free-solid-svg-icons';
 import { Auth } from '../services/auth';
 
-// Formulier om het eigen wachtwoord te wijzigen
+// Inloggegevens: het e-mailadres (enkel lezen) en het eigen wachtwoord wijzigen.
+// Met het e-mailadres erbij heeft dit kader 3 velden, net als Persoonlijke gegevens: zo zijn ze vanzelf even hoog.
 @Component({
   selector: 'app-password-form',
   imports: [FormField, FaIconComponent],
   template: `
     <form class="panel stack" (submit)="save($event)" novalidate>
-      <h2>Wachtwoord</h2>
+      <h2>Inloggegevens</h2>
+
+      <div class="field">
+        <label class="form-label" for="loginEmail">E-mail</label>
+        <input id="loginEmail" class="form-control" type="email" autocomplete="username" readonly
+               [value]="auth.user()?.email ?? ''" />
+      </div>
 
       <div class="field">
         <label class="form-label" for="currentPassword">Huidig wachtwoord</label>
@@ -69,7 +76,7 @@ import { Auth } from '../services/auth';
   `
 })
 export class PasswordForm {
-  private auth = inject(Auth);
+  auth = inject(Auth);
 
   faCircleCheck = faCircleCheck;
   faCircleExclamation = faCircleExclamation;

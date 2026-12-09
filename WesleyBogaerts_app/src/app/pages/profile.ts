@@ -1,33 +1,34 @@
 import { Component, inject } from '@angular/core';
 import { Auth } from '../services/auth';
+import { OwnBadgePanel } from '../components/own-badge-panel';
 import { PersonalDataForm } from '../components/personal-data-form';
 import { PasswordForm } from '../components/password-form';
 
-// Mijn profiel: wie ik ben, en 2 formulieren naast elkaar
+// Mijn profiel: titel met rol en company, de eigen badge (enkel voor een badgeowner)
+// en 2 formulieren naast elkaar met elk 3 velden, zodat ze vanzelf even hoog zijn
 @Component({
   selector: 'app-profile',
-  imports: [PersonalDataForm, PasswordForm],
+  imports: [OwnBadgePanel, PersonalDataForm, PasswordForm],
   template: `
-    <h1>Mijn profiel</h1>
-
-    @if (auth.user(); as user) {
-      <dl class="account">
-        <div>
-          <dt>E-mail</dt>
-          <dd>{{ user.email }}</dd>
-        </div>
-        <div>
-          <dt>Rol</dt>
-          <dd>{{ auth.roleName() }}</dd>
-        </div>
-        @if (user.companyName) {
+    <div class="title">
+      <h1>Mijn profiel</h1>
+      @if (auth.user(); as user) {
+        <dl class="account">
           <div>
-            <dt>Company</dt>
-            <dd>{{ user.companyName }}</dd>
+            <dt>Rol</dt>
+            <dd>{{ auth.roleName() }}</dd>
           </div>
-        }
-      </dl>
-    }
+          @if (user.companyName) {
+            <div>
+              <dt>Company</dt>
+              <dd>{{ user.companyName }}</dd>
+            </div>
+          }
+        </dl>
+      }
+    </div>
+
+    <app-own-badge-panel />
 
     <div class="forms">
       <app-personal-data-form />
@@ -35,10 +36,16 @@ import { PasswordForm } from '../components/password-form';
     </div>
   `,
   styles: [`
-    h1 { margin-bottom: var(--space-4); }
-    .account { display: flex; flex-wrap: wrap; gap: var(--space-3) var(--space-6); margin-bottom: var(--space-5); }
+    .title {
+      display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between;
+      gap: var(--space-3) var(--space-5); margin-bottom: var(--space-5);
+    }
+    h1 { margin: 0; }
+    .account { display: flex; gap: var(--space-6); margin: 0; }
     .account dt { font-size: var(--text-sm); font-weight: 600; }
-    .account dd { margin: 0; overflow-wrap: anywhere; }
+    .account dd { margin: 0; white-space: nowrap; }
+    app-own-badge-panel { display: block; margin-bottom: var(--space-5); }
+    app-own-badge-panel:empty { display: none; }
     .forms { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-5); }
     @media (max-width: 767.98px) {
       .forms { grid-template-columns: minmax(0, 1fr); }
