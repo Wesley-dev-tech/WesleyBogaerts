@@ -5,10 +5,12 @@ import { FaIconComponent } from '@fortawesome/angular-fontawesome';
 import { faCircleExclamation, faEye, faEyeSlash, faRightToBracket } from '@fortawesome/free-solid-svg-icons';
 import { Auth } from '../services/auth';
 import { BadgeownerStore } from '../services/badgeowner-store';
+import { BadgeownerFilter } from '../services/badgeowner-filter';
 import { NewBadgeownerDraft } from '../services/new-badgeowner-draft';
 import { Lookups } from '../services/lookups';
 import { ClientStore } from '../services/client-store';
 import { ClientDraft } from '../services/client-draft';
+import { ClientFilter } from '../services/client-filter';
 import { InfrastructureStore } from '../services/infrastructure-store';
 import { Logo } from '../brand/logo';
 import { ServerRoom } from '../brand/server-room';
@@ -105,10 +107,12 @@ export class Login implements OnInit {
   private auth = inject(Auth);
   private router = inject(Router);
   private badgeownerStore = inject(BadgeownerStore);
+  private badgeownerFilter = inject(BadgeownerFilter);
   private draft = inject(NewBadgeownerDraft);
   private lookups = inject(Lookups);
   private clientStore = inject(ClientStore);
   private clientDraft = inject(ClientDraft);
+  private clientFilter = inject(ClientFilter);
   private infrastructureStore = inject(InfrastructureStore);
 
   faCircleExclamation = faCircleExclamation;
@@ -130,10 +134,12 @@ export class Login implements OnInit {
   // Wie op de loginpagina komt (uitgelogd of sessie verlopen), ziet niets meer van de vorige gebruiker
   ngOnInit() {
     this.badgeownerStore.clear();
+    this.badgeownerFilter.clear();
     this.draft.reset();
     this.lookups.clear();
     this.clientStore.clear();
     this.clientDraft.startNew();
+    this.clientFilter.clear();
     this.infrastructureStore.clear();
   }
 

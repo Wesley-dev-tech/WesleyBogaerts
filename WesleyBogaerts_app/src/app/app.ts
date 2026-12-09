@@ -5,10 +5,12 @@ import { faRightFromBracket, faServer, faUser, faUserTie, faUsers } from '@forta
 import { Logo } from './brand/logo';
 import { Auth } from './services/auth';
 import { BadgeownerStore } from './services/badgeowner-store';
+import { BadgeownerFilter } from './services/badgeowner-filter';
 import { NewBadgeownerDraft } from './services/new-badgeowner-draft';
 import { Lookups } from './services/lookups';
 import { ClientStore } from './services/client-store';
 import { ClientDraft } from './services/client-draft';
+import { ClientFilter } from './services/client-filter';
 import { InfrastructureStore } from './services/infrastructure-store';
 
 @Component({
@@ -65,6 +67,7 @@ import { InfrastructureStore } from './services/infrastructure-store';
       display: flex; align-items: center; gap: var(--space-6);
       height: var(--header-height); padding-inline: var(--space-6);
       background: var(--color-header); color: var(--color-surface);
+      position: relative; z-index: 1; border-bottom: 1px solid var(--color-line);
     }
     .home, .home app-logo { display: flex; }
     .home { color: var(--color-surface); text-decoration: none; }
@@ -89,17 +92,15 @@ import { InfrastructureStore } from './services/infrastructure-store';
     /* Uitloggen: dezelfde marineblauwe knop, met een lichte rand zodat hij zichtbaar is op de marineblauwe kop */
     .user .btn-outline {
       --bs-btn-border-color: var(--color-surface);
-      --bs-btn-hover-bg: var(--color-surface); --bs-btn-hover-color: var(--color-ink); --bs-btn-hover-border-color: var(--color-surface);
-      --bs-btn-active-bg: var(--color-surface); --bs-btn-active-color: var(--color-ink); --bs-btn-active-border-color: var(--color-surface);
     }
 
-    /* De inhoud vult exact de rest van het scherm */
-    main { height: calc(100dvh - var(--header-height)); padding: var(--space-5) var(--space-6); }
+    /* De inhoud vult de rest van het scherm; is een pagina langer, dan schuift ze onder de kop */
+    main { position: relative; z-index: 1; height: calc(100dvh - var(--header-height)); padding: var(--space-4) clamp(1.5rem, 4vw, 5rem); overflow: auto; }
     main.full { height: 100dvh; padding: 0; }
 
     /* Gsm en tablet: logo en uitloggen op de eerste rij, de links op een eigen rij eronder.
        De pagina mag hier langer zijn dan het scherm, dus geen vaste hoogte. */
-    @media (max-width: 1023.98px) {
+    @media (max-width: 1099.98px) {
       header { flex-wrap: wrap; height: auto; gap: 0 var(--space-3); padding: var(--space-3) var(--space-4) 0; }
       /* Passen niet alle links op 1 rij (superadmin op een gsm), dan lopen ze door op een tweede rij */
       nav { order: 3; width: 100%; justify-content: center; flex-wrap: wrap; column-gap: var(--space-5); row-gap: 0; }
@@ -113,10 +114,12 @@ export class App {
   auth = inject(Auth);
   private router = inject(Router);
   private badgeownerStore = inject(BadgeownerStore);
+  private badgeownerFilter = inject(BadgeownerFilter);
   private draft = inject(NewBadgeownerDraft);
   private lookups = inject(Lookups);
   private clientStore = inject(ClientStore);
   private clientDraft = inject(ClientDraft);
+  private clientFilter = inject(ClientFilter);
   private infrastructureStore = inject(InfrastructureStore);
 
   faRightFromBracket = faRightFromBracket;
@@ -129,10 +132,12 @@ export class App {
     await this.auth.logout();
     // De volgende gebruiker mag niets meer zien van de vorige: alle stores leegmaken
     this.badgeownerStore.clear();
+    this.badgeownerFilter.clear();
     this.draft.reset();
     this.lookups.clear();
     this.clientStore.clear();
     this.clientDraft.startNew();
+    this.clientFilter.clear();
     this.infrastructureStore.clear();
     this.router.navigate(['/login']);
   }

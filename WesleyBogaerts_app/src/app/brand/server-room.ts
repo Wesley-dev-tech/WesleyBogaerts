@@ -120,7 +120,7 @@ function hall() {
     .stop-line { stop-color: var(--color-line); }
     .stop-ink { stop-color: var(--color-ink); }
     /* De plafondlampen zoemen zacht: ze worden traag feller en weer zwakker */
-    .lamp { fill: var(--color-page); fill-opacity: 0.5; animation: hum 4s ease-in-out infinite; }
+    .lamp { fill: var(--color-line); fill-opacity: 0.5; animation: hum 4s ease-in-out infinite; }
     @keyframes hum { 50% { fill-opacity: 0.85; } }
     .door { fill: var(--color-line); fill-opacity: 0.22; }
     .glare { fill: var(--color-line); fill-opacity: 0.1; }
@@ -153,6 +153,6 @@ function hall() {
   `]
 })
 export class ServerRoom {
-  readonly rows = [rackRow(-AISLE, 'sr-left'), rackRow(AISLE, 'sr-right')];
-  readonly hall = hall();
+  rows = [rackRow(-AISLE, 'sr-left'), rackRow(AISLE, 'sr-right')];
+  hall = hall();
 }

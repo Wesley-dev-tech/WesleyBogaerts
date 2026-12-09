@@ -12,9 +12,9 @@ import { BadgeownerDetailPage } from './pages/badgeowner-detail-page';
 import { Clients } from './pages/clients';
 import { Infrastructure } from './pages/infrastructure';
 
-// De startpagina: een badgeowner gaat naar zijn profiel, de andere rollen naar de badgeowners.
-// Is de gebruiker nog niet opgehaald, dan kiezen we badgeowners: authGuard haalt hem dan op
-// en roleGuard stuurt een badgeowner alsnog naar zijn profiel.
+// De startpagina: een badgeowner gaat naar zijn profiel, de andere rollen naar de badgeowners
+// (de begroeting staat daar in de band). Is de gebruiker nog niet opgehaald, dan kiezen we badgeowners:
+// authGuard haalt hem dan op en roleGuard stuurt een badgeowner alsnog naar zijn profiel.
 function startPage() {
   const auth = inject(Auth);
   return auth.hasRole('badgeowner') ? 'profile' : 'badgeowners';
