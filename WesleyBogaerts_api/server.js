@@ -1,3 +1,8 @@
+// Startpunt van de API. Dit bestand zet enkel de app op:
+// middleware aanzetten, de routes koppelen, fouten opvangen en de server starten.
+// Hier staat geen SQL en geen controle van rollen: de query's staan in routes/,
+// de controle van token en rol in middleware/auth.js en de regels voor de invoer in rules.js.
+// De waarden uit .env (poort, database, JWT_SECRET) leest Node zelf in met --env-file (zie package.json).
 import express from 'express';
 import cookieParser from 'cookie-parser';
 import authRoutes from './routes/auth.js';
@@ -9,11 +14,14 @@ import infrastructureRoutes from './routes/infrastructure.js';
 import scannerRoutes from './routes/scanner.js';
 
 const app = express();
+// Deze 3 lopen voor elke request, nog voor een route aan de beurt komt
 app.use(express.json());              // body van requests als JSON inlezen
 app.use(cookieParser());              // cookies inlezen in req.cookies
 app.use(express.static('public'));    // docs.html en openapi.yaml serveren
 
-// De routes, per onderwerp in een eigen bestand
+// De routes, per onderwerp in een eigen bestand.
+// Elke route schrijft haar volledige pad (bv. /clients/:id), daarom staat hier geen prefix.
+// Wie een route mag oproepen, staat bij de route zelf: auth, adminOnly of allowRoles.
 app.use(authRoutes);
 app.use(clientRoutes);
 app.use(badgeownerRoutes);
@@ -22,12 +30,15 @@ app.use(companyRoutes);
 app.use(infrastructureRoutes);
 app.use(scannerRoutes);
 
-// Onbekende route: ook dan antwoorden we met JSON
+// Onbekende route: ook dan antwoorden we met JSON (404).
+// Dit staat na alle routes: enkel een request die bij geen enkele route past, komt hier terecht.
 app.use((req, res) => {
   res.status(404).json({ error: 'Deze route bestaat niet' });
 });
 
-// Foutafhandeling: fouten in async routes komen in Express 5 vanzelf hier terecht
+// Foutafhandeling: fouten in async routes komen in Express 5 vanzelf hier terecht.
+// Daarom staat er in de routes geen try/catch, behalve voor ER_DUP_ENTRY (een dubbele waarde, 409).
+// Express herkent deze middleware aan haar 4 parameters (err, req, res, next). Ze staat helemaal onderaan.
 app.use((err, req, res, next) => {
   // De client stuurde geen geldige JSON (bv. een vergeten aanhalingsteken): dat is een 400, geen 500
   if (err.type === 'entity.parse.failed') {
@@ -46,10 +57,13 @@ app.use((err, req, res, next) => {
     }
     return res.status(err.status).json({ error: message });
   }
+  // Al de rest is een fout van de server zelf (bv. de database is niet bereikbaar): 500.
+  // De echte fout tonen we enkel in de terminal. De client krijgt geen details te zien.
   console.error(err);
   res.status(500).json({ error: 'Er liep iets mis op de server' });
 });
 
+// De poort komt uit .env. Staat ze daar niet, dan nemen we 3000.
 const port = process.env.PORT || 3000;
 app.listen(port, () => {
   console.log(`API draait op http://localhost:${port}`);

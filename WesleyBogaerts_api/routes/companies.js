@@ -1,3 +1,4 @@
+// Routes voor de companies (de bedrijven die serverruimtes huren): lijst, aanmaken en verwijderen.
 import express from 'express';
 import db from '../db.js';
 import { auth, adminOnly, allowRoles } from '../middleware/auth.js';
@@ -11,13 +12,15 @@ const router = express.Router();
 // de route kijkt dat eerst na met een SELECT en stuurt dan 409.
 // De foreign keys in de database houden het ook tegen, als extra vangnet.
 
-// Alle companies (om een client of badgeowner aan een company te koppelen)
+// Alle companies (om een client of badgeowner aan een company te koppelen).
+// De noc mag ze daarom ook lezen: hij kiest een company in het formulier van een client of badgeowner.
 router.get('/companies', auth, adminOnly, async (req, res) => {
   const [rows] = await db.query('SELECT id, name FROM companies ORDER BY name');
   res.json(rows);
 });
 
-// Nieuwe company (nog zonder gebruikers en zonder serverruimtes)
+// Nieuwe company (nog zonder gebruikers en zonder serverruimtes).
+// 400 zonder geldige naam, 409 als de naam al bestaat, 201 met het id en de naam.
 router.post('/companies', auth, allowRoles('superadmin'), async (req, res) => {
   const { name } = req.body ?? {};
 
@@ -41,7 +44,9 @@ router.post('/companies', auth, allowRoles('superadmin'), async (req, res) => {
   res.status(201).json(rows[0]);
 });
 
-// Company verwijderen, enkel als ze geen gebruikers en geen serverruimtes meer heeft
+// Company verwijderen, enkel als ze geen gebruikers en geen serverruimtes meer heeft.
+// Eerst een SELECT voor de 404, dan 2 SELECTs voor de 409.
+// 409 = de vraag zelf is geldig, maar ze botst met data die er nog aan hangt.
 router.delete('/companies/:id', auth, allowRoles('superadmin'), async (req, res) => {
   if (!isId(req.params.id)) {
     return res.status(404).json({ error: 'Company niet gevonden' });

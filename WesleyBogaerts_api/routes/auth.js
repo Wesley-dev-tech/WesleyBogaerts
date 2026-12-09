@@ -1,3 +1,7 @@
+// Routes voor inloggen, uitloggen en het eigen profiel:
+// POST /login, POST /login-cookie, POST /logout, GET /me, PUT /me en PUT /me/password.
+// Inloggen en uitloggen zijn publiek. De routes onder /me vragen een login (auth) en zijn er voor elke rol.
+// Het token nakijken gebeurt in middleware/auth.js, hier wordt het enkel gemaakt.
 import express from 'express';
 import bcrypt from 'bcrypt';
 import jwt from 'jsonwebtoken';
@@ -9,6 +13,9 @@ const router = express.Router();
 
 // Controleert e-mail en wachtwoord.
 // Geeft de gebruiker terug, of null als er iets niet klopt.
+// Een onbekend e-mailadres en een fout wachtwoord geven allebei null: de login antwoordt dan
+// met dezelfde 401, zodat niemand kan raden welke e-mailadressen bestaan.
+// bcrypt.compare hasht het ingetikte wachtwoord en vergelijkt het met de hash uit de database.
 async function checkLogin(email, password) {
   if (typeof email !== 'string' || typeof password !== 'string') {
     return null;
@@ -30,13 +37,16 @@ async function checkLogin(email, password) {
 
 // Maakt een JWT voor een gebruiker. Er wordt niets in de database bewaard.
 // De rol en de company zitten in het token, zodat elke route weet wat de gebruiker mag.
+// Het token vervalt na 1 uur. De handtekening met JWT_SECRET zorgt dat niemand de inhoud kan aanpassen.
 async function createToken(user) {
   const payload = { id: user.id, email: user.email, role: user.role, companyId: user.company_id };
   const token = jwt.sign(payload, process.env.JWT_SECRET, { expiresIn: '1h' });
   return token;
 }
 
-// Haalt de gegevens van 1 gebruiker op, zonder de hash van het wachtwoord
+// Haalt de gegevens van 1 gebruiker op, zonder de hash van het wachtwoord.
+// LEFT JOIN: superadmin, noc en security hebben geen company en moeten toch gevonden worden
+// (companyName is dan null).
 async function findUserById(id) {
   const [rows] = await db.query(
     `SELECT u.id, u.email, u.role, u.first_name AS firstName, u.last_name AS lastName,
@@ -61,6 +71,7 @@ async function findMe(id) {
     return user;
   }
 
+  // blocked hebben we nodig om de status te berekenen, maar sturen we zelf niet mee
   const [badges] = await db.query(
     `SELECT id, badge_number AS badgeNumber, type, valid_from AS validFrom, valid_until AS validUntil, blocked
      FROM badges WHERE user_id = ?`,
@@ -71,6 +82,7 @@ async function findMe(id) {
   }
   const badge = badges[0];
 
+  // De serverruimtes op de badge, met zaal en datacenter (zelfde query als findRooms in routes/badgeowners.js)
   const [rooms] = await db.query(
     `SELECT r.id, r.name, h.name AS hallName, d.name AS datacenterName
      FROM badge_access a
@@ -95,7 +107,10 @@ async function findMe(id) {
   };
 }
 
-// Login: het token zit in het JSON-antwoord (handig voor REST Client en Swagger UI)
+// Login: het token zit in het JSON-antwoord (handig voor REST Client en Swagger UI).
+// Publieke route, dus zonder auth: wie inlogt, heeft nog geen token.
+// 401 als het e-mailadres of het wachtwoord fout is of ontbreekt.
+// req.body ?? {}: zonder body is req.body undefined en zou het uitpakken van email en password crashen.
 router.post('/login', async (req, res) => {
   const { email, password } = req.body ?? {};
 
@@ -108,7 +123,8 @@ router.post('/login', async (req, res) => {
   res.json({ token: token });
 });
 
-// Login met cookie: het token zit in een httpOnly cookie (zo logt de Angular-app in)
+// Login met cookie: het token zit in een httpOnly cookie (zo logt de Angular-app in).
+// Dezelfde controle als bij /login, enkel de plaats van het token verschilt.
 router.post('/login-cookie', async (req, res) => {
   const { email, password } = req.body ?? {};
 
@@ -126,13 +142,17 @@ router.post('/login-cookie', async (req, res) => {
   res.json({ message: 'Ingelogd' });
 });
 
-// Uitloggen: de server wist de cookie (JavaScript kan een httpOnly cookie niet wissen)
+// Uitloggen: de server wist de cookie (JavaScript kan een httpOnly cookie niet wissen).
+// Zonder auth: uitloggen mag altijd, ook als het token al vervallen is. 204 = gelukt, zonder inhoud.
+// Een token dat iemand als bearer token gebruikt, blijft wel geldig tot het vervalt (maximaal 1 uur).
 router.post('/logout', (req, res) => {
   res.clearCookie('token');
   res.status(204).end();
 });
 
-// Wie ben ik? De gegevens komen uit de database, zodat ze altijd actueel zijn.
+// Wie ben ik? De gegevens komen uit de database, zodat ze altijd actueel zijn
+// (in het token staat wat er bij het inloggen gold). Elke rol mag dit, enkel voor zichzelf.
+// 404 als de gebruiker uit het token intussen verwijderd is.
 router.get('/me', auth, async (req, res) => {
   const user = await findMe(req.user.id);
   if (!user) {
@@ -141,7 +161,8 @@ router.get('/me', auth, async (req, res) => {
   res.json(user);
 });
 
-// Eigen persoonlijke gegevens aanpassen (voornaam, achternaam, telefoon)
+// Eigen persoonlijke gegevens aanpassen (voornaam, achternaam, telefoon).
+// E-mailadres, rol en company wijzig je hier niet. Het antwoord is de aangepaste gebruiker (200).
 router.put('/me', auth, async (req, res) => {
   const { firstName, lastName, phone } = req.body ?? {};
 
@@ -163,7 +184,11 @@ router.put('/me', auth, async (req, res) => {
   res.json(user);
 });
 
-// Eigen wachtwoord wijzigen: eerst het huidige wachtwoord controleren
+// Eigen wachtwoord wijzigen: eerst het huidige wachtwoord controleren.
+// Zo kan iemand die een open scherm vindt, het wachtwoord niet zomaar veranderen.
+// Volgorde: het nieuwe wachtwoord nakijken (lengte), dan het huidige vergelijken, dan pas bewaren.
+// Een fout huidig wachtwoord geeft 400 en geen 401: de gebruiker is wel ingelogd, enkel zijn invoer is fout.
+// 204 = gelukt, zonder inhoud. We bewaren enkel de hash (bcrypt, 10 rondes), nooit het wachtwoord zelf.
 router.put('/me/password', auth, async (req, res) => {
   const { currentPassword, newPassword } = req.body ?? {};
 
