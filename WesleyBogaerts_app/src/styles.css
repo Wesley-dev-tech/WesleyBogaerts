@@ -1301,6 +1301,9 @@ input[type='date'].form-control::-webkit-calendar-picker-indicator {
   /* De schuifbalk krijgt altijd een eigen strook rechts, ook als er niets te schuiven valt:
      zo staat hij nooit voor de gegevens en verspringt de inhoud niet */
   scrollbar-gutter: stable;
+  /* Een smalle lichtblauwe balk in de eigen strook: hij ligt nooit over de gegevens */
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-line) transparent;
   padding-right: var(--space-2);
 }
 
