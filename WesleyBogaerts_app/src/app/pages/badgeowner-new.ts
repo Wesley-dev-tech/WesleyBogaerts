@@ -33,7 +33,7 @@ import { NewRoomsPanel } from '../components/new-rooms-panel';
     /* Persoon en Badge: 2 even brede en even hoge kaders op hun natuurlijke hoogte */
     .pair { flex: none; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-4); }
     .pair > * { display: block; }
-    /* Serverruimtes is zo hoog als zijn inhoud (zie .fit-row in styles.css). Is de lijst langer dan het scherm,
+    /* Serverruimtes loopt tot onderaan het scherm (zie .fit-row in styles.css). Is de lijst langer dan het scherm,
        dan krimpt het kader mee met de pagina en schuift de lijst binnen het kader. */
     .page.fill > .fit-row { display: flex; flex-direction: column; }
     /* Smaller dan 1200px: alles onder elkaar en de pagina mag langer zijn dan het scherm */

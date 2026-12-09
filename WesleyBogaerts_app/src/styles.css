@@ -506,10 +506,16 @@ input[type='date'].form-control::-webkit-calendar-picker-indicator {
   min-height: 0;
 }
 
-/* Een laatste kader met weinig inhoud (bv. 3 serverruimtes of de rechten van een rol) wordt NIET uitgerekt tot
-   onderaan: het is zo hoog als zijn inhoud. Is de inhoud langer dan het scherm, dan schuift ze binnen het kader. */
+/* Het laatste kader van een pagina loopt altijd tot onderaan het scherm, net zoals het kader van een lijst:
+   zo is elke pagina gevuld en blijft er onder de kaders geen losse lege strook over.
+   Het kader zit in een component; is de inhoud langer dan het scherm, dan schuift ze binnen het kader. */
 .page.fill > .fit-row {
-  flex: 0 1 auto;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.page.fill > .fit-row > .panel {
+  flex: 1;
   min-height: 0;
 }
 

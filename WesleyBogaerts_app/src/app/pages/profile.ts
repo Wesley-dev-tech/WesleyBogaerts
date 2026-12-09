@@ -35,7 +35,7 @@ import { PasswordForm } from '../components/password-form';
   `,
   styles: [`
     app-profile-stats { display: block; }
-    /* Het laatste kader is zo hoog als zijn inhoud (.fit-row in styles.css). Het zit in een component:
+    /* Het laatste kader loopt tot onderaan het scherm (.fit-row in styles.css). Het zit in een component:
        de host is een flex-kolom, zo krimpt het kader mee als de inhoud langer is dan het scherm. */
     .fit-row { display: flex; flex-direction: column; }
     /* De 2 formulieren naast elkaar, even breed en even hoog, zo hoog als hun inhoud */
