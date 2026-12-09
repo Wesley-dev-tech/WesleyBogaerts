@@ -12,7 +12,7 @@ import { Component } from '@angular/core';
         <rect x="12.5" y="7" width="7" height="2.5" rx="1.25" fill="currentColor" />
         <rect x="11" y="14" width="10" height="2.5" rx="1.25" fill="currentColor" />
         <rect x="11" y="18.5" width="6.5" height="2.5" rx="1.25" fill="currentColor" />
-        <circle cx="20" cy="23.5" r="2" fill="var(--color-signal)" />
+        <circle cx="20" cy="23.5" r="2" fill="var(--color-accent)" />
       </svg>
       <span class="name">Access<span class="desk">Desk</span></span>
     </span>

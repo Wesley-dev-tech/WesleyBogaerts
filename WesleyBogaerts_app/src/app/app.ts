@@ -35,19 +35,25 @@ import { Auth } from './services/auth';
     </main>
   `,
   styles: [`
-    header { border-bottom: 1px solid var(--color-line); }
+    header { background: var(--color-header); color: var(--color-surface); }
     .bar, main { max-width: var(--content-width); margin: 0 auto; padding-inline: var(--space-4); }
     .bar { display: flex; align-items: center; gap: var(--space-5); min-height: 60px; }
-    .home { color: var(--color-primary); text-decoration: none; }
+    .home { color: var(--color-surface); text-decoration: none; }
     nav { display: flex; gap: var(--space-5); }
     nav a {
       display: inline-flex; align-items: center; gap: var(--space-2);
-      font-weight: 600; text-decoration: none; white-space: nowrap;
+      color: var(--color-surface); font-weight: 600; text-decoration: none; white-space: nowrap;
       padding-block: var(--space-2); border-bottom: 2px solid transparent;
     }
-    nav a.active { border-bottom-color: var(--color-primary); }
+    nav a.active { border-bottom-color: var(--color-accent); }
     .user { display: flex; align-items: center; gap: var(--space-3); margin-left: auto; }
     .who { font-size: var(--text-sm); white-space: nowrap; }
+    /* Uitloggen op de donkere kop: lichte rand en tekst, bij hover licht vlak met donkere tekst */
+    .user .btn-outline {
+      --bs-btn-color: var(--color-surface); --bs-btn-border-color: var(--color-surface);
+      --bs-btn-hover-bg: var(--color-surface); --bs-btn-hover-color: var(--color-ink); --bs-btn-hover-border-color: var(--color-surface);
+      --bs-btn-active-bg: var(--color-surface); --bs-btn-active-color: var(--color-ink); --bs-btn-active-border-color: var(--color-surface);
+    }
     main { padding-block: var(--space-6); }
 
     /* Smal scherm: logo en uitloggen op de eerste rij, de links op een eigen rij eronder */
