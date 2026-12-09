@@ -12,3 +12,10 @@ export function nameRules(field: TextField, message: string) {
   pattern(field, /\S/, { message: message });
   maxLength(field, 100, { message: 'Maximaal 100 tekens' });
 }
+
+// Een melding van de API op 1 regel: enkel de eerste zin, zonder de punt.
+// "Deze zaal heeft nog serverruimtes. Verwijder eerst de serverruimtes." wordt "Deze zaal heeft nog serverruimtes".
+export function firstSentence(message: string) {
+  const end = message.indexOf('.');
+  return end === -1 ? message : message.slice(0, end);
+}

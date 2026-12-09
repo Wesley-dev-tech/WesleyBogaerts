@@ -22,7 +22,7 @@ import { nameRules } from '../services/infrastructure-rules';
         }
       </div>
 
-      <div class="field">
+      <div class="field wide">
         <label class="form-label" for="room-company">Company</label>
         <select id="room-company" class="form-select" [formField]="roomForm.companyId">
           <option value="">Kies een company</option>
@@ -41,15 +41,29 @@ import { nameRules } from '../services/infrastructure-rules';
         <button type="submit" class="btn btn-primary" [disabled]="roomForm().invalid() || sending() || !store.hall()"
                 [title]="addTitle()">
           <fa-icon [icon]="faPlus" />
-          @if (sending()) { Bezig met toevoegen } @else { Toevoegen }
+          @if (sending()) { Bezig } @else { Toevoegen }
         </button>
       </div>
     </form>
   `,
   styles: [`
-    /* De velden naast elkaar als het past, de knop altijd op een eigen rij */
-    .add { height: auto; grid-template-columns: repeat(auto-fit, minmax(min(11rem, 100%), 1fr)); padding-bottom: var(--field-gap); }
-    .add > .actions { grid-column: 1 / -1; }
+    /* Het formulier staat op 1 regel: elk label voor zijn veld, de knop Toevoegen helemaal rechts */
+    .add { display: flex; flex-wrap: wrap; align-items: center; column-gap: var(--space-3); row-gap: var(--space-4); height: auto; }
+    .add .field { flex: 1 1 10rem; display: flex; align-items: center; gap: var(--space-2); min-width: 0; }
+    /* Een keuzelijst krijgt meer plaats: de langste naam past er volledig in */
+    .add .field.wide { flex: 1.25 1 15.5rem; }
+    .add .form-label { flex: none; margin: 0; white-space: nowrap; }
+    .add .form-control, .add .form-select { flex: 1; width: auto; min-width: 0; }
+    /* Een fout staat in de ruimte onder het veld */
+    .add .field-error { height: var(--space-4); }
+    .add .actions { flex: none; }
+    /* Smal kader (tablet en gsm): de velden onder elkaar met de labels even breed, de knop in het midden */
+    @media (max-width: 1199.98px) {
+      .add .field, .add .field.wide { flex: 1 1 100%; }
+      .add .form-label { width: 5.25rem; }
+      .add .field-error { left: calc(5.25rem + var(--space-2)); }
+      .add .actions { flex: 1 1 100%; display: flex; justify-content: center; }
+    }
   `]
 })
 export class ServerRoomForm implements OnInit {
@@ -73,7 +87,7 @@ export class ServerRoomForm implements OnInit {
     try {
       await this.lookups.loadCompanies();
     } catch (error) {
-      this.store.actionError.set((error as Error).message);
+      this.store.companyError.set((error as Error).message);
     }
   }
 
@@ -98,13 +112,13 @@ export class ServerRoomForm implements OnInit {
 
     const values = this.roomModel();
     this.sending.set(true);
-    this.store.actionError.set('');
+    this.store.roomError.set('');
 
     try {
       await this.store.addRoom(hall, values.name.trim(), Number(values.companyId));
       this.roomForm().reset({ name: '', companyId: '' });
     } catch (error) {
-      this.store.actionError.set((error as Error).message);   // bv. "Deze zaal heeft al een serverruimte met deze naam"
+      this.store.roomError.set((error as Error).message);   // bv. "Deze zaal heeft al een serverruimte met deze naam"
     }
 
     this.sending.set(false);

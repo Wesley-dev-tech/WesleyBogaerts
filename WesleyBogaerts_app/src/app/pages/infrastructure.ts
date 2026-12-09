@@ -1,63 +1,58 @@
-import { Component, OnDestroy, OnInit, inject, signal } from '@angular/core';
+import { Component, OnDestroy, OnInit, inject } from '@angular/core';
 import { Router } from '@angular/router';
-import { FaIconComponent } from '@fortawesome/angular-fontawesome';
-import { faCircleExclamation } from '@fortawesome/free-solid-svg-icons';
 import { Auth } from '../services/auth';
 import { InfrastructureStore } from '../services/infrastructure-store';
+import { InfrastructureStats } from '../components/infrastructure-stats';
+import { WelcomePanel } from '../components/welcome-panel';
+import { CompanyPanel } from '../components/company-panel';
 import { DatacenterPanel } from '../components/datacenter-panel';
 import { HallPanel } from '../components/hall-panel';
 import { ServerRoomPanel } from '../components/server-room-panel';
 
-// Infrastructuur (enkel superadmin): 3 kaders naast elkaar over de hele hoogte, Datacenters, Zalen en Serverruimtes.
+// Infrastructuur (enkel superadmin), opgebouwd zoals elke pagina: de titelbalk met de begroeting, de tegels met de
+// aantallen, en daaronder 4 even grote kaders, 2 op 2: Companies, Datacenters, Zalen en Serverruimtes.
 // Openen bij een datacenter toont zijn zalen, openen bij een zaal toont haar serverruimtes.
-// Een melding van de API (bv. 409) staat in het kader boven de 3 kaders. De lijst wordt elke 5 seconden opnieuw opgehaald.
+// Op desktop vullen de kaders het scherm tot onderaan en schuiven de lijsten binnen hun kader.
+// Een melding van de API staat in de kop van het kader waar ze bij hoort. De lijst wordt elke 5 seconden opnieuw opgehaald.
 @Component({
   selector: 'app-infrastructure',
-  imports: [FaIconComponent, DatacenterPanel, HallPanel, ServerRoomPanel],
+  imports: [WelcomePanel, InfrastructureStats, CompanyPanel, DatacenterPanel, HallPanel, ServerRoomPanel],
   template: `
-    <div class="page">
-      <h1>Infrastructuur</h1>
+    <div class="page fill">
+      <header class="page-head">
+        <h1><span class="line-icon line-icon-datacenter" aria-hidden="true"></span> Infrastructuur</h1>
+        <app-welcome-panel />
+      </header>
 
-      <div class="content">
-        @if (errorMessage() || store.actionError()) {
-          <div class="panel error">
-            <p class="form-error"><fa-icon [icon]="faCircleExclamation" /> {{ errorMessage() || store.actionError() }}</p>
-          </div>
-        }
-        <div class="columns">
-          <app-datacenter-panel />
-          <app-hall-panel />
-          <app-server-room-panel />
-        </div>
+      <app-infrastructure-stats />
+
+      <div class="frames fill-row">
+        <app-company-panel />
+        <app-datacenter-panel />
+        <app-hall-panel />
+        <app-server-room-panel />
       </div>
     </div>
   `,
   styles: [`
-    /* De 3 kaders vullen de hoogte onder de titel; een melding schuift ze een beetje naar onder */
-    h1 { white-space: nowrap; }
-    .content { display: flex; flex-direction: column; gap: var(--space-5); min-height: 0; }
-    .error { flex: none; padding: var(--space-4) var(--space-6); }
-    .error p { margin: 0; }
-    .columns { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-5); }
-    .columns > * { display: block; min-height: 0; }
-    /* Gsm en tablet: de kaders onder elkaar, elk even hoog, de lijst schuift erin */
-    @media (max-width: 1023.98px) {
-      .columns { grid-template-columns: minmax(0, 1fr); }
-      .columns > * { height: 34rem; }
+    app-infrastructure-stats { display: block; flex: none; }
+    /* 4 kaders, 2 op 2: de 2 rijen zijn even hoog en vullen samen de rest van het scherm */
+    .frames { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(2, minmax(14rem, 1fr)); gap: var(--space-4); }
+    .frames > * { display: block; min-width: 0; min-height: 0; }
+    /* Tablet: de pagina mag langer zijn dan het scherm, een kader is zo hoog als zijn inhoud */
+    @media (max-width: 1199.98px) {
+      .frames { grid-template-rows: none; }
     }
-    /* Gsm: titel in het midden */
+    /* Gsm: alles onder elkaar */
     @media (max-width: 767.98px) {
-      h1 { text-align: center; }
+      .frames { grid-template-columns: minmax(0, 1fr); }
     }
   `]
 })
 export class Infrastructure implements OnInit, OnDestroy {
   private auth = inject(Auth);
   private router = inject(Router);
-  store = inject(InfrastructureStore);
-
-  errorMessage = signal('');
-  faCircleExclamation = faCircleExclamation;
+  private store = inject(InfrastructureStore);
 
   private timer: ReturnType<typeof setInterval> | undefined;
   private refreshing = false;   // true: er loopt al een vraag naar de server, een nieuwe slaan we over
@@ -70,7 +65,7 @@ export class Infrastructure implements OnInit, OnDestroy {
   };
 
   ngOnInit() {
-    this.store.actionError.set('');   // geen oude melding van een vorig bezoek
+    this.store.clearErrors();   // geen oude melding van een vorig bezoek
     this.refresh();
     this.timer = setInterval(() => this.refresh(), 5000);
     document.addEventListener('visibilitychange', this.onVisible);
@@ -93,7 +88,7 @@ export class Infrastructure implements OnInit, OnDestroy {
       const datacenters = await this.store.fetchAll();
       if (this.auth.isLoggedIn()) {
         this.store.datacenters.set(datacenters);
-        this.errorMessage.set('');
+        this.store.loadError.set('');
       }
     } catch (error) {
       await this.handleError(error as Error);
@@ -109,6 +104,6 @@ export class Infrastructure implements OnInit, OnDestroy {
       this.router.navigate(['/login']);
       return;
     }
-    this.errorMessage.set(error.message);
+    this.store.loadError.set(error.message);
   }
 }

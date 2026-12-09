@@ -21,25 +21,39 @@ import { nameRules } from '../services/infrastructure-rules';
         }
       </div>
 
-      <!-- De zaal komt in het datacenter dat open staat: een veld dat je enkel kan lezen -->
-      <div class="field">
-        <label class="form-label" for="hall-datacenter">Datacenter</label>
-        <input id="hall-datacenter" class="form-control" readonly [value]="store.datacenter()?.name ?? ''" />
+      <!-- De zaal komt in het datacenter dat open staat: een infoveld waar je niet in kan klikken -->
+      <div class="field wide">
+        <span class="form-label">Datacenter</span>
+        <div class="form-control info-field">{{ store.datacenter()?.name ?? '' }}</div>
       </div>
 
       <div class="actions">
         <button type="submit" class="btn btn-primary" [disabled]="hallForm().invalid() || sending() || !store.datacenter()"
                 [title]="addTitle()">
           <fa-icon [icon]="faPlus" />
-          @if (sending()) { Bezig met toevoegen } @else { Toevoegen }
+          @if (sending()) { Bezig } @else { Toevoegen }
         </button>
       </div>
     </form>
   `,
   styles: [`
-    /* De velden naast elkaar als het past, de knop altijd op een eigen rij */
-    .add { height: auto; grid-template-columns: repeat(auto-fit, minmax(min(11rem, 100%), 1fr)); padding-bottom: var(--field-gap); }
-    .add > .actions { grid-column: 1 / -1; }
+    /* Het formulier staat op 1 regel: elk label voor zijn veld, de knop Toevoegen helemaal rechts */
+    .add { display: flex; flex-wrap: wrap; align-items: center; column-gap: var(--space-3); row-gap: var(--space-4); height: auto; }
+    .add .field { flex: 1 1 10rem; display: flex; align-items: center; gap: var(--space-2); min-width: 0; }
+    /* Een keuzelijst krijgt meer plaats: de langste naam past er volledig in */
+    .add .field.wide { flex: 1.25 1 15.5rem; }
+    .add .form-label { flex: none; margin: 0; white-space: nowrap; }
+    .add .form-control, .add .form-select { flex: 1; width: auto; min-width: 0; }
+    /* Een fout staat in de ruimte onder het veld */
+    .add .field-error { height: var(--space-4); }
+    .add .actions { flex: none; }
+    /* Smal kader (tablet en gsm): de velden onder elkaar met de labels even breed, de knop in het midden */
+    @media (max-width: 1199.98px) {
+      .add .field, .add .field.wide { flex: 1 1 100%; }
+      .add .form-label { width: 5.25rem; }
+      .add .field-error { left: calc(5.25rem + var(--space-2)); }
+      .add .actions { flex: 1 1 100%; display: flex; justify-content: center; }
+    }
   `]
 })
 export class HallForm {
@@ -76,13 +90,13 @@ export class HallForm {
     }
 
     this.sending.set(true);
-    this.store.actionError.set('');
+    this.store.hallError.set('');
 
     try {
       await this.store.addHall(datacenter.id, this.hallModel().name.trim());
       this.hallForm().reset({ name: '' });
     } catch (error) {
-      this.store.actionError.set((error as Error).message);   // bv. "Dit datacenter heeft al een zaal met deze naam"
+      this.store.hallError.set((error as Error).message);   // bv. "Dit datacenter heeft al een zaal met deze naam"
     }
 
     this.sending.set(false);

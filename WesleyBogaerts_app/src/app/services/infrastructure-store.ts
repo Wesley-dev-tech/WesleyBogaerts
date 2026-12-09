@@ -1,17 +1,22 @@
-import { Service, computed, signal } from '@angular/core';
+import { Service, computed, inject, signal } from '@angular/core';
 import { api, sendJson } from './api';
 import { Datacenter } from '../models/datacenter';
 import { Hall } from '../models/hall';
 import { HallServerRoom } from '../models/hall-server-room';
+import { Company } from '../models/company';
+import { Lookups } from './lookups';
 
 // Op naam sorteren, zoals de API de lijsten ook stuurt
 function byName<T extends { name: string }>(list: T[]) {
   return [...list].sort((a, b) => a.name.localeCompare(b.name));
 }
 
-// De datacenters met hun zalen en serverruimtes (enkel superadmin). Eerst de server, dan de signal.
+// De datacenters met hun zalen en serverruimtes en de companies (enkel superadmin). Eerst de server, dan de signal.
 @Service()
 export class InfrastructureStore {
+  // De companies zelf staan in Lookups: de keuzelijsten op de andere pagina's lezen dezelfde signal
+  private lookups = inject(Lookups);
+
   datacenters = signal<Datacenter[]>([]);
 
   // Het datacenter en de zaal die de gebruiker opende (null: nog niets gekozen)
@@ -30,8 +35,25 @@ export class InfrastructureStore {
     return halls.find(item => item.id === this.selectedHallId()) ?? halls[0] ?? null;
   });
 
-  // De laatste foutmelding van de API bij toevoegen of verwijderen (bv. 409), getoond bovenaan de pagina
-  actionError = signal('');
+  // Hoeveel datacenters, zalen en serverruimtes er in totaal zijn, voor de tegels
+  counts = computed(() => {
+    const halls = this.datacenters().flatMap(item => item.halls);
+    return {
+      datacenters: this.datacenters().length,
+      halls: halls.length,
+      rooms: halls.reduce((total, hall) => total + hall.rooms.length, 0),
+    };
+  });
+
+  // De laatste foutmelding van de API bij toevoegen of verwijderen (bv. 409), per kader:
+  // ze staat in de kop van het kader waar ze bij hoort, op de plaats van het aantal
+  companyError = signal('');
+  datacenterError = signal('');
+  hallError = signal('');
+  roomError = signal('');
+
+  // De foutmelding van de polling (bv. de server is niet bereikbaar), getoond in de kop van het kader Datacenters
+  loadError = signal('');
 
   // De lijst ophalen voor de polling. Ze komt nog niet in de signal: de pagina beslist of het antwoord nog nodig is.
   async fetchAll(): Promise<Datacenter[]> {
@@ -72,10 +94,31 @@ export class InfrastructureStore {
       item.id === hall.id ? { ...item, rooms: item.rooms.filter(room => room.id !== roomId) } : item));
   }
 
+  // Een company toevoegen: de lijst in Lookups blijft op naam gesorteerd
+  async addCompany(name: string) {
+    const created: Company = await sendJson('POST', '/companies', { name: name });
+    this.lookups.companies.update(list => byName([...list, created]));
+  }
+
+  // Heeft de company nog gebruikers of serverruimtes, dan weigert de API (409) en blijft de lijst zoals ze is
+  async removeCompany(id: number) {
+    await api('/companies/' + id, { method: 'DELETE' });
+    this.lookups.companies.update(list => list.filter(item => item.id !== id));
+  }
+
   // De zalen van 1 datacenter vervangen door een aangepaste lijst
   private changeHalls(datacenterId: number, change: (halls: Hall[]) => Hall[]) {
     this.datacenters.update(list => list.map(item =>
       item.id === datacenterId ? { ...item, halls: change(item.halls) } : item));
+  }
+
+  // Alle meldingen weg, bv. bij een nieuw bezoek aan de pagina
+  clearErrors() {
+    this.companyError.set('');
+    this.datacenterError.set('');
+    this.hallError.set('');
+    this.roomError.set('');
+    this.loadError.set('');
   }
 
   // Na het uitloggen mag de volgende gebruiker deze gegevens niet meer zien
@@ -83,6 +126,6 @@ export class InfrastructureStore {
     this.datacenters.set([]);
     this.selectedDatacenterId.set(null);
     this.selectedHallId.set(null);
-    this.actionError.set('');
+    this.clearErrors();
   }
 }
