@@ -4,14 +4,21 @@ import { FaIconComponent } from '@fortawesome/angular-fontawesome';
 import { faCircleCheck, faCircleExclamation, faFloppyDisk } from '@fortawesome/free-solid-svg-icons';
 import { Auth } from '../services/auth';
 
-// Deel van het venster Mijn profiel: de eigen voornaam, achternaam en telefoon aanpassen.
-// Het e-mailadres staat erbij als info.
+// Kader op Mijn profiel: de eigen voornaam, achternaam en telefoon aanpassen.
+// De melding (opgeslagen of een fout) staat rechts in de kop van het kader.
 @Component({
   selector: 'app-personal-data-form',
   imports: [FormField, FaIconComponent],
   template: `
-    <form class="dialog-section" (submit)="save($event)" novalidate>
-      <h3>Persoonlijke gegevens</h3>
+    <form class="panel table-panel form-panel" (submit)="save($event)" novalidate>
+      <div class="panel-head">
+        <h2>Persoonlijke gegevens</h2>
+        <span class="count" role="status" [class.error]="errorMessage()">
+          @if (errorMessage()) { <fa-icon [icon]="faCircleExclamation" /> {{ errorMessage() }} }
+          @else if (saved()) { <fa-icon [icon]="faCircleCheck" /> Je gegevens zijn opgeslagen }
+        </span>
+      </div>
+
       <div class="fields">
         <div class="field">
           <label class="form-label" for="firstName">Voornaam</label>
@@ -42,22 +49,9 @@ import { Auth } from '../services/auth';
             }
           }
         </div>
-
-        <div class="field">
-          <!-- Enkel ter info: je e-mailadres is je login en kan je hier niet wijzigen, dus geen invoerveld -->
-          <span class="form-label">E-mail</span>
-          <div class="form-control info-field">{{ auth.user()?.email }}</div>
-        </div>
       </div>
 
-      <div class="section-foot">
-        <p class="message" role="status" [class.error]="errorMessage()">
-          @if (errorMessage()) {
-            <fa-icon [icon]="faCircleExclamation" /> {{ errorMessage() }}
-          } @else if (saved()) {
-            <fa-icon [icon]="faCircleCheck" /> Je gegevens zijn opgeslagen
-          }
-        </p>
+      <div class="actions">
         <button type="submit" class="btn btn-primary"
                 [disabled]="personalForm().invalid() || sending()"
                 [title]="sending() ? 'Bezig met opslaan' : personalForm().invalid() ? 'Voornaam en achternaam zijn verplicht (maximaal 100 tekens), telefoon maximaal 30 tekens' : ''">
@@ -66,10 +60,26 @@ import { Auth } from '../services/auth';
         </button>
       </div>
     </form>
-  `
+  `,
+  styles: [`
+    /* Het kader vult de hoogte van de rij (zie pages/profile.ts): beide formulieren zijn even hoog */
+    .form-panel { flex: 1; }
+    /* De melding op de plaats van het aantal heeft altijd haar plaats: het kader verandert er niet door van maat */
+    .count { display: inline-flex; align-items: center; gap: var(--space-2); min-height: 1.5rem; }
+    .count.error { color: var(--color-danger); }
+    /* De velden naast elkaar. Onder elk veld is er vaste ruimte voor zijn fout: de fout staat vlak onder haar veld. */
+    .fields { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--field-gap) var(--space-4); }
+    .field { position: relative; }
+    .field-error { position: absolute; top: calc(100% + var(--space-1)); left: 0; margin: 0; font-size: 0.75rem; line-height: 1; white-space: nowrap; }
+    /* De knop rechts onderaan, met erboven de ruimte voor de veldfouten */
+    .actions { display: flex; justify-content: flex-end; margin-top: var(--field-gap); }
+    /* Smaller dan 1200px staat de knop in het midden; op een gsm staan de velden onder elkaar */
+    @media (max-width: 1199.98px) { .actions { justify-content: center; } }
+    @media (max-width: 767.98px) { .fields { grid-template-columns: minmax(0, 1fr); } }
+  `]
 })
 export class PersonalDataForm implements OnInit {
-  auth = inject(Auth);
+  private auth = inject(Auth);
 
   faCircleCheck = faCircleCheck;
   faCircleExclamation = faCircleExclamation;
