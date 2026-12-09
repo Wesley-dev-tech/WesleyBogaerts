@@ -77,10 +77,10 @@ import { Navbar } from './components/navbar/navbar';
     }
 
     /* De inhoud vult de ruimte tussen de kop en de voet; is een pagina langer, dan schuift ze daartussen */
-    /* De voet: 2 regels in het midden, met een dunne lijn erboven. Hij heeft een vaste hoogte (--footer-height). */
+    /* De voet: 2 regels in het midden, marineblauw met lichte tekst zoals de kop. Hij heeft een vaste hoogte (--footer-height). */
     footer {
       display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--space-2);
-      height: var(--footer-height); padding-inline: var(--space-4); border-top: 1px solid var(--color-line);
+      height: var(--footer-height); padding-inline: var(--space-4); background: var(--color-header); color: var(--color-surface);
       font-size: var(--text-sm); text-align: center; white-space: nowrap;
     }
     footer p { margin: 0; }
@@ -104,8 +104,6 @@ import { Navbar } from './components/navbar/navbar';
       header { padding-bottom: var(--space-3); }
       app-navbar { order: 0; width: auto; margin-left: auto; }
       .user { display: none; }
-      /* De voet heeft op een gsm dezelfde marineblauwe achtergrond en lichte tekst als de kop */
-      footer { background: var(--color-header); color: var(--color-surface); border-top: 0; }
     }
   `]
 })
