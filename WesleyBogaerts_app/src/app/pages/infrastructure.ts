@@ -18,15 +18,18 @@ import { InfrastructureDialog } from '../components/infrastructure-dialog';
   imports: [InfrastructureStats, InfrastructureTable, InfrastructureDialog],
   template: `
     <div class="page fill">
-      <!-- Het bovenste kader: de titel van de pagina met de 4 tegels eronder -->
+      <!-- Het bovenste kader: de titel van de pagina -->
       <section class="panel page-top">
         <header class="page-head">
           <h1><span class="line-icon line-icon-datacenter" aria-hidden="true"></span> Infrastructuur</h1>
         </header>
-        <app-infrastructure-stats />
       </section>
 
-      <app-infrastructure-table />
+      <!-- De tabbladen hangen vast aan het kader met de lijst: samen nemen ze de rest van het scherm -->
+      <div class="tabbed">
+        <app-infrastructure-stats />
+        <app-infrastructure-table />
+      </div>
     </div>
 
     <!-- Het venster staat buiten de pagina: zo neemt het geen plaats in tussen de delen van de pagina -->
@@ -36,6 +39,8 @@ import { InfrastructureDialog } from '../components/infrastructure-dialog';
   `,
   styles: [`
     /* Het kader met de tabel neemt de rest van het scherm: het loopt tot onderaan */
+    .tabbed { display: flex; flex-direction: column; flex: 1; min-height: 0; }
+    app-infrastructure-stats { display: block; flex: none; }
     app-infrastructure-table { display: flex; flex-direction: column; flex: 1; min-height: 0; }
   `]
 })

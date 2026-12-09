@@ -4,20 +4,19 @@ import { faBuilding, faDoorOpen, faServer, faWarehouse } from '@fortawesome/free
 import { InfrastructureStore } from '../services/infrastructure-store';
 import { InfrastructureView } from '../services/infrastructure-view';
 
-// De 4 tegels bovenaan Infrastructuur: Datacenters, Zalen, Serverruimtes en Companies, elk met het aantal.
-// Een tegel is een knop: je kiest ermee welke lijst het kader eronder toont. De gekozen tegel is marineblauw
-// (de stijl van een tegel die een knop is, staat in styles.css).
+// De 4 tabbladen van Infrastructuur: Datacenters, Zalen, Serverruimtes en Companies, elk met het aantal.
+// Een tabblad is een knop: je kiest ermee welke lijst het kader eronder toont. Het gekozen tabblad hangt vast
+// aan dat kader (de stijl staat in styles.css bij .tabs).
 @Component({
   selector: 'app-infrastructure-stats',
   imports: [FaIconComponent],
   template: `
-    <p class="stats-hint">Kies de lijst die je wil beheren:</p>
-    <ul class="stats">
+    <ul class="tabs" role="tablist">
       @for (item of view.tabs; track item.key) {
         <li>
-          <button type="button" class="stat" [attr.aria-pressed]="view.tab() === item.key" (click)="view.choose(item.key)"
+          <button type="button" class="tab" role="tab" [attr.aria-selected]="view.tab() === item.key" (click)="view.choose(item.key)"
                   [title]="view.tab() === item.key ? 'Deze lijst staat hieronder' : 'De lijst ' + item.title + ' tonen'">
-            <fa-icon [icon]="icons[item.key]" /> {{ item.title }} <span class="stat-value">{{ store.counts()[item.key] }}</span>
+            <fa-icon [icon]="icons[item.key]" /> {{ item.title }} <span class="tab-count">{{ store.counts()[item.key] }}</span>
           </button>
         </li>
       }
