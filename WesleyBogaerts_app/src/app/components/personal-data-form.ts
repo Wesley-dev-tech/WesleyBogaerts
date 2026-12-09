@@ -10,7 +10,7 @@ import { Auth } from '../services/auth';
   imports: [FormField, FaIconComponent],
   template: `
     <form class="panel stack" (submit)="save($event)" novalidate>
-      <h2>Persoonlijke gegevens</h2>
+      <h2 class="panel-title"><span class="line-icon line-icon-card" aria-hidden="true"></span> Persoonlijke gegevens</h2>
 
       <div class="field">
         <label class="form-label" for="firstName">Voornaam</label>

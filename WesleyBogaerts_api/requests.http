@@ -101,7 +101,7 @@ Authorization: Bearer {{tokenSuperadmin}}
 GET {{base}}/me
 Authorization: Bearer {{tokenClient}}
 
-### Wie ben ik? als badgeowner (verwacht: 200, Jan Smets)
+### Wie ben ik? als badgeowner (verwacht: 200, Jan Smets met zijn badge 100001, status Actief en zijn serverruimtes)
 GET {{base}}/me
 Authorization: Bearer {{tokenBadgeowner}}
 

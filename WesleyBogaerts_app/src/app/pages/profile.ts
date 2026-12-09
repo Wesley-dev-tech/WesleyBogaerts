@@ -1,50 +1,32 @@
-import { Component, inject } from '@angular/core';
-import { Auth } from '../services/auth';
+import { Component } from '@angular/core';
+import { ProfileBanner } from '../components/profile-banner';
 import { PersonalDataForm } from '../components/personal-data-form';
 import { PasswordForm } from '../components/password-form';
 
-// Mijn profiel: wie ik ben, en 2 formulieren naast elkaar
+// Mijn profiel: bovenaan een band met een beeld, de begroeting en je badge, daaronder 2 kaders even hoog:
+// Persoonlijke gegevens en Inloggegevens.
 @Component({
   selector: 'app-profile',
-  imports: [PersonalDataForm, PasswordForm],
+  imports: [ProfileBanner, PersonalDataForm, PasswordForm],
   template: `
-    <h1>Mijn profiel</h1>
-
-    @if (auth.user(); as user) {
-      <dl class="account">
-        <div>
-          <dt>E-mail</dt>
-          <dd>{{ user.email }}</dd>
-        </div>
-        <div>
-          <dt>Rol</dt>
-          <dd>{{ auth.roleName() }}</dd>
-        </div>
-        @if (user.companyName) {
-          <div>
-            <dt>Company</dt>
-            <dd>{{ user.companyName }}</dd>
-          </div>
-        }
-      </dl>
-    }
-
-    <div class="forms">
-      <app-personal-data-form />
-      <app-password-form />
+    <div class="profile">
+      <app-profile-banner />
+      <div class="row">
+        <app-personal-data-form />
+        <app-password-form />
+      </div>
     </div>
   `,
   styles: [`
-    h1 { margin-bottom: var(--space-4); }
-    .account { display: flex; flex-wrap: wrap; gap: var(--space-3) var(--space-6); margin-bottom: var(--space-5); }
-    .account dt { font-size: var(--text-sm); font-weight: 600; }
-    .account dd { margin: 0; overflow-wrap: anywhere; }
-    .forms { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-5); }
-    @media (max-width: 767.98px) {
-      .forms { grid-template-columns: minmax(0, 1fr); }
+    /* De band krijgt de hoogte die over is, de rij kaders zo veel als ze nodig heeft */
+    .profile { display: grid; grid-template-rows: minmax(0, 1fr) auto; gap: var(--space-4); height: 100%; }
+    app-profile-banner { display: block; min-height: 0; }
+    .row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-4); }
+    .row > * { display: block; }
+    @media (max-width: 1023.98px) {
+      .profile { grid-template-rows: auto auto; }
+      .row { grid-template-columns: minmax(0, 1fr); }
     }
   `]
 })
-export class Profile {
-  auth = inject(Auth);
-}
+export class Profile {}

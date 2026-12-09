@@ -1,0 +1,129 @@
+/*
+ * Lijn-iconen van AccessDesk.
+ *
+ * Eigen ontwerp: dunne, open lijnen met een vaste lijndikte (1.5 op een viewBox van
+ * 24 x 24), afgeronde uiteinden en hoeken en geen vulling, op een enkel klein
+ * detail na (een klink, een lampje of een stip).
+ *
+ * Werking: elk icoon is een SVG in een data-URI die als masker dient. De
+ * achtergrond van het element is currentColor, dus het icoon neemt de
+ * tekstkleur van zijn omgeving over. Daarom staat er hier geen enkele kleur.
+ *
+ * Gebruik in een template:
+ *   <span class="line-icon line-icon-badge" aria-hidden="true"></span>
+ *
+ * De grootte volgt de lettergrootte (1.5em). Een andere maat geef je met
+ * width en height op het element zelf.
+ */
+
+/* Basisklasse: maat, uitlijning en hoe het masker geplaatst wordt. */
+.line-icon {
+  display: inline-block;
+  width: 1.5em;
+  height: 1.5em;
+  flex: none;
+  vertical-align: middle;
+  background-color: currentColor;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  -webkit-mask-position: center;
+  mask-position: center;
+  -webkit-mask-size: contain;
+  mask-size: contain;
+}
+
+/* Persoon: hoofd en schouders. */
+.line-icon-user {
+  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='8' r='3.75'/%3E%3Cpath d='M4.75 20.25c0-3.75 3.25-6.25 7.25-6.25s7.25 2.5 7.25 6.25'/%3E%3C/svg%3E");
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='8' r='3.75'/%3E%3Cpath d='M4.75 20.25c0-3.75 3.25-6.25 7.25-6.25s7.25 2.5 7.25 6.25'/%3E%3C/svg%3E");
+}
+
+/* Groep personen: een persoon vooraan en een tweede erachter. */
+.line-icon-users {
+  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='9' cy='8.5' r='3.25'/%3E%3Cpath d='M2.75 19.75c0-3.4 2.8-5.75 6.25-5.75s6.25 2.35 6.25 5.75'/%3E%3Cpath d='M15.25 5.5a3.25 3.25 0 0 1 0 6'/%3E%3Cpath d='M17.5 14.5c2.2.7 3.75 2.6 3.75 5.25'/%3E%3C/svg%3E");
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='9' cy='8.5' r='3.25'/%3E%3Cpath d='M2.75 19.75c0-3.4 2.8-5.75 6.25-5.75s6.25 2.35 6.25 5.75'/%3E%3Cpath d='M15.25 5.5a3.25 3.25 0 0 1 0 6'/%3E%3Cpath d='M17.5 14.5c2.2.7 3.75 2.6 3.75 5.25'/%3E%3C/svg%3E");
+}
+
+/* Persoon met een plusteken: een nieuwe persoon toevoegen. */
+.line-icon-plus-user {
+  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='10' cy='8' r='3.75'/%3E%3Cpath d='M3 20.25c0-3.75 3.1-6.25 7-6.25 1.2 0 2.35.25 3.35.7'/%3E%3Cpath d='M18.5 14v6.5M15.25 17.25h6.5'/%3E%3C/svg%3E");
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='10' cy='8' r='3.75'/%3E%3Cpath d='M3 20.25c0-3.75 3.1-6.25 7-6.25 1.2 0 2.35.25 3.35.7'/%3E%3Cpath d='M18.5 14v6.5M15.25 17.25h6.5'/%3E%3C/svg%3E");
+}
+
+/* Toegangsbadge aan een koord, met gleuf, foto en naamregel. */
+.line-icon-badge {
+  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 8.25l1.75-5.5h2.5L15 8.25'/%3E%3Crect x='5.25' y='8.25' width='13.5' height='13' rx='2'/%3E%3Cpath d='M10.5 11h3'/%3E%3Ccircle cx='12' cy='14.75' r='1.75'/%3E%3Cpath d='M9.25 18.5h5.5'/%3E%3C/svg%3E");
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 8.25l1.75-5.5h2.5L15 8.25'/%3E%3Crect x='5.25' y='8.25' width='13.5' height='13' rx='2'/%3E%3Cpath d='M10.5 11h3'/%3E%3Ccircle cx='12' cy='14.75' r='1.75'/%3E%3Cpath d='M9.25 18.5h5.5'/%3E%3C/svg%3E");
+}
+
+/* Deur van een serverruimte: kader, deurblad, klink en kijkvenster. */
+.line-icon-door {
+  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2.75 21.25h18.5'/%3E%3Cpath d='M5.5 21.25V4.25a1.5 1.5 0 0 1 1.5-1.5h10a1.5 1.5 0 0 1 1.5 1.5v17'/%3E%3Crect x='9' y='6.25' width='6' height='4' rx='.75'/%3E%3Ccircle cx='15.25' cy='14' r='1' fill='currentColor' stroke='none'/%3E%3C/svg%3E");
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2.75 21.25h18.5'/%3E%3Cpath d='M5.5 21.25V4.25a1.5 1.5 0 0 1 1.5-1.5h10a1.5 1.5 0 0 1 1.5 1.5v17'/%3E%3Crect x='9' y='6.25' width='6' height='4' rx='.75'/%3E%3Ccircle cx='15.25' cy='14' r='1' fill='currentColor' stroke='none'/%3E%3C/svg%3E");
+}
+
+/* Schild met vinkje: rechten en beveiliging. */
+.line-icon-shield {
+  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 2.75l7.25 2.75v5.75c0 4.6-3.05 8.1-7.25 10C7.8 19.35 4.75 15.85 4.75 11.25V5.5z'/%3E%3Cpath d='M8.75 11.75l2.25 2.25 4.25-4.25'/%3E%3C/svg%3E");
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 2.75l7.25 2.75v5.75c0 4.6-3.05 8.1-7.25 10C7.8 19.35 4.75 15.85 4.75 11.25V5.5z'/%3E%3Cpath d='M8.75 11.75l2.25 2.25 4.25-4.25'/%3E%3C/svg%3E");
+}
+
+/* Hangslot met sleutelgat: inloggegevens. */
+.line-icon-lock {
+  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='4.75' y='10.25' width='14.5' height='11' rx='2'/%3E%3Cpath d='M8 10.25V7.5a4 4 0 0 1 8 0v2.75'/%3E%3Ccircle cx='12' cy='15' r='1.25' fill='currentColor' stroke='none'/%3E%3Cpath d='M12 15.5v2.5'/%3E%3C/svg%3E");
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='4.75' y='10.25' width='14.5' height='11' rx='2'/%3E%3Cpath d='M8 10.25V7.5a4 4 0 0 1 8 0v2.75'/%3E%3Ccircle cx='12' cy='15' r='1.25' fill='currentColor' stroke='none'/%3E%3Cpath d='M12 15.5v2.5'/%3E%3C/svg%3E");
+}
+
+/* Visitekaartje met portret en twee tekstregels: persoonlijke gegevens. */
+.line-icon-card {
+  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='2.75' y='5' width='18.5' height='14' rx='2'/%3E%3Ccircle cx='8.5' cy='10.25' r='2'/%3E%3Cpath d='M5.5 15.75c.45-1.6 1.6-2.5 3-2.5s2.55.9 3 2.5'/%3E%3Cpath d='M14.25 10h4M14.25 13.75h4'/%3E%3C/svg%3E");
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='2.75' y='5' width='18.5' height='14' rx='2'/%3E%3Ccircle cx='8.5' cy='10.25' r='2'/%3E%3Cpath d='M5.5 15.75c.45-1.6 1.6-2.5 3-2.5s2.55.9 3 2.5'/%3E%3Cpath d='M14.25 10h4M14.25 13.75h4'/%3E%3C/svg%3E");
+}
+
+/* Datacentergebouw met koelunits op het dak, twee rijen servers met een ledlampje en een ingang. */
+.line-icon-datacenter {
+  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2.75 21.25h18.5'/%3E%3Cpath d='M4.25 21.25V8a1.5 1.5 0 0 1 1.5-1.5h12.5a1.5 1.5 0 0 1 1.5 1.5v13.25'/%3E%3Cpath d='M7.25 6.5V3.75h3V6.5M13.75 6.5V3.75h3V6.5'/%3E%3Ccircle cx='7.75' cy='10' r='.9' fill='currentColor' stroke='none'/%3E%3Ccircle cx='7.75' cy='13.75' r='.9' fill='currentColor' stroke='none'/%3E%3Cpath d='M10.5 10h5.75M10.5 13.75h5.75'/%3E%3Cpath d='M10 21.25V17.5h4v3.75'/%3E%3C/svg%3E");
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2.75 21.25h18.5'/%3E%3Cpath d='M4.25 21.25V8a1.5 1.5 0 0 1 1.5-1.5h12.5a1.5 1.5 0 0 1 1.5 1.5v13.25'/%3E%3Cpath d='M7.25 6.5V3.75h3V6.5M13.75 6.5V3.75h3V6.5'/%3E%3Ccircle cx='7.75' cy='10' r='.9' fill='currentColor' stroke='none'/%3E%3Ccircle cx='7.75' cy='13.75' r='.9' fill='currentColor' stroke='none'/%3E%3Cpath d='M10.5 10h5.75M10.5 13.75h5.75'/%3E%3Cpath d='M10 21.25V17.5h4v3.75'/%3E%3C/svg%3E");
+}
+
+/* Plattegrond van een zaal: buitenmuren, binnenmuren en deuropeningen. */
+.line-icon-hall {
+  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='3' width='18' height='18' rx='2'/%3E%3Cpath d='M3 11.5h5M12 11.5h9M12 3v4.5M12 11.5V16'/%3E%3Cpath d='M3 16h4.5'/%3E%3C/svg%3E");
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='3' width='18' height='18' rx='2'/%3E%3Cpath d='M3 11.5h5M12 11.5h9M12 3v4.5M12 11.5V16'/%3E%3Cpath d='M3 16h4.5'/%3E%3C/svg%3E");
+}
+
+/* Serverkast met drie eenheden en een ledlampje per eenheid. */
+.line-icon-rack {
+  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='5' y='2.75' width='14' height='18.5' rx='1.75'/%3E%3Cpath d='M5 8.9h14M5 15.1h14'/%3E%3Ccircle cx='8.25' cy='5.8' r='.9' fill='currentColor' stroke='none'/%3E%3Ccircle cx='8.25' cy='12' r='.9' fill='currentColor' stroke='none'/%3E%3Ccircle cx='8.25' cy='18.2' r='.9' fill='currentColor' stroke='none'/%3E%3Cpath d='M11.5 5.8h4M11.5 12h4M11.5 18.2h4'/%3E%3C/svg%3E");
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='5' y='2.75' width='14' height='18.5' rx='1.75'/%3E%3Cpath d='M5 8.9h14M5 15.1h14'/%3E%3Ccircle cx='8.25' cy='5.8' r='.9' fill='currentColor' stroke='none'/%3E%3Ccircle cx='8.25' cy='12' r='.9' fill='currentColor' stroke='none'/%3E%3Ccircle cx='8.25' cy='18.2' r='.9' fill='currentColor' stroke='none'/%3E%3Cpath d='M11.5 5.8h4M11.5 12h4M11.5 18.2h4'/%3E%3C/svg%3E");
+}
+
+/* Sleutel met ronde kop en twee baarden. */
+.line-icon-key {
+  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='7.75' cy='16.25' r='4.5'/%3E%3Cpath d='M11.1 12.9l9.15-9.15M17 7l3 3M14.25 9.75l2.5 2.5'/%3E%3Ccircle cx='6.75' cy='17.25' r='1' fill='currentColor' stroke='none'/%3E%3C/svg%3E");
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='7.75' cy='16.25' r='4.5'/%3E%3Cpath d='M11.1 12.9l9.15-9.15M17 7l3 3M14.25 9.75l2.5 2.5'/%3E%3Ccircle cx='6.75' cy='17.25' r='1' fill='currentColor' stroke='none'/%3E%3C/svg%3E");
+}
+
+/* Kalender met ringen en dagen: geldigheid. */
+.line-icon-calendar {
+  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3.75' y='5' width='16.5' height='16' rx='2'/%3E%3Cpath d='M3.75 9.75h16.5M8 2.75V6.5M16 2.75V6.5'/%3E%3Ccircle cx='8' cy='13.5' r='.9' fill='currentColor' stroke='none'/%3E%3Ccircle cx='12' cy='13.5' r='.9' fill='currentColor' stroke='none'/%3E%3Ccircle cx='16' cy='13.5' r='.9' fill='currentColor' stroke='none'/%3E%3Ccircle cx='8' cy='17.25' r='.9' fill='currentColor' stroke='none'/%3E%3Ccircle cx='12' cy='17.25' r='.9' fill='currentColor' stroke='none'/%3E%3C/svg%3E");
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3.75' y='5' width='16.5' height='16' rx='2'/%3E%3Cpath d='M3.75 9.75h16.5M8 2.75V6.5M16 2.75V6.5'/%3E%3Ccircle cx='8' cy='13.5' r='.9' fill='currentColor' stroke='none'/%3E%3Ccircle cx='12' cy='13.5' r='.9' fill='currentColor' stroke='none'/%3E%3Ccircle cx='16' cy='13.5' r='.9' fill='currentColor' stroke='none'/%3E%3Ccircle cx='8' cy='17.25' r='.9' fill='currentColor' stroke='none'/%3E%3Ccircle cx='12' cy='17.25' r='.9' fill='currentColor' stroke='none'/%3E%3C/svg%3E");
+}
+
+/* Cirkel met vinkje: status in orde. */
+.line-icon-status {
+  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M8.25 12.25l2.5 2.5 5-5'/%3E%3C/svg%3E");
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M8.25 12.25l2.5 2.5 5-5'/%3E%3C/svg%3E");
+}
+
+/* Kantoorgebouw met ramen en een lagere aanbouw: bedrijf. */
+.line-icon-company {
+  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2.75 21.25h18.5'/%3E%3Cpath d='M4.75 21.25V4.25a1.5 1.5 0 0 1 1.5-1.5h7a1.5 1.5 0 0 1 1.5 1.5v17'/%3E%3Cpath d='M14.75 9.25h3a1.5 1.5 0 0 1 1.5 1.5v10.5'/%3E%3Cpath d='M8 6.75h1M11 6.75h1M8 10.25h1M11 10.25h1M8 13.75h1M11 13.75h1M8 17.25h1M11 17.25h1'/%3E%3C/svg%3E");
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2.75 21.25h18.5'/%3E%3Cpath d='M4.75 21.25V4.25a1.5 1.5 0 0 1 1.5-1.5h7a1.5 1.5 0 0 1 1.5 1.5v17'/%3E%3Cpath d='M14.75 9.25h3a1.5 1.5 0 0 1 1.5 1.5v10.5'/%3E%3Cpath d='M8 6.75h1M11 6.75h1M8 10.25h1M11 10.25h1M8 13.75h1M11 13.75h1M8 17.25h1M11 17.25h1'/%3E%3C/svg%3E");
+}
+
+/* Lijst: drie opsommingstekens met een regel tekst. */
+.line-icon-list {
+  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='4.75' cy='6.5' r='1' fill='currentColor' stroke='none'/%3E%3Ccircle cx='4.75' cy='12' r='1' fill='currentColor' stroke='none'/%3E%3Ccircle cx='4.75' cy='17.5' r='1' fill='currentColor' stroke='none'/%3E%3Cpath d='M9 6.5h11.25M9 12h11.25M9 17.5h11.25'/%3E%3C/svg%3E");
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='4.75' cy='6.5' r='1' fill='currentColor' stroke='none'/%3E%3Ccircle cx='4.75' cy='12' r='1' fill='currentColor' stroke='none'/%3E%3Ccircle cx='4.75' cy='17.5' r='1' fill='currentColor' stroke='none'/%3E%3Cpath d='M9 6.5h11.25M9 12h11.25M9 17.5h11.25'/%3E%3C/svg%3E");
+}

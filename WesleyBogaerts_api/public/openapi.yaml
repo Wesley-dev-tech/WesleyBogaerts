@@ -266,6 +266,36 @@ components:
           type: string
           nullable: true
           example: Veldkamp Hosting
+        badge:
+          $ref: '#/components/schemas/OwnBadge'
+    OwnBadge:
+      type: object
+      description: Only for a badgeowner, the own badge with its status and the server rooms it opens. Other roles get no badge field.
+      properties:
+        badgeNumber:
+          type: integer
+          example: 100001
+        type:
+          type: string
+          enum: [permanent, temporary]
+          example: permanent
+        validFrom:
+          type: string
+          format: date
+          example: '2025-03-01'
+        validUntil:
+          type: string
+          format: date
+          nullable: true
+          example: null
+        status:
+          type: string
+          enum: ['Actief', 'Nog niet geldig', 'Verlopen', 'Geblokkeerd']
+          example: Actief
+        rooms:
+          type: array
+          items:
+            $ref: '#/components/schemas/Room'
     PersonalData:
       type: object
       required: [firstName, lastName]
@@ -697,6 +727,7 @@ paths:
       summary: Who am I? The details of the logged-in user
       description: |
         Every role. The data comes from the database.
+        A badgeowner also gets his own badge: number, type, validity, status and the server rooms it opens.
         404 with "Gebruiker niet gevonden" if the user from the token no longer exists.
       operationId: getMe
       responses:
