@@ -210,7 +210,7 @@ Authorization: Bearer {{tokenClient}}
 GET {{base}}/clients
 Authorization: Bearer {{tokenSecurity}}
 
-### Alle clients als noc (verwacht: 200, 2 clients)
+### Alle clients als noc (verwacht: 200, 8 clients van 6 companies)
 GET {{base}}/clients
 Authorization: Bearer {{tokenNoc}}
 
@@ -362,7 +362,7 @@ Authorization: Bearer {{tokenNoc}}
 # Opzoeken: companies en serverruimtes
 #####################################################################
 
-### Alle companies als noc (verwacht: 200, 3 companies)
+### Alle companies als noc (verwacht: 200, 7 companies)
 GET {{base}}/companies
 Authorization: Bearer {{tokenNoc}}
 
@@ -377,11 +377,11 @@ Authorization: Bearer {{tokenClient}}
 GET {{base}}/companies
 Authorization: Bearer {{tokenSecurity}}
 
-### Alle serverruimtes als superadmin (verwacht: 200, 9 ruimtes)
+### Alle serverruimtes als superadmin (verwacht: 200, 47 ruimtes)
 GET {{base}}/server-rooms
 Authorization: Bearer {{tokenSuperadmin}}
 
-### Serverruimtes van Scheldenet als noc (verwacht: 200, ruimtes 6, 5 en 4, gesorteerd op datacenter)
+### Serverruimtes van Scheldenet als noc (verwacht: 200, 11 ruimtes in 8 datacenters, gesorteerd op datacenter: eerst 6 in DC Antwerpen, als laatste 43 in DC Moeskroen)
 GET {{base}}/server-rooms?companyId=2
 Authorization: Bearer {{tokenNoc}}
 
@@ -389,7 +389,7 @@ Authorization: Bearer {{tokenNoc}}
 GET {{base}}/server-rooms?companyId=abc
 Authorization: Bearer {{tokenNoc}}
 
-### Serverruimtes als client (verwacht: 200, enkel de ruimtes 1, 2 en 3 van Veldkamp, companyId wordt genegeerd)
+### Serverruimtes als client (verwacht: 200, enkel de 11 ruimtes van Veldkamp: 1, 2, 3, 10 tot 15, 30 en 45, companyId wordt genegeerd)
 GET {{base}}/server-rooms?companyId=2
 Authorization: Bearer {{tokenClient}}
 
@@ -400,6 +400,232 @@ Authorization: Bearer {{tokenSecurity}}
 ### Serverruimtes als badgeowner (verwacht: 403)
 GET {{base}}/server-rooms
 Authorization: Bearer {{tokenBadgeowner}}
+
+
+#####################################################################
+# Infrastructuur: datacenters, zalen en serverruimtes (enkel superadmin)
+# We maken een datacenter, een zaal en een serverruimte aan en ruimen
+# ze daarna weer op, zodat je dit deel altijd opnieuw kan uitvoeren.
+#####################################################################
+
+### Alle datacenters ZONDER token (verwacht: 401)
+GET {{base}}/datacenters
+
+### Alle datacenters als noc (verwacht: 403, enkel de superadmin)
+GET {{base}}/datacenters
+Authorization: Bearer {{tokenNoc}}
+
+### Alle datacenters als client (verwacht: 403)
+GET {{base}}/datacenters
+Authorization: Bearer {{tokenClient}}
+
+### Alle datacenters als superadmin (verwacht: 200, 10 datacenters met 24 zalen en 47 ruimtes, DC Oostkamp heeft zalen zonder ruimtes)
+GET {{base}}/datacenters
+Authorization: Bearer {{tokenSuperadmin}}
+
+### Datacenter aanmaken als noc (verwacht: 403)
+POST {{base}}/datacenters
+Authorization: Bearer {{tokenNoc}}
+Content-Type: application/json
+
+{ "name": "DC Leuven", "city": "Leuven" }
+
+### Datacenter aanmaken met lege velden (verwacht: 400, Vul een naam in)
+POST {{base}}/datacenters
+Authorization: Bearer {{tokenSuperadmin}}
+Content-Type: application/json
+
+{}
+
+### Datacenter aanmaken met enkel spaties als naam (verwacht: 400, Vul een naam in)
+POST {{base}}/datacenters
+Authorization: Bearer {{tokenSuperadmin}}
+Content-Type: application/json
+
+{ "name": "   ", "city": "Leuven" }
+
+### Datacenter aanmaken zonder stad (verwacht: 400, Vul een stad in)
+POST {{base}}/datacenters
+Authorization: Bearer {{tokenSuperadmin}}
+Content-Type: application/json
+
+{ "name": "DC Leuven" }
+
+### Datacenter aanmaken met een bestaande naam (verwacht: 409, Er bestaat al een datacenter met deze naam)
+POST {{base}}/datacenters
+Authorization: Bearer {{tokenSuperadmin}}
+Content-Type: application/json
+
+{ "name": "dc hasselt", "city": "Hasselt" }
+
+### Datacenter aanmaken als superadmin (verwacht: 201, met een lege lijst halls)
+# @name newDatacenter
+POST {{base}}/datacenters
+Authorization: Bearer {{tokenSuperadmin}}
+Content-Type: application/json
+
+{ "name": "DC Leuven", "city": "Leuven" }
+
+### Zaal aanmaken als noc (verwacht: 403)
+POST {{base}}/datacenters/{{newDatacenter.response.body.$.id}}/halls
+Authorization: Bearer {{tokenNoc}}
+Content-Type: application/json
+
+{ "name": "Zaal A" }
+
+### Zaal aanmaken zonder naam (verwacht: 400, Vul een naam in)
+POST {{base}}/datacenters/{{newDatacenter.response.body.$.id}}/halls
+Authorization: Bearer {{tokenSuperadmin}}
+Content-Type: application/json
+
+{ "name": "" }
+
+### Zaal aanmaken in een onbestaand datacenter (verwacht: 404, Datacenter niet gevonden)
+POST {{base}}/datacenters/999/halls
+Authorization: Bearer {{tokenSuperadmin}}
+Content-Type: application/json
+
+{ "name": "Zaal A" }
+
+### Zaal aanmaken als superadmin (verwacht: 201, met een lege lijst rooms)
+# @name newHall
+POST {{base}}/datacenters/{{newDatacenter.response.body.$.id}}/halls
+Authorization: Bearer {{tokenSuperadmin}}
+Content-Type: application/json
+
+{ "name": "Zaal A" }
+
+### Dezelfde zaal nog eens aanmaken (verwacht: 409, Dit datacenter heeft al een zaal met deze naam)
+POST {{base}}/datacenters/{{newDatacenter.response.body.$.id}}/halls
+Authorization: Bearer {{tokenSuperadmin}}
+Content-Type: application/json
+
+{ "name": "zaal a" }
+
+### Serverruimte aanmaken als noc (verwacht: 403)
+POST {{base}}/halls/{{newHall.response.body.$.id}}/server-rooms
+Authorization: Bearer {{tokenNoc}}
+Content-Type: application/json
+
+{ "name": "Ruimte 901", "companyId": 4 }
+
+### Serverruimte aanmaken zonder naam (verwacht: 400, Vul een naam in)
+POST {{base}}/halls/{{newHall.response.body.$.id}}/server-rooms
+Authorization: Bearer {{tokenSuperadmin}}
+Content-Type: application/json
+
+{ "companyId": 4 }
+
+### Serverruimte aanmaken met companyId als tekst (verwacht: 400, Kies een company)
+POST {{base}}/halls/{{newHall.response.body.$.id}}/server-rooms
+Authorization: Bearer {{tokenSuperadmin}}
+Content-Type: application/json
+
+{ "name": "Ruimte 901", "companyId": "4" }
+
+### Serverruimte aanmaken in een onbestaande zaal (verwacht: 404, Zaal niet gevonden)
+POST {{base}}/halls/999/server-rooms
+Authorization: Bearer {{tokenSuperadmin}}
+Content-Type: application/json
+
+{ "name": "Ruimte 901", "companyId": 4 }
+
+### Serverruimte aanmaken voor een company die niet bestaat (verwacht: 400, Deze company bestaat niet)
+POST {{base}}/halls/{{newHall.response.body.$.id}}/server-rooms
+Authorization: Bearer {{tokenSuperadmin}}
+Content-Type: application/json
+
+{ "name": "Ruimte 901", "companyId": 99 }
+
+### Serverruimte aanmaken voor Maasvallei Data (verwacht: 201, met companyName)
+# @name newServerRoom
+POST {{base}}/halls/{{newHall.response.body.$.id}}/server-rooms
+Authorization: Bearer {{tokenSuperadmin}}
+Content-Type: application/json
+
+{ "name": "Ruimte 901", "companyId": 4 }
+
+### Dezelfde serverruimte nog eens aanmaken (verwacht: 409, Deze zaal heeft al een serverruimte met deze naam)
+POST {{base}}/halls/{{newHall.response.body.$.id}}/server-rooms
+Authorization: Bearer {{tokenSuperadmin}}
+Content-Type: application/json
+
+{ "name": "Ruimte 901", "companyId": 5 }
+
+### Wim Geerts van Maasvallei Data toegang geven tot de nieuwe ruimte (verwacht: 201)
+POST {{base}}/badgeowners/24/rooms
+Authorization: Bearer {{tokenNoc}}
+Content-Type: application/json
+
+{ "serverRoomId": {{newServerRoom.response.body.$.id}} }
+
+### Serverruimte verwijderen als noc (verwacht: 403)
+DELETE {{base}}/server-rooms/{{newServerRoom.response.body.$.id}}
+Authorization: Bearer {{tokenNoc}}
+
+### Serverruimte verwijderen waar nog een badge toegang toe heeft (verwacht: 409, Trek eerst die toegang in)
+DELETE {{base}}/server-rooms/{{newServerRoom.response.body.$.id}}
+Authorization: Bearer {{tokenSuperadmin}}
+
+### Zaal verwijderen die nog een serverruimte heeft (verwacht: 409, Verwijder eerst de serverruimtes)
+DELETE {{base}}/halls/{{newHall.response.body.$.id}}
+Authorization: Bearer {{tokenSuperadmin}}
+
+### Datacenter verwijderen dat nog een zaal heeft (verwacht: 409, Verwijder eerst de zalen)
+DELETE {{base}}/datacenters/{{newDatacenter.response.body.$.id}}
+Authorization: Bearer {{tokenSuperadmin}}
+
+### Toegang van Wim Geerts tot de nieuwe ruimte intrekken (verwacht: 204)
+DELETE {{base}}/badgeowners/24/rooms/{{newServerRoom.response.body.$.id}}
+Authorization: Bearer {{tokenNoc}}
+
+### Serverruimte verwijderen (verwacht: 204)
+DELETE {{base}}/server-rooms/{{newServerRoom.response.body.$.id}}
+Authorization: Bearer {{tokenSuperadmin}}
+
+### Dezelfde serverruimte nog eens verwijderen (verwacht: 404, Serverruimte niet gevonden)
+DELETE {{base}}/server-rooms/{{newServerRoom.response.body.$.id}}
+Authorization: Bearer {{tokenSuperadmin}}
+
+### Zaal verwijderen als noc (verwacht: 403)
+DELETE {{base}}/halls/{{newHall.response.body.$.id}}
+Authorization: Bearer {{tokenNoc}}
+
+### Zaal verwijderen (verwacht: 204)
+DELETE {{base}}/halls/{{newHall.response.body.$.id}}
+Authorization: Bearer {{tokenSuperadmin}}
+
+### Dezelfde zaal nog eens verwijderen (verwacht: 404, Zaal niet gevonden)
+DELETE {{base}}/halls/{{newHall.response.body.$.id}}
+Authorization: Bearer {{tokenSuperadmin}}
+
+### Datacenter verwijderen als noc (verwacht: 403)
+DELETE {{base}}/datacenters/{{newDatacenter.response.body.$.id}}
+Authorization: Bearer {{tokenNoc}}
+
+### Datacenter verwijderen (verwacht: 204)
+DELETE {{base}}/datacenters/{{newDatacenter.response.body.$.id}}
+Authorization: Bearer {{tokenSuperadmin}}
+
+### Hetzelfde datacenter nog eens verwijderen (verwacht: 404, Datacenter niet gevonden)
+DELETE {{base}}/datacenters/{{newDatacenter.response.body.$.id}}
+Authorization: Bearer {{tokenSuperadmin}}
+
+### Datacenter met een id dat geen getal is (verwacht: 404, Datacenter niet gevonden)
+DELETE {{base}}/datacenters/abc
+Authorization: Bearer {{tokenSuperadmin}}
+
+### Ruimte 1 verwijderen: Jan Smets en Nora Willems hebben er toegang toe (verwacht: 409)
+DELETE {{base}}/server-rooms/1
+Authorization: Bearer {{tokenSuperadmin}}
+
+### Zaal 1 van DC Hasselt verwijderen: er liggen nog serverruimtes in (verwacht: 409)
+DELETE {{base}}/halls/1
+Authorization: Bearer {{tokenSuperadmin}}
+
+### DC Oostkamp verwijderen: geen serverruimtes, maar nog 2 zalen (verwacht: 409)
+DELETE {{base}}/datacenters/8
+Authorization: Bearer {{tokenSuperadmin}}
 
 
 #####################################################################
@@ -417,19 +643,19 @@ Authorization: Bearer dit-is-geen-geldig-token
 GET {{base}}/badgeowners
 Authorization: Bearer {{tokenBadgeowner}}
 
-### Alle badgeowners als superadmin (verwacht: 200, 6 badgeowners met status)
+### Alle badgeowners als superadmin (verwacht: 200, 26 badgeowners met status)
 GET {{base}}/badgeowners
 Authorization: Bearer {{tokenSuperadmin}}
 
-### Alle badgeowners als noc (verwacht: 200, 6 badgeowners met status)
+### Alle badgeowners als noc (verwacht: 200, 26 badgeowners met status)
 GET {{base}}/badgeowners
 Authorization: Bearer {{tokenNoc}}
 
-### Alle badgeowners als security (verwacht: 200, 6 badgeowners)
+### Alle badgeowners als security (verwacht: 200, 26 badgeowners)
 GET {{base}}/badgeowners
 Authorization: Bearer {{tokenSecurity}}
 
-### Alle badgeowners als client van Veldkamp (verwacht: 200, enkel de 3 van Veldkamp)
+### Alle badgeowners als client van Veldkamp (verwacht: 200, enkel de 5 van Veldkamp)
 GET {{base}}/badgeowners
 Authorization: Bearer {{tokenClient}}
 
@@ -709,7 +935,7 @@ Content-Type: application/json
 
 { "serverRoomId": 3 }
 
-### Toegang geven tot ruimte 3 (verwacht: 201, lijst met de ruimtes 3, 2 en 1, gesorteerd op datacenter)
+### Toegang geven tot ruimte 3 (verwacht: 201, lijst met de ruimtes 3, 1 en 2, gesorteerd op datacenter: Antwerpen, Hasselt, Mechelen)
 POST {{base}}/badgeowners/{{newBadgeowner.response.body.$.id}}/rooms
 Authorization: Bearer {{tokenNoc}}
 Content-Type: application/json

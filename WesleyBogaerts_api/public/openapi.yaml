@@ -39,6 +39,8 @@ tags:
     description: Badge owners, their badge and their access to server rooms
   - name: Lookups
     description: Looking up companies and server rooms (read only)
+  - name: Infrastructure
+    description: Managing datacenters, halls and server rooms (superadmin only)
   - name: Scanners
     description: The access scanners at the doors of the server rooms
 
@@ -76,6 +78,30 @@ components:
       schema:
         type: integer
         example: 3
+    DatacenterId:
+      name: id
+      in: path
+      required: true
+      description: The id of the datacenter
+      schema:
+        type: integer
+        example: 8
+    HallId:
+      name: id
+      in: path
+      required: true
+      description: The id of the hall
+      schema:
+        type: integer
+        example: 7
+    ServerRoomId:
+      name: id
+      in: path
+      required: true
+      description: The id of the server room
+      schema:
+        type: integer
+        example: 8
 
   responses:
     Unauthorized:
@@ -118,6 +144,10 @@ components:
               value: { error: 'Badge niet gevonden' }
             serverRoom:
               value: { error: 'Serverruimte niet gevonden' }
+            datacenter:
+              value: { error: 'Datacenter niet gevonden' }
+            hall:
+              value: { error: 'Zaal niet gevonden' }
     BadRequest:
       description: Invalid input. The exact messages per route are listed in the description of the route.
       content:
@@ -173,6 +203,10 @@ components:
               value: { error: 'companyId moet een positief geheel getal zijn' }
             scanner:
               value: { error: 'badge en room zijn verplicht en moeten positieve gehele getallen zijn' }
+            name:
+              value: { error: 'Vul een naam in (maximaal 100 tekens)' }
+            city:
+              value: { error: 'Vul een stad in (maximaal 100 tekens)' }
     Conflict:
       description: Conflicts with existing data. The exact message per route is listed in the description of the route.
       content:
@@ -186,6 +220,18 @@ components:
               value: { error: 'Dit badgenummer is al in gebruik' }
             serverRoom:
               value: { error: 'Deze badge heeft al toegang tot deze serverruimte' }
+            datacenterName:
+              value: { error: 'Er bestaat al een datacenter met deze naam' }
+            hallName:
+              value: { error: 'Dit datacenter heeft al een zaal met deze naam' }
+            serverRoomName:
+              value: { error: 'Deze zaal heeft al een serverruimte met deze naam' }
+            datacenterHasHalls:
+              value: { error: 'Dit datacenter heeft nog zalen. Verwijder eerst de zalen.' }
+            hallHasServerRooms:
+              value: { error: 'Deze zaal heeft nog serverruimtes. Verwijder eerst de serverruimtes.' }
+            serverRoomHasAccess:
+              value: { error: 'Er hebben nog badges toegang tot deze serverruimte. Trek eerst die toegang in.' }
     LoginFailed:
       description: Email or password is wrong (also if one of them is missing)
       content:
@@ -267,7 +313,10 @@ components:
           nullable: true
           example: Veldkamp Hosting
         badge:
-          $ref: '#/components/schemas/OwnBadge'
+          description: Only for a badgeowner. null if the badgeowner has no badge. Other roles get no badge field.
+          nullable: true
+          allOf:
+            - $ref: '#/components/schemas/OwnBadge'
     OwnBadge:
       type: object
       description: Only for a badgeowner, the own badge with its status and the server rooms it opens. Other roles get no badge field.
@@ -491,8 +540,8 @@ components:
         status: Actief
         rooms:
           - { id: 3, name: 'Ruimte 301', hallName: 'Zaal A', datacenterName: 'DC Antwerpen' }
-          - { id: 2, name: 'Ruimte 201', hallName: 'Zaal A', datacenterName: 'DC Genk' }
           - { id: 1, name: 'Ruimte 101', hallName: 'Zaal A', datacenterName: 'DC Hasselt' }
+          - { id: 2, name: 'Ruimte 201', hallName: 'Zaal A', datacenterName: 'DC Mechelen' }
     NewBadgeowner:
       type: object
       required: [email, password, firstName, lastName, badgeNumber, type, validFrom]
@@ -638,6 +687,94 @@ components:
         name:
           type: string
           example: Veldkamp Hosting
+    Datacenter:
+      type: object
+      description: A datacenter with its halls, and per hall the server rooms with the company that rents them
+      properties:
+        id:
+          type: integer
+          example: 7
+        name:
+          type: string
+          example: DC Machelen
+        city:
+          type: string
+          example: Machelen
+        halls:
+          type: array
+          items:
+            $ref: '#/components/schemas/Hall'
+    Hall:
+      type: object
+      description: A hall in a datacenter with its server rooms (empty list if it has none)
+      properties:
+        id:
+          type: integer
+          example: 15
+        datacenterId:
+          type: integer
+          example: 7
+        name:
+          type: string
+          example: Zaal A
+        rooms:
+          type: array
+          items:
+            $ref: '#/components/schemas/HallRoom'
+    HallRoom:
+      type: object
+      description: A server room in a hall, with the company that rents it
+      properties:
+        id:
+          type: integer
+          example: 15
+        hallId:
+          type: integer
+          example: 15
+        name:
+          type: string
+          example: Ruimte 701
+        companyId:
+          type: integer
+          example: 1
+        companyName:
+          type: string
+          example: Veldkamp Hosting
+    NewDatacenter:
+      type: object
+      required: [name, city]
+      properties:
+        name:
+          type: string
+          maxLength: 100
+          description: Unique (not case sensitive). Spaces at the start and end are removed.
+          example: DC Leuven
+        city:
+          type: string
+          maxLength: 100
+          example: Leuven
+    NewHall:
+      type: object
+      required: [name]
+      properties:
+        name:
+          type: string
+          maxLength: 100
+          description: Unique within the datacenter (not case sensitive)
+          example: Zaal A
+    NewServerRoom:
+      type: object
+      required: [name, companyId]
+      properties:
+        name:
+          type: string
+          maxLength: 100
+          description: Unique within the hall (not case sensitive)
+          example: Ruimte 801
+        companyId:
+          type: integer
+          description: The company that rents the server room
+          example: 4
     ScannerResult:
       type: object
       description: Contains no name, email address or id of the badge owner
@@ -748,6 +885,7 @@ paths:
       summary: Update the own personal details
       description: |
         Every role. The id always comes from the token.
+        A badgeowner also gets his own badge: number, type, validity, status and the server rooms it opens.
         400: "Vul een voornaam in (maximaal 100 tekens)", "Vul een achternaam in (maximaal 100 tekens)",
         "Het telefoonnummer moet tekst zijn", "Het telefoonnummer mag maximaal 30 tekens lang zijn".
         404: "Gebruiker niet gevonden".
@@ -1192,6 +1330,245 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '403':
           $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+
+  /datacenters:
+    get:
+      tags: [Infrastructure]
+      summary: All datacenters with their halls and server rooms
+      description: |
+        Superadmin only. Datacenters sorted by name, halls by name and server rooms by name.
+        A datacenter without halls has an empty halls list, a hall without server rooms an empty rooms list.
+      operationId: getDatacenters
+      responses:
+        '200':
+          description: List of datacenters
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Datacenter'
+              example:
+                - id: 7
+                  name: DC Machelen
+                  city: Machelen
+                  halls:
+                    - id: 15
+                      datacenterId: 7
+                      name: Zaal A
+                      rooms:
+                        - { id: 15, hallId: 15, name: Ruimte 701, companyId: 1, companyName: Veldkamp Hosting }
+                        - { id: 28, hallId: 15, name: Ruimte 703, companyId: 3, companyName: Lindehof IT }
+                    - id: 17
+                      datacenterId: 7
+                      name: Zaal C
+                      rooms: []
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/ServerError'
+    post:
+      tags: [Infrastructure]
+      summary: Create a new datacenter (without halls)
+      description: |
+        Superadmin only. The checks are done in this order and the first error is returned.
+        400: "Vul een naam in (maximaal 100 tekens)", "Vul een stad in (maximaal 100 tekens)".
+        409: "Er bestaat al een datacenter met deze naam".
+      operationId: createDatacenter
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NewDatacenter'
+      responses:
+        '201':
+          description: Datacenter created, with an empty halls list
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Datacenter'
+              example:
+                id: 11
+                name: DC Leuven
+                city: Leuven
+                halls: []
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/ServerError'
+
+  /datacenters/{id}:
+    parameters:
+      - $ref: '#/components/parameters/DatacenterId'
+    delete:
+      tags: [Infrastructure]
+      summary: Delete a datacenter that has no halls
+      description: |
+        Superadmin only. Delete the halls of the datacenter first.
+        404: "Datacenter niet gevonden" (also if the id is not a positive integer).
+        409: "Dit datacenter heeft nog zalen. Verwijder eerst de zalen.".
+      operationId: deleteDatacenter
+      responses:
+        '204':
+          description: Datacenter deleted (no content)
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/ServerError'
+
+  /datacenters/{id}/halls:
+    parameters:
+      - $ref: '#/components/parameters/DatacenterId'
+    post:
+      tags: [Infrastructure]
+      summary: Create a new hall in a datacenter (without server rooms)
+      description: |
+        Superadmin only. The checks are done in this order and the first error is returned.
+        400: "Vul een naam in (maximaal 100 tekens)".
+        404: "Datacenter niet gevonden".
+        409: "Dit datacenter heeft al een zaal met deze naam".
+      operationId: createHall
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NewHall'
+      responses:
+        '201':
+          description: Hall created, with an empty rooms list
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Hall'
+              example:
+                id: 25
+                datacenterId: 8
+                name: Zaal C
+                rooms: []
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/ServerError'
+
+  /halls/{id}:
+    parameters:
+      - $ref: '#/components/parameters/HallId'
+    delete:
+      tags: [Infrastructure]
+      summary: Delete a hall that has no server rooms
+      description: |
+        Superadmin only. Delete the server rooms of the hall first.
+        404: "Zaal niet gevonden" (also if the id is not a positive integer).
+        409: "Deze zaal heeft nog serverruimtes. Verwijder eerst de serverruimtes.".
+      operationId: deleteHall
+      responses:
+        '204':
+          description: Hall deleted (no content)
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/ServerError'
+
+  /halls/{id}/server-rooms:
+    parameters:
+      - $ref: '#/components/parameters/HallId'
+    post:
+      tags: [Infrastructure]
+      summary: Create a new server room in a hall for a company
+      description: |
+        Superadmin only. The checks are done in this order and the first error is returned.
+        400: "Vul een naam in (maximaal 100 tekens)", "Kies een company" (companyId is not a positive integer).
+        404: "Zaal niet gevonden".
+        400: "Deze company bestaat niet".
+        409: "Deze zaal heeft al een serverruimte met deze naam".
+      operationId: createServerRoom
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NewServerRoom'
+      responses:
+        '201':
+          description: Server room created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HallRoom'
+              example:
+                id: 48
+                hallId: 18
+                name: Ruimte 801
+                companyId: 4
+                companyName: Maasvallei Data
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/ServerError'
+
+  /server-rooms/{id}:
+    parameters:
+      - $ref: '#/components/parameters/ServerRoomId'
+    delete:
+      tags: [Infrastructure]
+      summary: Delete a server room that no badge has access to
+      description: |
+        Superadmin only. If badges still have access to the server room, revoke that access first
+        with DELETE /badgeowners/{id}/rooms/{roomId}. This way nobody loses access without noticing.
+        404: "Serverruimte niet gevonden" (also if the id is not a positive integer).
+        409: "Er hebben nog badges toegang tot deze serverruimte. Trek eerst die toegang in.".
+      operationId: deleteServerRoom
+      responses:
+        '204':
+          description: Server room deleted (no content)
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
         '500':
           $ref: '#/components/responses/ServerError'
 

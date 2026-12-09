@@ -4,6 +4,7 @@ import authRoutes from './routes/auth.js';
 import clientRoutes from './routes/clients.js';
 import badgeownerRoutes from './routes/badgeowners.js';
 import lookupRoutes from './routes/lookups.js';
+import infrastructureRoutes from './routes/infrastructure.js';
 import scannerRoutes from './routes/scanner.js';
 
 const app = express();
@@ -16,6 +17,7 @@ app.use(authRoutes);
 app.use(clientRoutes);
 app.use(badgeownerRoutes);
 app.use(lookupRoutes);
+app.use(infrastructureRoutes);
 app.use(scannerRoutes);
 
 // Onbekende route: ook dan antwoorden we met JSON
