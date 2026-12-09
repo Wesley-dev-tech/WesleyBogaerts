@@ -1111,6 +1111,56 @@ input[type='date'].form-control::-webkit-calendar-picker-indicator {
   overflow-y: auto;
 }
 
+/* De velden van een venster in 2 kolommen. Onder elk veld is er vaste ruimte voor zijn fout: het venster
+   verandert niet van hoogte. De fout staat in het midden van die ruimte, los van het veld en het label eronder. */
+.dialog .fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--field-gap) var(--space-4);
+}
+
+.dialog .field {
+  position: relative;
+}
+
+.dialog .field-error {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  height: var(--field-gap);
+  margin: 0;
+  font-size: 0.75rem;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.dialog .field-error fa-icon {
+  font-size: 0.75rem;
+}
+
+/* Een deel met een eigen knop (bv. in Mijn profiel): onder de velden staat de melding links en de knop rechts
+   op 1 regel. De melding heeft altijd haar plaats, ook als ze leeg is. */
+.dialog .section-foot {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin-top: var(--field-gap);
+  white-space: nowrap;
+}
+
+.dialog .section-foot .message {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 1.25rem;
+  margin: 0 auto 0 0;
+  font-size: var(--text-sm);
+}
+
+.dialog .section-foot .message.error {
+  color: var(--color-danger);
+}
+
 /* De titel van een deel: klein, in hoofdletters, met de koraalkleurige lijn eronder zoals de koppen van een tabel */
 .dialog-section h3 {
   margin: 0 0 var(--space-3);
@@ -1150,6 +1200,20 @@ input[type='date'].form-control::-webkit-calendar-picker-indicator {
   .dialog-body,
   .dialog-foot {
     padding-inline: var(--space-3);
+  }
+
+  /* De velden onder elkaar; in een deel met een eigen knop staat de melding boven de knop, in het midden */
+  .dialog .fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .dialog .section-foot {
+    flex-direction: column;
+    gap: var(--space-2);
+  }
+
+  .dialog .section-foot .message {
+    margin: 0;
   }
 
   /* De knoppen staan in het midden met boven en onder even veel ruimte. De melding staat in het midden van de

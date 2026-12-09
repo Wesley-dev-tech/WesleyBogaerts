@@ -51,12 +51,14 @@ export class Auth {
     return user !== null && roles.includes(user.role);
   }
 
+  // Inloggen op de server en daarna opvragen wie er ingelogd is, zodat de user-signal gevuld is
   async login(email: string, password: string) {
     // De server zet het token in een httpOnly cookie. Daar hoeven wij niets voor te doen.
     await sendJson('POST', '/login-cookie', { email: email, password: password });
     await this.loadMe();
   }
 
+  // Uitloggen: de server wist de cookie, daarna is er in de app niemand meer ingelogd
   async logout() {
     await api('/logout', { method: 'POST' });
     this.user.set(null);
@@ -78,6 +80,7 @@ export class Auth {
     this.user.set(user);
   }
 
+  // Het eigen wachtwoord wijzigen; de server kijkt eerst het huidige wachtwoord na
   async changePassword(currentPassword: string, newPassword: string) {
     await sendJson('PUT', '/me/password', { currentPassword: currentPassword, newPassword: newPassword });
   }

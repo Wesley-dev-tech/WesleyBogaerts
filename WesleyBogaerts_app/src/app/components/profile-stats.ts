@@ -1,32 +1,33 @@
 import { Component, inject } from '@angular/core';
 import { FaIconComponent } from '@fortawesome/angular-fontawesome';
-import { faBuilding, faEnvelope, faUserShield } from '@fortawesome/free-solid-svg-icons';
+import { faCalendarDays, faIdBadge, faTag } from '@fortawesome/free-solid-svg-icons';
 import { Auth } from '../services/auth';
+import { formatDate, statusIcon, typeName } from '../services/badge-format';
 
-// De tegels van Mijn profiel: de kerngegevens van de ingelogde gebruiker, elk met icoon, woord en waarde.
-// De naam staat al in de kop van de app en in de begroeting, die komt hier dus niet terug.
+// De 4 tegels boven Mijn badge: het badgenummer, de soort, tot wanneer de badge geldig is en de status
+// (klasse stats uit styles.css, zoals de tegels boven de lijst van badgeowners)
 @Component({
   selector: 'app-profile-stats',
   imports: [FaIconComponent],
   template: `
-    @if (auth.user(); as user) {
-      <ul class="stats" [class.three]="user.companyName">
-        <li class="stat"><fa-icon [icon]="faUserShield" /> Rol <span class="stat-value">{{ auth.roleName() }}</span></li>
-        <li class="stat"><fa-icon [icon]="faEnvelope" /> E-mail <span class="stat-value">{{ user.email }}</span></li>
-        <!-- Enkel een client en een badgeowner horen bij een company -->
-        @if (user.companyName) {
-          <li class="stat"><fa-icon [icon]="faBuilding" /> Company <span class="stat-value">{{ user.companyName }}</span></li>
-        }
+    @if (auth.user()?.badge; as badge) {
+      <ul class="stats">
+        <li class="stat"><fa-icon [icon]="faIdBadge" /> Badgenummer <span class="stat-value">{{ badge.badgeNumber }}</span></li>
+        <li class="stat"><fa-icon [icon]="faTag" /> Soort <span class="stat-value">{{ typeName(badge.type) }}</span></li>
+        <li class="stat"><fa-icon [icon]="faCalendarDays" /> Geldig tot <span class="stat-value">{{ formatDate(badge.validUntil) }}</span></li>
+        <li class="stat" [class.blocked]="badge.status === 'Geblokkeerd'">
+          <fa-icon [icon]="statusIcon(badge.status)" /> Status <span class="stat-value">{{ badge.status }}</span>
+        </li>
       </ul>
     }
   `,
   styles: [`
-    /* Tablet: 2 tegels passen naast elkaar, voor 3 tegels is het e-mailadres te lang: die staan onder elkaar */
+    .blocked fa-icon { color: var(--color-danger); }
+    /* Tablet: 2 tegels naast elkaar, anders past "Geen einddatum" niet in een tegel */
     @media (max-width: 1199.98px) {
       .stats { grid-auto-flow: row; grid-template-columns: repeat(2, minmax(0, 1fr)); }
-      .stats.three { grid-template-columns: minmax(0, 1fr); }
     }
-    /* Gsm: altijd onder elkaar, het e-mailadres past niet in een halve breedte */
+    /* Gsm: de tegels onder elkaar */
     @media (max-width: 767.98px) {
       .stats { grid-template-columns: minmax(0, 1fr); }
     }
@@ -35,7 +36,12 @@ import { Auth } from '../services/auth';
 export class ProfileStats {
   auth = inject(Auth);
 
-  faBuilding = faBuilding;
-  faEnvelope = faEnvelope;
-  faUserShield = faUserShield;
+  faCalendarDays = faCalendarDays;
+  faIdBadge = faIdBadge;
+  faTag = faTag;
+
+  // De gedeelde functies uit badge-format.ts, zodat de template ze kan gebruiken
+  formatDate = formatDate;
+  typeName = typeName;
+  statusIcon = statusIcon;
 }
