@@ -1,0 +1,84 @@
+import { Component, inject, signal } from '@angular/core';
+import { Router } from '@angular/router';
+import { form, FormField, required } from '@angular/forms/signals';
+import { FaIconComponent } from '@fortawesome/angular-fontawesome';
+import { faCircleExclamation, faRightToBracket } from '@fortawesome/free-solid-svg-icons';
+import { Auth } from '../services/auth';
+
+@Component({
+  selector: 'app-login',
+  imports: [FormField, FaIconComponent],
+  template: `
+    <section class="login panel">
+      <h1>Inloggen</h1>
+
+      <form (submit)="login($event)" novalidate>
+        <div class="field">
+          <label class="form-label" for="email">E-mail</label>
+          <input id="email" class="form-control" type="email" autocomplete="username" [formField]="loginForm.email" />
+        </div>
+
+        <div class="field">
+          <label class="form-label" for="password">Wachtwoord</label>
+          <input id="password" class="form-control" type="password" autocomplete="current-password" [formField]="loginForm.password" />
+        </div>
+
+        @if (errorMessage()) {
+          <p class="form-error"><fa-icon [icon]="faCircleExclamation" /> {{ errorMessage() }}</p>
+        }
+
+        <div class="actions">
+          <button type="submit" class="btn btn-primary"
+                  [disabled]="loginForm().invalid() || sending()"
+                  [title]="loginForm().invalid() ? 'Vul je e-mailadres en wachtwoord in' : ''">
+            <fa-icon [icon]="faRightToBracket" />
+            @if (sending()) { Bezig met inloggen } @else { Inloggen }
+          </button>
+        </div>
+      </form>
+    </section>
+  `,
+  styles: [`
+    .login { max-width: 400px; margin: var(--space-6) auto 0; }
+    h1 { margin-bottom: var(--space-4); }
+    .field { margin-bottom: var(--space-3); }
+    .form-error { margin: 0 0 var(--space-3); }
+  `]
+})
+export class Login {
+  private auth = inject(Auth);
+  private router = inject(Router);
+
+  faCircleExclamation = faCircleExclamation;
+  faRightToBracket = faRightToBracket;
+
+  loginModel = signal({ email: '', password: '' });
+
+  loginForm = form(this.loginModel, (field) => {
+    required(field.email);
+    required(field.password);
+  });
+
+  errorMessage = signal('');
+  sending = signal(false);   // true zolang we op de server wachten
+
+  async login(event: Event) {
+    event.preventDefault();
+
+    if (this.loginForm().invalid()) {
+      return;
+    }
+
+    this.sending.set(true);
+    this.errorMessage.set('');
+
+    try {
+      await this.auth.login(this.loginModel().email, this.loginModel().password);
+      this.router.navigate(['/']);   // de startroute kiest de juiste pagina voor de rol
+    } catch (error) {
+      this.errorMessage.set((error as Error).message);   // "E-mail of wachtwoord is fout"
+    }
+
+    this.sending.set(false);
+  }
+}
