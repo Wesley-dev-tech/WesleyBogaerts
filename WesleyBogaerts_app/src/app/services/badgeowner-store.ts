@@ -40,7 +40,7 @@ export class BadgeownerStore {
     this.detail.set(null);
   }
 
-  // Toegang geven tot een serverruimte: de API stuurt de nieuwe lijst met ruimtes terug
+  // Een serverruimte toekennen: de API stuurt de nieuwe lijst met ruimtes terug
   async addRoom(id: number, serverRoomId: number) {
     const rooms: Room[] = await sendJson('POST', '/badgeowners/' + id + '/rooms', { serverRoomId: serverRoomId });
     this.detail.update(detail => detail === null ? null : { ...detail, rooms: rooms });

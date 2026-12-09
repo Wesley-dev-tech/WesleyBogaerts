@@ -1,65 +1,42 @@
-import { Component, OnDestroy, OnInit, inject, signal } from '@angular/core';
-import { Router, RouterLink } from '@angular/router';
-import { FaIconComponent } from '@fortawesome/angular-fontawesome';
-import { faCircleExclamation, faUserPlus } from '@fortawesome/free-solid-svg-icons';
+import { Component, OnDestroy, OnInit, inject } from '@angular/core';
+import { Router } from '@angular/router';
 import { Auth } from '../services/auth';
 import { BadgeownerStore } from '../services/badgeowner-store';
+import { BadgeownerFilter } from '../services/badgeowner-filter';
+import { rowsThatFit } from '../services/page-rows';
+import { BadgeownerStats } from '../components/badgeowner-stats';
 import { BadgeownerTable } from '../components/badgeowner-table';
+import { WelcomePanel } from '../components/welcome-panel';
 
-// De lijst met badgeowners: titel, knop voor een nieuwe badgeowner en de tabel die de rest van de hoogte vult.
+// De lijst met badgeowners: bovenaan de titel en de begroeting, daaronder de tegels met de aantallen per status
+// en dan het kader met de filters, de tabel en de paginering, dat de pagina vult tot onderaan.
+// Een pagina van de tabel heeft zoveel rijen als er op het scherm passen.
 // De lijst wordt elke 5 seconden opnieuw opgehaald, zodat een nieuwe status vanzelf verschijnt.
 @Component({
   selector: 'app-badgeowners',
-  imports: [RouterLink, FaIconComponent, BadgeownerTable],
+  imports: [BadgeownerStats, BadgeownerTable, WelcomePanel],
   template: `
-    <div class="screen">
-      <div class="title">
-        <h1>Badgeowners</h1>
-        @if (canCreate()) {
-          <a routerLink="/badgeowners/new" class="btn btn-primary">
-            <fa-icon [icon]="faUserPlus" /> Nieuwe badgeowner
-          </a>
-        }
-      </div>
+    <div class="page fill">
+      <header class="page-head">
+        <h1><span class="line-icon line-icon-users" aria-hidden="true"></span> Badgeowners</h1>
+        <app-welcome-panel />
+      </header>
 
-      @if (errorMessage()) {
-        <div class="panel error">
-          <p class="form-error"><fa-icon [icon]="faCircleExclamation" /> {{ errorMessage() }}</p>
-        </div>
-      }
+      <app-badgeowner-stats />
 
       <app-badgeowner-table />
     </div>
   `,
   styles: [`
-    /* Titel bovenaan, de tabel vult de rest van de hoogte onder de kop */
-    .screen { display: flex; flex-direction: column; gap: var(--space-4); height: 100%; }
-    .title { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
-    h1 { margin: 0; white-space: nowrap; }
-    .error { flex: none; padding: var(--space-4) var(--space-6); }
-    .error p { margin: 0; }
-    app-badgeowner-table { display: block; flex: 1; min-height: 0; }
-    /* Gsm en tablet: de pagina mag langer zijn dan het scherm */
-    @media (max-width: 1023.98px) {
-      .screen { height: auto; }
-    }
-    /* Gsm: titel en knop onder elkaar in het midden */
-    @media (max-width: 767.98px) {
-      .title { flex-direction: column; }
-    }
+    /* Het component met het kader van de lijst neemt de rest van de hoogte, het kader erin vult die helemaal */
+    app-badgeowner-table { display: flex; flex-direction: column; flex: 1; min-height: 0; }
   `]
 })
 export class Badgeowners implements OnInit, OnDestroy {
   private auth = inject(Auth);
   private store = inject(BadgeownerStore);
+  private filter = inject(BadgeownerFilter);
   private router = inject(Router);
-
-  // Enkel superadmin, NOC en client maken badgeowners aan
-  canCreate = this.auth.canCreateBadgeowners;
-
-  errorMessage = signal('');
-  faUserPlus = faUserPlus;
-  faCircleExclamation = faCircleExclamation;
 
   private timer: ReturnType<typeof setInterval> | undefined;
   private refreshing = false;   // true: er loopt al een vraag naar de server, een nieuwe slaan we over
@@ -72,7 +49,16 @@ export class Badgeowners implements OnInit, OnDestroy {
     }
   };
 
+  // Verandert het venster van grootte, dan passen er meer of minder rijen op het scherm.
+  // We meten pas na het tekenen, want rowsThatFit meet het vak rond de tabel.
+  private onResize = () => {
+    setTimeout(() => this.filter.fitSize.set(rowsThatFit()));
+  };
+
   ngOnInit() {
+    this.filter.errorMessage.set('');
+    setTimeout(() => this.filter.fitSize.set(rowsThatFit()));
+    window.addEventListener('resize', this.onResize);
     this.refresh();
     this.timer = setInterval(() => this.refresh(), 5000);
     document.addEventListener('visibilitychange', this.onVisible);
@@ -82,6 +68,7 @@ export class Badgeowners implements OnInit, OnDestroy {
     this.destroyed = true;
     clearInterval(this.timer);
     document.removeEventListener('visibilitychange', this.onVisible);
+    window.removeEventListener('resize', this.onResize);
   }
 
   // Haalt de lijst op en past enkel de signals aan, de pagina ververst niet
@@ -96,7 +83,7 @@ export class Badgeowners implements OnInit, OnDestroy {
       const badgeowners = await this.store.fetchAll();
       if (!this.destroyed && this.auth.isLoggedIn()) {
         this.store.badgeowners.set(badgeowners);
-        this.errorMessage.set('');
+        this.filter.errorMessage.set('');
       }
     } catch (error) {
       await this.handleError(error as Error);
@@ -115,6 +102,6 @@ export class Badgeowners implements OnInit, OnDestroy {
       this.router.navigate(['/login']);
       return;
     }
-    this.errorMessage.set(error.message);
+    this.filter.errorMessage.set(error.message);
   }
 }
