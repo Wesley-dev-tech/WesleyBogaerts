@@ -80,7 +80,7 @@
 
   /* Hoogte van de kop */
   --header-height: 4.5rem;
-  --footer-height: 3.5rem;   /* de voet onderaan elke pagina na het inloggen */
+  --footer-height: 4.5rem;   /* de voet onderaan elke pagina na het inloggen */
 
   /* Vormen: kleine afronding, dunne randen, geen schaduwen */
   --radius-sm: 0.25rem;
