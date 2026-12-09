@@ -35,13 +35,29 @@ async function checkLogin(email, password) {
   return user;
 }
 
+// Hoelang de cookie van de app geldig blijft: 30 dagen, in milliseconden. Elke keer dat de app GET /me vraagt
+// (bij het openen van de app) krijgt de gebruiker een nieuwe cookie van 30 dagen. Zo blijft hij ingelogd
+// tot hij zelf uitlogt; enkel wie de app 30 dagen niet opent, moet opnieuw inloggen.
+const COOKIE_MAX_AGE = 30 * 24 * 60 * 60 * 1000;
+
 // Maakt een JWT voor een gebruiker. Er wordt niets in de database bewaard.
 // De rol en de company zitten in het token, zodat elke route weet wat de gebruiker mag.
-// Het token vervalt na 1 uur. De handtekening met JWT_SECRET zorgt dat niemand de inhoud kan aanpassen.
-async function createToken(user) {
+// expiresIn: '1h' voor een token in het JSON-antwoord (REST Client, Swagger UI), '30d' voor de cookie van de app.
+// De handtekening met JWT_SECRET zorgt dat niemand de inhoud kan aanpassen.
+async function createToken(user, expiresIn) {
   const payload = { id: user.id, email: user.email, role: user.role, companyId: user.company_id };
-  const token = jwt.sign(payload, process.env.JWT_SECRET, { expiresIn: '1h' });
+  const token = jwt.sign(payload, process.env.JWT_SECRET, { expiresIn: expiresIn });
   return token;
+}
+
+// Zet het token van de app in een httpOnly cookie die 30 dagen geldig blijft
+async function setLoginCookie(res, user) {
+  const token = await createToken(user, '30d');
+  res.cookie('token', token, {
+    httpOnly: true,            // JavaScript in de browser kan de cookie niet lezen
+    sameSite: 'strict',        // de cookie gaat enkel mee met requests van je eigen site
+    maxAge: COOKIE_MAX_AGE,
+  });
 }
 
 // Haalt de gegevens van 1 gebruiker op, zonder de hash van het wachtwoord.
@@ -119,11 +135,12 @@ router.post('/login', async (req, res) => {
     return res.status(401).json({ error: 'E-mail of wachtwoord is fout' });
   }
 
-  const token = await createToken(user);
+  const token = await createToken(user, '1h');
   res.json({ token: token });
 });
 
 // Login met cookie: het token zit in een httpOnly cookie (zo logt de Angular-app in).
+// De cookie blijft 30 dagen geldig en wordt vernieuwd door GET /me: je blijft ingelogd tot je zelf uitlogt.
 // Dezelfde controle als bij /login, enkel de plaats van het token verschilt.
 router.post('/login-cookie', async (req, res) => {
   const { email, password } = req.body ?? {};
@@ -133,18 +150,13 @@ router.post('/login-cookie', async (req, res) => {
     return res.status(401).json({ error: 'E-mail of wachtwoord is fout' });
   }
 
-  const token = await createToken(user);
-  res.cookie('token', token, {
-    httpOnly: true,            // JavaScript in de browser kan de cookie niet lezen
-    sameSite: 'strict',        // de cookie gaat enkel mee met requests van je eigen site
-    maxAge: 60 * 60 * 1000,    // 1 uur, in milliseconden
-  });
+  await setLoginCookie(res, user);
   res.json({ message: 'Ingelogd' });
 });
 
 // Uitloggen: de server wist de cookie (JavaScript kan een httpOnly cookie niet wissen).
 // Zonder auth: uitloggen mag altijd, ook als het token al vervallen is. 204 = gelukt, zonder inhoud.
-// Een token dat iemand als bearer token gebruikt, blijft wel geldig tot het vervalt (maximaal 1 uur).
+// Een token dat iemand als bearer token gebruikt, blijft wel geldig tot het vervalt (1 uur voor /login).
 router.post('/logout', (req, res) => {
   res.clearCookie('token');
   res.status(204).end();
@@ -153,10 +165,15 @@ router.post('/logout', (req, res) => {
 // Wie ben ik? De gegevens komen uit de database, zodat ze altijd actueel zijn
 // (in het token staat wat er bij het inloggen gold). Elke rol mag dit, enkel voor zichzelf.
 // 404 als de gebruiker uit het token intussen verwijderd is.
+// Logde de gebruiker in met de cookie (de app), dan krijgt hij hier een nieuwe cookie van 30 dagen,
+// met zijn rol en company van nu.
 router.get('/me', auth, async (req, res) => {
   const user = await findMe(req.user.id);
   if (!user) {
     return res.status(404).json({ error: 'Gebruiker niet gevonden' });
+  }
+  if (typeof req.cookies.token === 'string') {
+    await setLoginCookie(res, { id: user.id, email: user.email, role: user.role, company_id: user.companyId });
   }
   res.json(user);
 });

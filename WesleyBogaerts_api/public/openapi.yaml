@@ -12,7 +12,7 @@ info:
 
     You can log in in 2 ways: with POST /login (the JWT is in the JSON response, use it as a
     bearer token) or with POST /login-cookie (the JWT is in an httpOnly cookie named token).
-    A JWT is valid for 1 hour. If a request contains both a header and a cookie, the header is used.
+    A JWT from /login is valid for 1 hour; the cookie of the app is valid for 30 days and is renewed by GET /me, so a user stays logged in until he logs out. If a request contains both a header and a cookie, the header is used.
 
     Error messages are returned in Dutch, exactly as listed below. The badge status values are
     Dutch as well: Actief (active), Nog niet geldig (not yet valid), Verlopen (expired) and
@@ -379,7 +379,7 @@ components:
           type: string
           nullable: true
           maxLength: 30
-          description: May be left empty. An empty string is stored as null.
+          description: Required, 1 to 30 characters.
           example: '0470 11 22 33'
     PasswordChange:
       type: object
@@ -853,7 +853,7 @@ paths:
       tags: [Users]
       summary: Log in, the token is in an httpOnly cookie
       description: |
-        Sets the cookie token (httpOnly, sameSite strict, valid for 1 hour). This is how the Angular app logs in.
+        Sets the cookie token (httpOnly, sameSite strict, valid for 30 days and renewed by GET /me). This is how the Angular app logs in.
         400: "De body is geen geldige JSON".
         401: "E-mail of wachtwoord is fout" (also if email or password is missing).
       operationId: loginCookie
@@ -869,7 +869,7 @@ paths:
           description: Logged in, the cookie is set
           headers:
             Set-Cookie:
-              description: token=...; Max-Age=3600; Path=/; HttpOnly; SameSite=Strict
+              description: token=...; Max-Age=2592000; Path=/; HttpOnly; SameSite=Strict
               schema:
                 type: string
           content:
