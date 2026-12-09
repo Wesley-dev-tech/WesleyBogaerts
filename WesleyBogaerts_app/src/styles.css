@@ -1203,11 +1203,21 @@ input[type='date'].form-control::-webkit-calendar-picker-indicator {
   display: none;
 }
 
-/* Een venster groeit niet mee met zijn inhoud: een lijst of tabel in een deel schuift binnen dat deel
-   (ongeveer 6 rijen zichtbaar, de kolomkoppen blijven staan) */
-.dialog-section .table-scroll {
-  max-height: calc(7 * var(--row-height));
+/* Een venster heeft een vaste maat en groeit niet mee met zijn inhoud: een lijst of tabel in een deel heeft
+   altijd dezelfde hoogte (de kolomkoppen en 4 rijen) en schuift binnen dat deel als er meer rijen zijn */
+.dialog-section .table-scroll,
+.dialog-section .scroll-list {
+  height: calc(5 * var(--row-height));
   overflow-y: auto;
+  /* De schuifbalk krijgt altijd een eigen strook rechts, ook als er niets te schuiven valt:
+     zo staat hij nooit voor de gegevens en verspringt de inhoud niet */
+  scrollbar-gutter: stable;
+  padding-right: var(--space-2);
+}
+
+/* Hetzelfde voor het venster zelf, als de inhoud op een laag scherm niet past */
+.dialog-body {
+  scrollbar-gutter: stable;
 }
 
 /* Een deel met een eigen knop (bv. in Mijn profiel): onder de velden staat de melding links en de knop rechts
