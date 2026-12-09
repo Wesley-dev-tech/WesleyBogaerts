@@ -34,8 +34,12 @@ import { downloadSheet } from '../services/spreadsheet-export';
     </div>
   `,
   styles: [`
-    /* De melding van het laden: icoon en tekst op 1 regel, in de kleur van een fout */
-    .load-error { display: flex; align-items: center; gap: var(--space-2); color: var(--color-danger); }
+    /* De melding van het laden: icoon en tekst op 1 regel, in de kleur van een fout. Ze is even hoog als de regel
+       met het aantal die ze vervangt, zo blijft de kop even hoog en blijft er ruimte tot de knoppen. */
+    .load-error {
+      display: flex; align-items: center; gap: var(--space-2); height: calc(1.5 * var(--text-sm)); line-height: 1;
+      color: var(--color-danger);
+    }
   `]
 })
 export class ClientHead {

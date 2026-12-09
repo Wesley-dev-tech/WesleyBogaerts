@@ -58,11 +58,13 @@ export class ClientFilter {
     return this.filtered().slice(start, start + this.pageSize());
   });
 
+  // Een nieuwe zoektekst; de lijst is dan anders, dus terug naar pagina 1
   setSearch(text: string) {
     this.search.set(text);
     this.page.set(1);
   }
 
+  // Filteren op 1 company (leeg is alle companies), ook terug naar pagina 1
   setCompany(companyId: string) {
     this.companyId.set(companyId);
     this.page.set(1);

@@ -18,18 +18,21 @@ export class ClientStore {
     return await api('/clients');
   }
 
+  // Eerst aanmaken op de server, dan de nieuwe client achteraan in de lijst zetten
   async create(data: NewClient) {
     const created: Client = await sendJson('POST', '/clients', data);
     this.clients.update(list => [...list, created]);
     return created;
   }
 
+  // Wijzigen op de server en de client in de lijst vervangen door het antwoord
   async update(id: number, data: ClientUpdate) {
     const updated: Client = await sendJson('PUT', '/clients/' + id, data);
     this.clients.update(list => list.map(item => item.id === updated.id ? updated : item));
     return updated;
   }
 
+  // Verwijderen op de server en pas daarna uit de lijst halen: weigert de server, dan klopt de lijst nog
   async remove(id: number) {
     await api('/clients/' + id, { method: 'DELETE' });
     this.clients.update(list => list.filter(item => item.id !== id));

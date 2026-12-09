@@ -3,31 +3,32 @@ import { Router } from '@angular/router';
 import { Auth } from '../services/auth';
 import { ClientStore } from '../services/client-store';
 import { ClientDraft } from '../services/client-draft';
+import { ClientFilter } from '../services/client-filter';
+import { rowsThatFit } from '../services/page-rows';
 import { Lookups } from '../services/lookups';
 import { ClientForm } from '../components/client-form';
 import { ClientTable } from '../components/client-table';
-import { WelcomePanel } from '../components/welcome-panel';
 
-// Clients beheren (NOC en superadmin), zoals de lijst met badgeowners: bovenaan de titel en de begroeting,
+// Clients beheren (NOC en superadmin), zoals de lijst met badgeowners: bovenaan de titel,
 // daaronder 1 kader met de kop, de filters, de tabel en de paginering.
-// Het formulier (nieuwe client of aanpassen) is een eigen kader boven dat kader, enkel als het open staat.
+// Het formulier (nieuwe client of aanpassen) opent als een venster boven de lijst; de lijst verandert daarbij niet.
 // De lijst wordt elke 5 seconden opnieuw opgehaald.
 @Component({
   selector: 'app-clients',
-  imports: [ClientForm, ClientTable, WelcomePanel],
+  imports: [ClientForm, ClientTable],
   template: `
     <div class="page fill">
       <header class="page-head">
         <h1><span class="line-icon line-icon-users" aria-hidden="true"></span> Clients</h1>
-        <app-welcome-panel />
       </header>
-
-      @if (draft.open()) {
-        <app-client-form />
-      }
 
       <app-client-table />
     </div>
+
+    <!-- Het venster staat buiten de pagina: zo neemt het geen plaats in tussen de delen van de pagina -->
+    @if (draft.open()) {
+      <app-client-form />
+    }
   `,
   styles: [`
     /* Het kader met de tabel neemt de rest van het scherm: het loopt tot onderaan, de paginering staat onderaan in het kader */
@@ -38,6 +39,7 @@ export class Clients implements OnInit, OnDestroy {
   private auth = inject(Auth);
   private store = inject(ClientStore);
   draft = inject(ClientDraft);
+  private filter = inject(ClientFilter);
   private lookups = inject(Lookups);
   private router = inject(Router);
 
@@ -51,14 +53,16 @@ export class Clients implements OnInit, OnDestroy {
     }
   };
 
-  // Verandert het venster van grootte, dan passen er meer of minder rijen op het scherm
+  // Zoveel rijen in de tabel als er op het scherm passen. rowsThatFit meet de tabel op het scherm:
+  // daarom pas na het tekenen (setTimeout). Ook als het venster van de browser van grootte verandert.
   private onResize = () => {
-    this.draft.fitRows();
+    setTimeout(() => this.filter.fitSize.set(rowsThatFit()));
   };
 
+  // Bij het openen: zonder formulier beginnen, de lijst laden en ze elke 5 seconden verversen (polling)
   async ngOnInit() {
     this.draft.startNew();   // de pagina begint zonder formulier
-    this.draft.fitRows();    // zoveel rijen als er op het scherm passen, gemeten na het tekenen
+    this.onResize();         // zoveel rijen als er op het scherm passen, gemeten na het tekenen
     window.addEventListener('resize', this.onResize);
     this.refresh();
     this.timer = setInterval(() => this.refresh(), 5000);

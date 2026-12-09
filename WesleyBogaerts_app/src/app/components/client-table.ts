@@ -102,11 +102,13 @@ export class ClientTable {
   faTrash = faTrash;
   faXmark = faXmark;
 
+  // Eerst om bevestiging vragen: zo verwijder je een client niet met 1 verkeerde klik
   confirm(client: Client) {
     this.failedId.set(null);
     this.confirmingId.set(client.id);
   }
 
+  // De client verwijderen na de bevestiging; mislukt het, dan komt de melding in de rij van die client
   async remove(client: Client) {
     this.removing.set(true);
     this.failedId.set(null);

@@ -5,7 +5,7 @@ import { faCircleExclamation } from '@fortawesome/free-solid-svg-icons';
 import { ClientDraft } from '../services/client-draft';
 import { Lookups } from '../services/lookups';
 
-// De keuzelijst Company in het formulier van een client: alle companies uit de API
+// De keuzelijst Company in het venster van een client: alle companies uit de API
 @Component({
   selector: 'app-client-company-field',
   imports: [FormField, FaIconComponent],
@@ -17,7 +17,7 @@ import { Lookups } from '../services/lookups';
         <option [value]="company.id">{{ company.name }}</option>
       }
     </select>
-    <!-- Hoogstens 1 fout: ze staat op een vaste plaats onder het veld -->
+    <!-- Hoogstens 1 fout: ze staat in de vaste ruimte onder het veld -->
     @if (clientForm.companyId().touched() && clientForm.companyId().invalid()) {
       @for (error of clientForm.companyId().errors().slice(0, 1); track error.kind) {
         <p class="field-error"><fa-icon [icon]="faCircleExclamation" /> {{ error.message }}</p>
