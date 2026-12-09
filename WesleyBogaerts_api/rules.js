@@ -54,7 +54,10 @@ export function checkPersonalData(firstName, lastName, phone) {
   if (!isFilled(lastName) || lastName.length > 100) {
     return 'Vul een achternaam in (maximaal 100 tekens)';
   }
-  if (phone !== undefined && phone !== null && (typeof phone !== 'string' || phone.length > 30)) {
+  if (phone !== undefined && phone !== null && typeof phone !== 'string') {
+    return 'Het telefoonnummer moet tekst zijn';
+  }
+  if (typeof phone === 'string' && phone.length > 30) {
     return 'Het telefoonnummer mag maximaal 30 tekens lang zijn';
   }
   return null;

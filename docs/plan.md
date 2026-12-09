@@ -159,7 +159,6 @@ WesleyBogaerts/
     .env.example
     database.sql
     db.js                  pool with dateStrings: true
-    mail.js                Resend
     rules.js               all business rules (validation, status)
     server.js              Express app, routers, error handler, app.listen
     requests.http          one example per route, also the error cases
@@ -259,7 +258,7 @@ The details go to `docs/huisstijl.md` once the palette is chosen.
 | 2 | `develop` | From `master` |
 | 3 | `feature/api-setup` | `package.json`, `.env.example`, `db.js`, `server.js`, `database.sql` |
 | 4 | `feature/api-auth` | `middleware/auth.js`, `routes/auth.js` |
-| 5 | `feature/api-badges` | `rules.js`, `mail.js`, `routes/clients.js`, `routes/badgeowners.js`, `routes/lookups.js`, `routes/scanner.js` |
+| 5 | `feature/api-badges` | `routes/clients.js`, `routes/badgeowners.js`, `routes/lookups.js`, `routes/scanner.js` |
 | 6 | `docs/api` | `public/openapi.yaml`, `public/docs.html`, `requests.http` |
 | 7 | `feature/app-setup` | Clean `ng new` files, proxy, Bootstrap, Font Awesome, font, `tokens.css`, `styles.css`, `api.ts`, palette choice, `docs/huisstijl.md` |
 | 8 | `feature/app-auth` | `Auth` service, guards, login, navbar, profile |
@@ -295,7 +294,7 @@ Commits: Conventional Commits (`feat(api): ...`, `fix(app): ...`, `docs: ...`), 
 | Login | bcrypt `hash(password, 10)` and `compare`, `checkLogin`, `createToken` with `jwt.sign(..., { expiresIn: '1h' })`, `findUserByToken` with `jwt.verify` in try/catch, `getToken` (header, then cookie), `/login-cookie` with `httpOnly`, `sameSite: 'strict'`, `maxAge` 1 hour | Same. The JWT payload gets `role` and `companyId` too (course exercise 7: role in the payload). |
 | Roles | Course exercise 7: `adminOnly` returns 403 | `adminOnly` (superadmin, noc) plus `allowRoles(...)` for the other combinations |
 | Other users' data | `AND user_id = ?` and 404, never 403 | `AND company_id = ?` for clients, 404 |
-| Resend | `new Resend(process.env.RESEND_API_KEY)`, `const { error } = await resend.emails.send(...)`, `text` not `html`, `to` fixed on `MAIL_TO`, error only logged | Same. The mail is a notification, so a failed mail does not fail the request (as with the welcome mail in the course). |
+| Resend | `new Resend(process.env.RESEND_API_KEY)` next to the route, `const { error } = await resend.emails.send(...)` inside the route, `replyTo`, `text` not `html`, `to` fixed on `MAIL_TO`, error only logged for a side mail (welcome mail) | Exactly the same, in `routes/badgeowners.js` (`POST /badgeowners`). `replyTo` is the client who created the badgeowner. The mail is a notification like the welcome mail, so a failed mail is logged and the request still answers 201. |
 | Docs | `public/openapi.yaml` (3.0.3), `public/docs.html` with Swagger UI from unpkg, `requests.http` with `@base` and `# @name` | Same, plus `cookieAuth` and a `scannerAuth` scheme |
 | Angular files | No `app.html`, `app.css`, `app.spec.ts`; `ng g c ... --inline-template --inline-style --skip-tests`; no `.component` suffix | Same |
 | Angular code | `@Service()`, `inject()`, signals and `computed`, `@if` / `@for` with `track`, `styles: [...]` array | Same |
@@ -323,3 +322,4 @@ Commits: Conventional Commits (`feat(api): ...`, `fix(app): ...`, `docs: ...`), 
 | 2026-12-09 | App name: not "Poortwacht". New professional proposals, chosen together with the palette. | Wesley |
 | 2026-12-09 | Open questions are answered in `antwoorden.md` in the root of the repository | Wesley |
 | 2026-12-09 | Plan approved | Wesley |
+| 2026-12-09 | Resend exactly as in the course: client and `resend.emails.send` in the route file, no `mail.js` (course wins over the house rule). `MAIL_FROM` is `onboarding@resend.dev`, `MAIL_TO` is the address of the Resend account. | Wesley |
