@@ -1081,10 +1081,12 @@ input[type='date'].form-control::-webkit-calendar-picker-indicator {
     content: none;
   }
 
+  /* De knoppen van een kaart staan in het midden, over de hele breedte van de kaart (geen vaste kolombreedte meer) */
   .data-table .row-actions {
     display: flex;
     justify-content: center;
     gap: var(--space-2);
+    width: auto;
     padding-top: var(--space-2);
   }
 
