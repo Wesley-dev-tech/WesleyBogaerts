@@ -5,7 +5,7 @@ import { faCircleExclamation, faEye, faFileExport, faUserPlus } from '@fortaweso
 import { Auth } from '../services/auth';
 import { BadgeownerFilter } from '../services/badgeowner-filter';
 import { formatDate, statusIcon, typeName } from '../services/badge-format';
-import { downloadXml } from '../services/xml-export';
+import { downloadSheet } from '../services/spreadsheet-export';
 import { BadgeownerFilterRow } from './badgeowner-filter-row';
 import { BadgeownerPager } from './badgeowner-pager';
 
@@ -26,9 +26,9 @@ import { BadgeownerPager } from './badgeowner-pager';
           <span class="count">{{ filter.filtered().length }} {{ filter.filtered().length === 1 ? 'badgeowner' : 'badgeowners' }}</span>
         }
         <div class="actions">
-          <button type="button" class="btn btn-outline" (click)="exportXml()" [disabled]="filter.filtered().length === 0"
-                  [title]="filter.filtered().length === 0 ? 'Er zijn geen badgeowners om te exporteren' : 'De gefilterde badgeowners downloaden als XML'">
-            <fa-icon [icon]="faFileExport" /> Exporteren (XML)
+          <button type="button" class="btn btn-outline" (click)="exportSheet()" [disabled]="filter.filtered().length === 0"
+                  [title]="filter.filtered().length === 0 ? 'Er zijn geen badgeowners om te exporteren' : 'De gefilterde badgeowners downloaden als spreadsheet (Excel of Google Spreadsheets)'">
+            <fa-icon [icon]="faFileExport" /> Exporteren
           </button>
           @if (auth.canCreateBadgeowners()) {
             <a routerLink="/badgeowners/new" class="btn btn-primary"><fa-icon [icon]="faUserPlus" /> Nieuwe badgeowner</a>
@@ -92,8 +92,9 @@ export class BadgeownerTable {
   typeName = typeName;
   statusIcon = statusIcon;
 
-  // Downloadt alle gefilterde badgeowners (niet enkel deze pagina) als XML, met de velden die de tabel toont
-  exportXml() {
+  // Downloadt alle gefilterde badgeowners (niet enkel deze pagina) als Excel-bestand: dezelfde kolommen en
+  // dezelfde tekst als in de tabel op het scherm
+  exportSheet() {
     const rows = this.filter.filtered().map(owner => ({
       Naam: owner.firstName + ' ' + owner.lastName,
       Company: owner.companyName,
@@ -102,6 +103,6 @@ export class BadgeownerTable {
       'Geldig tot': formatDate(owner.validUntil),
       Status: owner.status
     }));
-    downloadXml('badgeowners.xml', 'Badgeowners', rows);
+    downloadSheet('badgeowners.xlsx', 'Badgeowners', rows);
   }
 }

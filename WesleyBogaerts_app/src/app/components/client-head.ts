@@ -4,10 +4,10 @@ import { faCircleExclamation, faFileExport, faUserPlus } from '@fortawesome/free
 import { ClientStore } from '../services/client-store';
 import { ClientFilter } from '../services/client-filter';
 import { ClientDraft } from '../services/client-draft';
-import { downloadXml } from '../services/xml-export';
+import { downloadSheet } from '../services/spreadsheet-export';
 
 // De kop van het kader met de clients: de titel, het aantal clients na het filteren en rechts de knoppen
-// Exporteren (XML) en Nieuwe client. Mislukt het laden van de lijst, dan staat de melding op de plaats van het aantal:
+// Exporteren en Nieuwe client. Mislukt het laden van de lijst, dan staat de melding op de plaats van het aantal:
 // de kop blijft even hoog.
 @Component({
   selector: 'app-client-head',
@@ -21,9 +21,9 @@ import { downloadXml } from '../services/xml-export';
         <span class="count">{{ countText() }}</span>
       }
       <div class="actions">
-        <button type="button" class="btn btn-outline" (click)="exportXml()" [disabled]="filter.filtered().length === 0"
-                [title]="filter.filtered().length === 0 ? 'Er zijn geen clients om te exporteren' : 'De gefilterde clients downloaden als XML'">
-          <fa-icon [icon]="faFileExport" /> Exporteren (XML)
+        <button type="button" class="btn btn-outline" (click)="exportSheet()" [disabled]="filter.filtered().length === 0"
+                [title]="filter.filtered().length === 0 ? 'Er zijn geen clients om te exporteren' : 'De gefilterde clients downloaden als spreadsheet (Excel of Google Spreadsheets)'">
+          <fa-icon [icon]="faFileExport" /> Exporteren
         </button>
         <button type="button" class="btn btn-primary" (click)="draft.openNew()"
                 [disabled]="draft.open() && draft.editing() === null"
@@ -53,14 +53,15 @@ export class ClientHead {
     return count + (count === 1 ? ' client' : ' clients');
   });
 
-  // Alle gefilterde clients (niet enkel de pagina die je ziet) als XML-bestand, met de velden van de tabel
-  exportXml() {
+  // Alle gefilterde clients (niet enkel de pagina die je ziet) als Excel-bestand: dezelfde kolommen en
+  // dezelfde tekst als in de tabel op het scherm
+  exportSheet() {
     const rows = this.filter.filtered().map(client => ({
       Naam: client.firstName + ' ' + client.lastName,
       'E-mail': client.email,
-      Telefoon: client.phone ?? '',
+      Telefoon: client.phone || 'Niet ingevuld',
       Company: client.companyName
     }));
-    downloadXml('clients.xml', 'Clients', rows);
+    downloadSheet('clients.xlsx', 'Clients', rows);
   }
 }
